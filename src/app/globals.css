@@ -633,3 +633,81 @@ button {
     transform: none;
   }
 }
+
+/* ==========================================
+   CHITROBARI - SCROLL REVEAL ENGINE
+========================================== */
+
+.cb-scroll-reveal {
+  opacity: 0;
+  transform: translateY(30px);
+
+  transition:
+    opacity var(--cb-reveal-duration, 700ms) var(--cb-ease),
+    transform var(--cb-reveal-duration, 700ms) var(--cb-ease);
+
+  transition-delay: var(--cb-reveal-delay, 0ms);
+
+  will-change: opacity, transform;
+}
+
+/* Fade Up */
+
+.cb-scroll-reveal[data-animation="up"] {
+  transform: translateY(35px);
+}
+
+/* Fade Down */
+
+.cb-scroll-reveal[data-animation="down"] {
+  transform: translateY(-35px);
+}
+
+/* Slide Left */
+
+.cb-scroll-reveal[data-animation="left"] {
+  transform: translateX(45px);
+}
+
+/* Slide Right */
+
+.cb-scroll-reveal[data-animation="right"] {
+  transform: translateX(-45px);
+}
+
+/* Zoom */
+
+.cb-scroll-reveal[data-animation="zoom"] {
+  transform: scale(0.90);
+}
+
+/* Fade Only */
+
+.cb-scroll-reveal[data-animation="fade"] {
+  transform: none;
+}
+
+/* Visible State */
+
+.cb-scroll-reveal.cb-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+/* Smooth Reveal for Images */
+
+.cb-scroll-reveal img {
+  transition: transform 700ms var(--cb-ease);
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-scroll-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
