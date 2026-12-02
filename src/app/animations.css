@@ -1,0 +1,489 @@
+
+/* ==========================================
+   CHITROBARI - GLOBAL ANIMATION SYSTEM
+   Version: 1.0
+========================================== */
+
+/* Main Animation Variables */
+
+:root {
+  --cb-animation-fast: 180ms;
+  --cb-animation-normal: 350ms;
+  --cb-animation-slow: 650ms;
+
+  --cb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --cb-purple: #8b5cf6;
+  --cb-pink: #d946ef;
+  --cb-blue: #6366f1;
+}
+
+/* ==========================================
+   PAGE ENTRANCE ANIMATIONS
+========================================== */
+
+@keyframes cb-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cb-fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cb-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(35px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cb-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(-35px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cb-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cb-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Animation Utility Classes */
+
+.cb-animate-fade {
+  animation: cb-fade-in 600ms var(--cb-ease) both;
+}
+
+.cb-animate-up {
+  animation: cb-fade-up 700ms var(--cb-ease) both;
+}
+
+.cb-animate-down {
+  animation: cb-fade-down 650ms var(--cb-ease) both;
+}
+
+.cb-animate-left {
+  animation: cb-slide-left 650ms var(--cb-ease) both;
+}
+
+.cb-animate-right {
+  animation: cb-slide-right 650ms var(--cb-ease) both;
+}
+
+.cb-animate-zoom {
+  animation: cb-zoom-in 650ms var(--cb-ease) both;
+}
+
+.cb-animate-pop {
+  animation: cb-pop-in 500ms var(--cb-ease) both;
+}
+
+/* ==========================================
+   STAGGERED ANIMATIONS
+========================================== */
+
+.cb-delay-1 {
+  animation-delay: 100ms;
+}
+
+.cb-delay-2 {
+  animation-delay: 200ms;
+}
+
+.cb-delay-3 {
+  animation-delay: 300ms;
+}
+
+.cb-delay-4 {
+  animation-delay: 400ms;
+}
+
+.cb-delay-5 {
+  animation-delay: 500ms;
+}
+
+.cb-delay-6 {
+  animation-delay: 600ms;
+}
+
+/* ==========================================
+   FLOATING EFFECTS
+========================================== */
+
+@keyframes cb-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes cb-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(12px, -18px, 0);
+  }
+}
+
+.cb-float {
+  animation: cb-float 4s ease-in-out infinite;
+}
+
+.cb-float-slow {
+  animation: cb-float-slow 8s ease-in-out infinite;
+}
+
+/* ==========================================
+   GLOW EFFECTS
+========================================== */
+
+@keyframes cb-glow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.12);
+  }
+
+  50% {
+    box-shadow: 0 0 28px rgba(139, 92, 246, 0.38);
+  }
+}
+
+@keyframes cb-border-glow {
+  0%, 100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.cb-glow {
+  animation: cb-glow 3s ease-in-out infinite;
+}
+
+.cb-border-glow {
+  animation: cb-border-glow 2.5s ease-in-out infinite;
+}
+
+/* ==========================================
+   GRADIENT ANIMATIONS
+========================================== */
+
+@keyframes cb-gradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.cb-gradient-text {
+  background: linear-gradient(
+    90deg,
+    #a78bfa,
+    #e879f9,
+    #818cf8,
+    #a78bfa
+  );
+
+  background-size: 300% 300%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+
+  animation: cb-gradient 6s ease infinite;
+}
+
+.cb-gradient-bg {
+  background-size: 200% 200%;
+  animation: cb-gradient 8s ease infinite;
+}
+
+/* ==========================================
+   LOADING ANIMATIONS
+========================================== */
+
+@keyframes cb-shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+@keyframes cb-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes cb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cb-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.cb-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.11) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+
+  background-size: 1000px 100%;
+  animation: cb-shimmer 2s linear infinite;
+}
+
+.cb-pulse {
+  animation: cb-pulse 1.8s ease-in-out infinite;
+}
+
+.cb-spin {
+  animation: cb-spin 1s linear infinite;
+}
+
+.cb-bounce {
+  animation: cb-bounce 1.5s ease-in-out infinite;
+}
+
+/* ==========================================
+   CARD INTERACTIONS
+========================================== */
+
+.cb-card {
+  transition:
+    transform 400ms var(--cb-ease),
+    border-color 350ms ease,
+    box-shadow 400ms ease,
+    background-color 350ms ease;
+}
+
+.cb-card:hover {
+  transform: translateY(-7px);
+  border-color: rgba(139, 92, 246, 0.45);
+
+  box-shadow:
+    0 15px 35px rgba(0, 0, 0, 0.22),
+    0 0 25px rgba(139, 92, 246, 0.10);
+}
+
+.cb-card-image {
+  transition: transform 700ms var(--cb-ease);
+}
+
+.cb-card:hover .cb-card-image {
+  transform: scale(1.06);
+}
+
+/* ==========================================
+   BUTTON INTERACTIONS
+========================================== */
+
+.cb-button {
+  position: relative;
+  overflow: hidden;
+
+  transition:
+    transform 250ms var(--cb-ease),
+    box-shadow 250ms ease,
+    background-color 250ms ease;
+}
+
+.cb-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.20);
+}
+
+.cb-button:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================
+   BACKGROUND EFFECTS
+========================================== */
+
+@keyframes cb-orbit {
+  from {
+    transform: rotate(0deg) translateX(12px) rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg) translateX(12px) rotate(-360deg);
+  }
+}
+
+@keyframes cb-light-move {
+  0%, 100% {
+    transform: translate3d(-10px, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(20px, -15px, 0);
+  }
+}
+
+.cb-orbit {
+  animation: cb-orbit 12s linear infinite;
+}
+
+.cb-light {
+  animation: cb-light-move 9s ease-in-out infinite;
+}
+
+/* ==========================================
+   MENU AND MODAL ANIMATIONS
+========================================== */
+
+@keyframes cb-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cb-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cb-menu-in {
+  animation: cb-menu-in 300ms var(--cb-ease) both;
+}
+
+.cb-modal-in {
+  animation: cb-modal-in 400ms var(--cb-ease) both;
+}
+
+/* ==========================================
+   SCROLL REVEAL CLASS
+========================================== */
+
+.cb-reveal {
+  opacity: 0;
+  transform: translateY(25px);
+
+  transition:
+    opacity 700ms var(--cb-ease),
+    transform 700ms var(--cb-ease);
+}
+
+.cb-reveal.cb-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .cb-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
