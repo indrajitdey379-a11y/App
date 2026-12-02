@@ -1,22 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
-
-import {
-  searchIndexedMedia,
-} from "@/lib/telegram/file-index";
-
-/**
- * ChitroBari Telegram Search API
- *
- * GET /api/telegram/search?q=housefull
- * GET /api/telegram/search?q=housefull&page=2
- * GET /api/telegram/search?q=housefull&limit=20
- *
- * Searches the existing Auto Filter Bot database.
- *
- * SECURITY:
- * Telegram file_ref is never returned to the browser.
- */
+import { searchIndexedMedia } from "@/lib/telegram/file-index";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -75,37 +59,24 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
-    /**
-     * Remove the internal Telegram file reference.
-     * Never expose file_ref through public search results.
-     */
+    // Never expose Telegram's internal file IDs publicly.
     const publicItems = result.items.map(
-      ({
-        fileRef,
-        originalFileName,
-        ...item
-      }) => ({
+      ({ fileRef, cover, ...item }) => ({
         ...item,
-        originalFileName,
+        hasCover: Boolean(cover),
       })
     );
 
     return NextResponse.json(
       {
         success: true,
-
         message: publicItems.length
           ? "Search completed successfully."
           : "No matching files found.",
-
         query: result.query,
-
         data: publicItems,
-
         pagination: result.pagination,
-
         summary: result.summary,
-
         timestamp: new Date().toISOString(),
       },
       {
