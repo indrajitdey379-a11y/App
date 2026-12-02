@@ -8,6 +8,8 @@ import {
 
 import { DeliveryServiceError } from "@/lib/telegram/delivery-client";
 
+import { checkRateLimit } from "@/lib/security/rate-limit";
+
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -60,6 +62,38 @@ function getRequestData(body: unknown): {
 
 export async function POST(request: NextRequest) {
   try {
+    // Rate limit: 10 requests per IP per minute.
+    const rateLimit = await checkRateLimit(
+      request.headers,
+      "telegram-delivery-ticket",
+      {
+        limit: 10,
+        windowMs: 60_000,
+      }
+    );
+
+    if (!rateLimit.allowed) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((rateLimit.resetAt - Date.now()) / 1000)
+      );
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Too many delivery requests. Please try again later.",
+          retryAfter,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(retryAfter),
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
     const contentLength = Number(
       request.headers.get("content-length") || 0
     );
