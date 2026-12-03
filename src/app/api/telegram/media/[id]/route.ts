@@ -12,8 +12,17 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const VIDEO_EXTENSIONS = [
-  "mkv", "mp4", "avi", "mov", "m4v",
-  "webm", "ts", "mpeg", "mpg", "wmv", "flv",
+  "mkv",
+  "mp4",
+  "avi",
+  "mov",
+  "m4v",
+  "webm",
+  "ts",
+  "mpeg",
+  "mpg",
+  "wmv",
+  "flv",
 ];
 
 function escapeRegex(value: string): string {
@@ -28,12 +37,24 @@ function normalizeTitle(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+interface MediaVariant {
+  id: string;
+  quality: string | null;
+  resolution: string | null;
+  source: string | null;
+  codec: string | null;
+  audio: string | null;
+  language: string | null;
+  fileSize: number;
+}
+
 function sortQualities<T extends { quality: string | null }>(
   items: T[]
 ): T[] {
-  return items.sort((a, b) => {
+  return [...items].sort((a, b) => {
     const first = Number.parseInt(a.quality || "0", 10) || 0;
     const second = Number.parseInt(b.quality || "0", 10) || 0;
+
     return second - first;
   });
 }
@@ -47,7 +68,10 @@ export async function GET(
 
     if (!id || id.length > 200) {
       return NextResponse.json(
-        { success: false, message: "Invalid media ID." },
+        {
+          success: false,
+          message: "Invalid media ID.",
+        },
         { status: 400 }
       );
     }
@@ -56,7 +80,10 @@ export async function GET(
 
     if (!selectedFile) {
       return NextResponse.json(
-        { success: false, message: "Media not found." },
+        {
+          success: false,
+          message: "Media not found.",
+        },
         { status: 404 }
       );
     }
@@ -97,6 +124,8 @@ export async function GET(
       ],
     };
 
+    // কোনো fixed 250-file limit রাখা হয়নি।
+    // একই Title-এর সব matching video file সংগ্রহ করা হবে।
     const candidates = await collection
       .find({
         $and: [
@@ -110,12 +139,15 @@ export async function GET(
         ],
       })
       .sort({ _id: -1 })
-      .limit(250)
       .toArray();
+
+    const selectedNormalized = normalizeTitle(selected.title);
 
     const matchingFiles = candidates
       .map((file) => {
-        const parsed = parseBotFileName(file.file_name || "");
+        const parsed = parseBotFileName(
+          file.file_name || ""
+        );
 
         return {
           id: String(file._id),
@@ -135,11 +167,12 @@ export async function GET(
         };
       })
       .filter((file) => {
-        if (file.type !== selected.type) return false;
+        if (file.type !== selected.type) {
+          return false;
+        }
 
         if (
-          normalizeTitle(file.title) !==
-          normalizeTitle(selected.title)
+          normalizeTitle(file.title) !== selectedNormalized
         ) {
           return false;
         }
@@ -155,8 +188,9 @@ export async function GET(
         return true;
       });
 
+    // MOVIE DETAILS
     if (selected.type === "movie") {
-      const variants = sortQualities(
+      const variants: MediaVariant[] = sortQualities(
         matchingFiles.map((file) => ({
           id: file.id,
           quality: file.quality,
@@ -181,26 +215,26 @@ export async function GET(
       });
     }
 
+    // SERIES DETAILS
     const seasonMap = new Map<
       number,
-      Map<number, {
-        episodeNumber: number;
-        title: string;
-        variants: Array<{
-          id: string;
-          quality: string | null;
-          resolution: string | null;
-          source: string | null;
-          codec: string | null;
-          audio: string | null;
-          language: string | null;
-          fileSize: number;
-        }>;
-      }>
+      Map<
+        number,
+        {
+          episodeNumber: number;
+          title: string;
+          variants: MediaVariant[];
+        }
+      >
     >();
 
     for (const file of matchingFiles) {
-      if (file.season === null || file.episode === null) {
+      if (
+        file.season === null ||
+        file.season === undefined ||
+        file.episode === null ||
+        file.episode === undefined
+      ) {
         continue;
       }
 
@@ -213,12 +247,16 @@ export async function GET(
       if (!episodes.has(file.episode)) {
         episodes.set(file.episode, {
           episodeNumber: file.episode,
-          title: file.episodeTitle || `Episode ${file.episode}`,
+          title:
+            file.episodeTitle ||
+            `Episode ${file.episode}`,
           variants: [],
         });
       }
 
-      episodes.get(file.episode)!.variants.push({
+      const episode = episodes.get(file.episode)!;
+
+      episode.variants.push({
         id: file.id,
         quality: file.quality,
         resolution: file.resolution,
@@ -235,7 +273,9 @@ export async function GET(
       .map(([seasonNumber, episodes]) => ({
         seasonNumber,
         episodes: Array.from(episodes.values())
-          .sort((a, b) => a.episodeNumber - b.episodeNumber)
+          .sort(
+            (a, b) => a.episodeNumber - b.episodeNumber
+          )
           .map((episode) => ({
             ...episode,
             variants: sortQualities(episode.variants),
@@ -252,7 +292,10 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error("[ChitroBari] Media detail API error:", error);
+    console.error(
+      "[ChitroBari] Media detail API error:",
+      error
+    );
 
     return NextResponse.json(
       {
