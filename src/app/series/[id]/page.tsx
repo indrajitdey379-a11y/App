@@ -1,11 +1,11 @@
 
 import type { Metadata } from "next";
-import MediaDetailView from "@/components/media/MediaDetailView";
+import MediaDetailWithTMDB from "@/components/media/MediaDetailWithTMDB";
 
 export const metadata: Metadata = {
   title: "Series Details | ChitroBari",
   description:
-    "Explore web series seasons, episodes and available quality information on ChitroBari.",
+    "Explore web series posters, descriptions, seasons, episodes and available quality information on ChitroBari.",
 };
 
 interface SeriesDetailPageProps {
@@ -19,5 +19,5 @@ export default async function SeriesDetailPage({
 }: SeriesDetailPageProps) {
   const { id } = await params;
 
-  return <MediaDetailView id={id} />;
+  return <MediaDetailWithTMDB id={id} />;
 }
