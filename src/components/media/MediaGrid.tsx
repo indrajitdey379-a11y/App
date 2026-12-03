@@ -1,4 +1,6 @@
 
+"use client";
+
 import MovieCard from "@/components/media/MovieCard";
 import type { Media } from "@/types/media";
 import { Film } from "lucide-react";
