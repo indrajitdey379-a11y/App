@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+
 import { searchIndexedMedia } from "@/lib/telegram/file-index";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export async function GET(request: NextRequest) {
   try {
     const params = request.nextUrl.searchParams;
 
+    // Empty query means homepage browsing.
     const query = (params.get("q") || "")
       .trim()
       .replace(/\s+/g, " ")
@@ -38,15 +40,16 @@ export async function GET(request: NextRequest) {
 
     const limit = parsePositiveInteger(
       params.get("limit"),
-      20,
+      30,
       50
     );
 
-    if (query.length < 2) {
+    // Allow empty query, but reject one-character searches.
+    if (query.length === 1) {
       return NextResponse.json(
         {
           success: false,
-          message: "Search query must contain at least 2 characters.",
+          message: "Please enter at least 2 characters to search.",
           data: [],
         },
         { status: 400 }
@@ -59,7 +62,7 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
-    // Never expose Telegram's internal file IDs publicly.
+    // Never expose internal Telegram file references or cover IDs.
     const publicItems = result.items.map(
       ({ fileRef, cover, ...item }) => ({
         ...item,
@@ -70,13 +73,25 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message: publicItems.length
-          ? "Search completed successfully."
-          : "No matching files found.",
+
+        mode: query ? "search" : "browse",
+
+        message: query
+          ? publicItems.length
+            ? "Search completed successfully."
+            : "No matching files found."
+          : publicItems.length
+            ? "Homepage media loaded successfully."
+            : "No media files found.",
+
         query: result.query,
+
         data: publicItems,
+
         pagination: result.pagination,
+
         summary: result.summary,
+
         timestamp: new Date().toISOString(),
       },
       {
@@ -88,14 +103,14 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error(
-      "[ChitroBari] Telegram search API error:",
+      "[ChitroBari] Telegram media API error:",
       error
     );
 
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to search Telegram files right now.",
+        message: "Unable to load media right now.",
         data: [],
       },
       { status: 500 }
