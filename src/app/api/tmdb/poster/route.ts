@@ -17,14 +17,63 @@ interface TMDBItem {
   first_air_date?: string;
   vote_average?: number;
   genre_ids?: number[];
+  popularity?: number;
 }
 
 interface TMDBResponse {
   results: TMDBItem[];
 }
 
-function normalize(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+function normalize(value: string): string {
+  return value
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function getYear(item: TMDBItem): number | null {
+  const date = item.release_date || item.first_air_date || "";
+  const year = Number(date.slice(0, 4));
+
+  return Number.isInteger(year) && year > 1800 ? year : null;
+}
+
+function scoreItem(
+  item: TMDBItem,
+  query: string,
+  requestedYear: number | null
+): number {
+  const wanted = normalize(query);
+  const title = normalize(item.title || item.name || "");
+  const original = normalize(
+    item.original_title || item.original_name || ""
+  );
+
+  let score = 0;
+
+  if (title === wanted) score += 120;
+  else if (original === wanted) score += 115;
+  else if (title.startsWith(wanted)) score += 65;
+  else if (original.startsWith(wanted)) score += 60;
+  else if (title.includes(wanted)) score += 35;
+  else if (original.includes(wanted)) score += 30;
+
+  const itemYear = getYear(item);
+
+  if (requestedYear && itemYear) {
+    if (requestedYear === itemYear) {
+      score += 70;
+    } else {
+      score -= Math.min(Math.abs(requestedYear - itemYear) * 4, 50);
+    }
+  }
+
+  if (item.poster_path) score += 8;
+  if (item.backdrop_path) score += 4;
+
+  score += Math.min(item.popularity || 0, 10) / 10;
+
+  return score;
 }
 
 export async function GET(request: NextRequest) {
@@ -41,9 +90,9 @@ export async function GET(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     const query = (params.get("q") || "").trim();
     const type = params.get("type") || "movie";
-    const year = params.get("year") || "";
+    const yearValue = params.get("year") || "";
 
-    if (query.length < 2) {
+    if (query.length < 2 || query.length > 150) {
       return NextResponse.json(
         { success: false, message: "Enter a valid title." },
         { status: 400 }
@@ -57,6 +106,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const requestedYear = /^\d{4}$/.test(yearValue)
+      ? Number(yearValue)
+      : null;
+
     const endpoint = type === "series" ? "search/tv" : "search/movie";
 
     const searchParams = new URLSearchParams({
@@ -67,10 +120,10 @@ export async function GET(request: NextRequest) {
       page: "1",
     });
 
-    if (/^\d{4}$/.test(year)) {
+    if (requestedYear) {
       searchParams.set(
         type === "series" ? "first_air_date_year" : "year",
-        year
+        String(requestedYear)
       );
     }
 
@@ -102,29 +155,21 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const wanted = normalize(query);
+    const selected = [...items].sort(
+      (a, b) =>
+        scoreItem(b, query, requestedYear) -
+        scoreItem(a, query, requestedYear)
+    )[0];
 
-    const selected =
-      items.find((item) => {
-        const title = item.title || item.name || "";
-        const original =
-          item.original_title || item.original_name || "";
-
-        return (
-          normalize(title) === wanted ||
-          normalize(original) === wanted
-        );
-      }) || items[0];
-
-    const date =
-      selected.release_date || selected.first_air_date || "";
+    const selectedTitle =
+      selected.title || selected.name || query;
 
     return NextResponse.json({
       success: true,
       found: true,
       data: {
         tmdbId: selected.id,
-        title: selected.title || selected.name || query,
+        title: selectedTitle,
         poster: selected.poster_path
           ? `${IMAGE_BASE}/w500${selected.poster_path}`
           : null,
@@ -132,9 +177,7 @@ export async function GET(request: NextRequest) {
           ? `${IMAGE_BASE}/w1280${selected.backdrop_path}`
           : null,
         description: selected.overview || "",
-        releaseYear: date
-          ? Number(date.slice(0, 4)) || null
-          : null,
+        releaseYear: getYear(selected),
         rating:
           typeof selected.vote_average === "number"
             ? Number(selected.vote_average.toFixed(1))
