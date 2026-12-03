@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Calendar, Star, Film, Clapperboard } from "lucide-react";
+import { Calendar, Star, Film, Clapperboard, Tags } from "lucide-react";
 
 interface TMDBMediaInfoProps {
   title: string;
@@ -18,6 +18,7 @@ interface TMDBData {
   description: string;
   releaseYear: number | null;
   rating: number | null;
+  genreIds?: number[];
 }
 
 interface TMDBResponse {
@@ -26,6 +27,47 @@ interface TMDBResponse {
   data?: TMDBData | null;
   message?: string;
 }
+
+const MOVIE_GENRES: Record<number, string> = {
+  28: "Action",
+  12: "Adventure",
+  16: "Animation",
+  35: "Comedy",
+  80: "Crime",
+  99: "Documentary",
+  18: "Drama",
+  10751: "Family",
+  14: "Fantasy",
+  36: "History",
+  27: "Horror",
+  10402: "Music",
+  9648: "Mystery",
+  10749: "Romance",
+  878: "Science Fiction",
+  10770: "TV Movie",
+  53: "Thriller",
+  10752: "War",
+  37: "Western",
+};
+
+const SERIES_GENRES: Record<number, string> = {
+  10759: "Action & Adventure",
+  16: "Animation",
+  35: "Comedy",
+  80: "Crime",
+  99: "Documentary",
+  18: "Drama",
+  10751: "Family",
+  10762: "Kids",
+  9648: "Mystery",
+  10763: "News",
+  10764: "Reality",
+  10765: "Sci-Fi & Fantasy",
+  10766: "Soap",
+  10767: "Talk",
+  10768: "War & Politics",
+  37: "Western",
+};
 
 export default function TMDBMediaInfo({
   title,
@@ -64,8 +106,7 @@ export default function TMDBMediaInfo({
           throw new Error("TMDB request failed");
         }
 
-        const result =
-          (await response.json()) as TMDBResponse;
+        const result = (await response.json()) as TMDBResponse;
 
         if (result.success && result.found && result.data) {
           setData(result.data);
@@ -104,6 +145,10 @@ export default function TMDBMediaInfo({
   }
 
   const Icon = type === "series" ? Clapperboard : Film;
+  const genreMap = type === "series" ? SERIES_GENRES : MOVIE_GENRES;
+  const genres = (data.genreIds || [])
+    .map((id) => genreMap[id])
+    .filter((genre): genre is string => Boolean(genre));
 
   return (
     <section className="relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-[#151522]">
@@ -157,6 +202,26 @@ export default function TMDBMediaInfo({
               </span>
             )}
           </div>
+
+          {genres.length > 0 && (
+            <div className="mt-5">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
+                <Tags size={15} />
+                Genres
+              </h3>
+
+              <div className="flex flex-wrap gap-2">
+                {genres.map((genre) => (
+                  <span
+                    key={genre}
+                    className="rounded-full border border-violet-400/20 bg-violet-500/15 px-3 py-1.5 text-xs font-semibold text-violet-200"
+                  >
+                    {genre}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {data.description && (
             <div className="mt-5">
