@@ -16,15 +16,11 @@ import {
 } from "@/lib/telegram/file-parser";
 
 /**
- * ChitroBari Media Index Service
+ * ChitroBari Media Index
  *
- * Connects:
- * 1. Existing Telegram Bot MongoDB index
- * 2. Telegram File Search Engine
- * 3. Filename Metadata Parser
- *
- * This service is server-side only.
- * Never expose file_ref directly in public API responses.
+ * Reads media from the existing Telegram Bot database.
+ * This service never modifies the original Bot collection.
+ * Internal Telegram file references must remain server-side.
  */
 
 export interface IndexedMedia {
@@ -55,7 +51,7 @@ export interface IndexedMedia {
 
   /**
    * Internal Telegram reference.
-   * Keep this field server-side only.
+   * Never expose this field in public API responses.
    */
   fileRef: string;
 
@@ -78,26 +74,26 @@ export interface IndexedMediaSearchResult {
 }
 
 export interface MediaIndexOptions {
-  query: string;
+  query?: string;
   page?: number;
   limit?: number;
 }
 
 /**
- * Convert a bot database document into a website media item.
+ * Convert a Bot database document into website media metadata.
  */
 function mapBotFile(
   document: WithId<BotFileDocument>
 ): IndexedMedia {
   const parsed: ParsedFileMetadata =
-    parseBotFileName(document.file_name);
+    parseBotFileName(document.file_name || "");
 
   return {
     id: String(document._id),
 
-    title: parsed.title || document.file_name,
+    title: parsed.title || document.file_name || "Untitled",
 
-    originalFileName: document.file_name,
+    originalFileName: document.file_name || "",
 
     type: parsed.type,
 
@@ -122,14 +118,14 @@ function mapBotFile(
 
     cover: document.cover || null,
 
-    fileRef: document.file_ref,
+    fileRef: document.file_ref || "",
 
     extension: parsed.extension,
   };
 }
 
 /**
- * Calculate media search summary.
+ * Create summary for the currently returned items.
  */
 function createSummary(items: IndexedMedia[]) {
   return {
@@ -150,29 +146,28 @@ function createSummary(items: IndexedMedia[]) {
 }
 
 /**
- * Search the existing Telegram Bot file index
- * and convert results into website-friendly metadata.
+ * Empty query = browse latest indexed videos.
+ * Non-empty query = search indexed videos.
  */
 export async function searchIndexedMedia(
-  options: MediaIndexOptions
+  options: MediaIndexOptions = {}
 ): Promise<IndexedMediaSearchResult> {
   const query = options.query?.trim() || "";
 
-  if (query.length < 2) {
+  // One-character searches are not useful.
+  // Empty query is allowed for homepage browsing.
+  if (query.length === 1) {
     return {
       items: [],
-
       query,
-
       pagination: {
-        page: 1,
-        limit: 20,
+        page: Math.max(1, options.page || 1),
+        limit: Math.min(50, Math.max(1, options.limit || 30)),
         total: 0,
         totalPages: 0,
         hasNextPage: false,
         hasPreviousPage: false,
       },
-
       summary: {
         total: 0,
         movies: 0,
@@ -186,26 +181,39 @@ export async function searchIndexedMedia(
     query,
     page: options.page,
     limit: options.limit,
+    fileType: "video",
   });
 
   const items = result.files.map(mapBotFile);
 
   return {
     items,
-
     query: result.query,
-
     pagination: result.pagination,
-
     summary: createSummary(items),
   };
 }
 
 /**
- * Search only movie results from the current result page.
+ * Browse indexed media without entering a search query.
+ * Intended for the homepage.
+ */
+export async function browseIndexedMedia(
+  page = 1,
+  limit = 30
+): Promise<IndexedMediaSearchResult> {
+  return searchIndexedMedia({
+    query: "",
+    page,
+    limit,
+  });
+}
+
+/**
+ * Search movie results from the current result page.
  */
 export async function searchIndexedMovies(
-  options: MediaIndexOptions
+  options: MediaIndexOptions = {}
 ): Promise<IndexedMediaSearchResult> {
   const result = await searchIndexedMedia(options);
 
@@ -221,10 +229,10 @@ export async function searchIndexedMovies(
 }
 
 /**
- * Search only series episode results from the current result page.
+ * Search series episode results from the current result page.
  */
 export async function searchIndexedSeries(
-  options: MediaIndexOptions
+  options: MediaIndexOptions = {}
 ): Promise<IndexedMediaSearchResult> {
   const result = await searchIndexedMedia(options);
 
@@ -240,7 +248,7 @@ export async function searchIndexedSeries(
 }
 
 /**
- * Find all available quality options on the current result page.
+ * Get available quality options.
  */
 export function getAvailableQualities(
   items: IndexedMedia[]
@@ -249,7 +257,9 @@ export function getAvailableQualities(
     new Set(
       items
         .map((item) => item.quality)
-        .filter((quality): quality is string => Boolean(quality))
+        .filter(
+          (quality): quality is string => Boolean(quality)
+        )
     )
   ).sort((a, b) => {
     const first = Number.parseInt(a, 10);
@@ -260,13 +270,15 @@ export function getAvailableQualities(
 }
 
 /**
- * Filter current search results by quality.
+ * Filter media by quality.
  */
 export function filterMediaByQuality(
   items: IndexedMedia[],
   quality: string
 ): IndexedMedia[] {
-  if (!quality.trim()) return items;
+  if (!quality.trim()) {
+    return items;
+  }
 
   return items.filter(
     (item) =>
@@ -275,9 +287,11 @@ export function filterMediaByQuality(
 }
 
 /**
- * Convert bytes into a readable file size.
+ * Format file size.
  */
-export function formatMediaFileSize(bytes: number): string {
+export function formatMediaFileSize(
+  bytes: number
+): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
     return "Unknown size";
   }
