@@ -1,7 +1,7 @@
 
 import "server-only";
 
-import type { Filter, WithId } from "mongodb";
+import type { Filter } from "mongodb";
 
 import {
   getBotFileCollection,
@@ -33,12 +33,15 @@ export interface CatalogMedia {
   language: string | null;
   fileSize: number;
   hasCover: boolean;
+  totalSeasons?: number;
+  totalEpisodes?: number;
 }
 
 interface CatalogGroup {
   item: CatalogMedia;
   qualities: Set<string>;
-  fileCount: number;
+  episodes: Set<string>;
+  seasons: Set<number>;
 }
 
 export interface CatalogOptions {
@@ -140,6 +143,28 @@ function createEmptyResult(
   };
 }
 
+function getEpisodeKey(
+  season: number | null,
+  episode: number | null
+): string | null {
+  if (season === null || episode === null) {
+    return null;
+  }
+
+  return `${season}:${episode}`;
+}
+
+function sortQualities(qualities: Set<string>): string | null {
+  const sorted = Array.from(qualities).sort((a, b) => {
+    const first = Number.parseInt(a, 10) || 0;
+    const second = Number.parseInt(b, 10) || 0;
+
+    return second - first;
+  });
+
+  return sorted.join(" / ") || null;
+}
+
 export async function getMediaCatalog(
   options: CatalogOptions = {}
 ): Promise<CatalogResult> {
@@ -164,10 +189,8 @@ export async function getMediaCatalog(
 
   const collection = await getBotFileCollection();
 
-  const filter = createVideoFilter(query);
-
   const cursor = collection
-    .find(filter)
+    .find(createVideoFilter(query))
     .sort({ _id: -1 });
 
   const groups = new Map<string, CatalogGroup>();
@@ -206,14 +229,16 @@ export async function getMediaCatalog(
 
     const year = parsed.year || null;
 
+    // Series-এর ক্ষেত্রে Year দিয়ে আলাদা Group তৈরি হবে না।
+    // একই Series-এর সব Season ও Episode একসঙ্গে থাকবে।
     const key =
-      `${parsed.type}:${normalized}:${year || "unknown"}`;
+      parsed.type === "series"
+        ? `series:${normalized}`
+        : `movie:${normalized}:${year || "unknown"}`;
 
     const existing = groups.get(key);
 
     if (existing) {
-      existing.fileCount += 1;
-
       if (parsed.quality) {
         existing.qualities.add(parsed.quality);
       }
@@ -226,6 +251,29 @@ export async function getMediaCatalog(
         existing.item.language = parsed.language;
       }
 
+      if (!existing.item.hasCover && document.cover) {
+        existing.item.hasCover = true;
+      }
+
+      if (
+        parsed.type === "series" &&
+        parsed.season !== null &&
+        parsed.season !== undefined
+      ) {
+        existing.seasons.add(parsed.season);
+      }
+
+      if (parsed.type === "series") {
+        const episodeKey = getEpisodeKey(
+          parsed.season ?? null,
+          parsed.episode ?? null
+        );
+
+        if (episodeKey) {
+          existing.episodes.add(episodeKey);
+        }
+      }
+
       continue;
     }
 
@@ -235,40 +283,65 @@ export async function getMediaCatalog(
       originalFileName: document.file_name || "",
       type: parsed.type,
       year,
-      season: parsed.season,
-      episode: parsed.episode,
-      episodeTitle: parsed.episodeTitle,
-      quality: parsed.quality,
-      resolution: parsed.resolution,
-      source: parsed.source,
-      codec: parsed.codec,
-      audio: parsed.audio,
-      language: parsed.language,
+      season: parsed.season ?? null,
+      episode: parsed.episode ?? null,
+      episodeTitle: parsed.episodeTitle ?? null,
+      quality: parsed.quality ?? null,
+      resolution: parsed.resolution ?? null,
+      source: parsed.source ?? null,
+      codec: parsed.codec ?? null,
+      audio: parsed.audio ?? null,
+      language: parsed.language ?? null,
       fileSize: Number(document.file_size) || 0,
       hasCover: Boolean(document.cover),
     };
+
+    const seasons = new Set<number>();
+    const episodes = new Set<string>();
+
+    if (
+      parsed.type === "series" &&
+      parsed.season !== null &&
+      parsed.season !== undefined
+    ) {
+      seasons.add(parsed.season);
+    }
+
+    if (parsed.type === "series") {
+      const episodeKey = getEpisodeKey(
+        parsed.season ?? null,
+        parsed.episode ?? null
+      );
+
+      if (episodeKey) {
+        episodes.add(episodeKey);
+      }
+    }
 
     groups.set(key, {
       item,
       qualities: new Set(
         parsed.quality ? [parsed.quality] : []
       ),
-      fileCount: 1,
+      seasons,
+      episodes,
     });
   }
 
-  const allItems = Array.from(groups.values())
+  const allItems: CatalogMedia[] = Array.from(groups.values())
     .map((group) => ({
       ...group.item,
-      quality:
-        Array.from(group.qualities)
-          .sort((a, b) => {
-            const first = Number.parseInt(a, 10) || 0;
-            const second = Number.parseInt(b, 10) || 0;
-            return second - first;
-          })
-          .join(" / ") || null,
-    }));
+      quality: sortQualities(group.qualities),
+      ...(group.item.type === "series"
+        ? {
+            totalSeasons: group.seasons.size,
+            totalEpisodes: group.episodes.size,
+          }
+        : {}),
+    }))
+    .sort((a, b) => {
+      return a.title.localeCompare(b.title);
+    });
 
   const total = allItems.length;
   const totalPages = Math.ceil(total / limit);
