@@ -6,6 +6,8 @@ import {
   DeliveryServiceError,
 } from "@/lib/telegram/delivery-client";
 
+import { verifyMediaAccess } from "@/lib/telegram/media-access";
+
 export type DeliveryMode = "stream" | "download";
 
 export interface DeliveryTicket {
@@ -22,23 +24,6 @@ interface DeliveryTicketResponse {
   mode: DeliveryMode;
   deliveryUrl: string;
   expiresAt: string;
-}
-
-function validateMediaId(mediaId: string): string {
-  const value = mediaId.trim();
-
-  if (
-    !value ||
-    value.length > 200 ||
-    !/^[a-zA-Z0-9_-]+$/.test(value)
-  ) {
-    throw new DeliveryServiceError(
-      "Invalid media ID.",
-      400
-    );
-  }
-
-  return value;
 }
 
 function validateTicket(
@@ -122,8 +107,6 @@ export async function createDeliveryTicket(
   mediaId: string,
   mode: DeliveryMode
 ): Promise<DeliveryTicket> {
-  const safeMediaId = validateMediaId(mediaId);
-
   if (mode !== "stream" && mode !== "download") {
     throw new DeliveryServiceError(
       "Unsupported delivery mode.",
@@ -131,13 +114,17 @@ export async function createDeliveryTicket(
     );
   }
 
+  // First verify that this video exists in the Bot database.
+  await verifyMediaAccess(mediaId);
+
+  // Only verified media can reach the Delivery Service.
   const response =
     await requestDeliveryService<DeliveryTicketResponse>(
       "/v1/delivery/tickets",
       {
         method: "POST",
         body: {
-          mediaId: safeMediaId,
+          mediaId: mediaId.trim(),
           mode,
         },
       }
@@ -152,7 +139,7 @@ export async function createDeliveryTicket(
 
   return validateTicket(
     response.data,
-    safeMediaId,
+    mediaId.trim(),
     mode
   );
 }
