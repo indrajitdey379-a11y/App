@@ -11,14 +11,13 @@ export interface OriginCheckResult {
 export function verifyRequestOrigin(
   request: NextRequest
 ): OriginCheckResult {
-  const requestOrigin = request.nextUrl.origin;
+  const expectedOrigin = request.nextUrl.origin;
 
   const originHeader = request.headers.get("origin");
   const refererHeader = request.headers.get("referer");
-
-  // Reject explicitly cross-site browser requests.
   const fetchSite = request.headers.get("sec-fetch-site");
 
+  // Reject cross-site browser requests.
   if (fetchSite === "cross-site") {
     return {
       allowed: false,
@@ -36,22 +35,24 @@ export function verifyRequestOrigin(
     } catch {
       return {
         allowed: false,
-        reason: "Invalid request origin.",
+        reason: "Invalid Referer header.",
       };
     }
   }
 
-  // Requests without Origin and Referer may come from
-  // non-browser clients. Authentication is still required
-  // separately for protected endpoints.
+  // State-changing delivery requests must provide
+  // an Origin or Referer header.
   if (!suppliedOrigin) {
-    return { allowed: true };
+    return {
+      allowed: false,
+      reason: "Missing request origin.",
+    };
   }
 
   try {
     const normalizedOrigin = new URL(suppliedOrigin).origin;
 
-    if (normalizedOrigin !== requestOrigin) {
+    if (normalizedOrigin !== expectedOrigin) {
       return {
         allowed: false,
         reason: "Request origin does not match this website.",
@@ -64,5 +65,7 @@ export function verifyRequestOrigin(
     };
   }
 
-  return { allowed: true };
+  return {
+    allowed: true,
+  };
 }
