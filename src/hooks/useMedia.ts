@@ -12,6 +12,8 @@ interface CatalogItem {
   quality: string | null;
   language: string | null;
   hasCover: boolean;
+  totalSeasons?: number;
+  totalEpisodes?: number;
 }
 
 interface SearchResponse {
@@ -59,7 +61,6 @@ export function useMedia(options: UseMediaOptions = {}) {
 
       try {
         const params = new URLSearchParams();
-
         const cleanQuery = query.trim();
 
         if (cleanQuery) {
@@ -90,8 +91,6 @@ export function useMedia(options: UseMediaOptions = {}) {
           );
         }
 
-        // The new API already returns grouped catalogue items.
-        // Do not group the same files again on the client.
         const mappedMedia: Media[] = (result.data || []).map(
           (item) => ({
             _id: item.id,
@@ -105,14 +104,16 @@ export function useMedia(options: UseMediaOptions = {}) {
             rating: undefined,
             genres: [],
             languages: item.language ? [item.language] : [],
+            totalSeasons: item.totalSeasons,
+            totalEpisodes: item.totalEpisodes,
           })
         );
 
         setMedia(mappedMedia);
-        setTotal(result.pagination?.total || 0);
-        setTotalPages(result.pagination?.totalPages || 0);
+        setTotal(result.pagination?.total ?? 0);
+        setTotalPages(result.pagination?.totalPages ?? 0);
         setHasNextPage(
-          result.pagination?.hasNextPage || false
+          result.pagination?.hasNextPage ?? false
         );
       } catch (err) {
         if (
@@ -146,6 +147,7 @@ export function useMedia(options: UseMediaOptions = {}) {
 
   return {
     media,
+    items: media,
     loading,
     error,
     total,
