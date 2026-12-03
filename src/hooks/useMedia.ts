@@ -4,29 +4,20 @@
 import { useEffect, useState } from "react";
 import type { Media } from "@/types/media";
 
-interface IndexedFile {
+interface CatalogItem {
   id: string;
   title: string;
-  originalFileName: string;
-  type: "movie" | "series" | "unknown";
+  type: "movie" | "series";
   year: number | null;
-  season: number | null;
-  episode: number | null;
-  episodeTitle: string | null;
   quality: string | null;
-  resolution: string | null;
-  source: string | null;
-  codec: string | null;
-  audio: string | null;
   language: string | null;
-  fileSize: number;
-  hasCover?: boolean;
+  hasCover: boolean;
 }
 
 interface SearchResponse {
   success: boolean;
-  data?: IndexedFile[];
   message?: string;
+  data?: CatalogItem[];
   pagination?: {
     page: number;
     limit: number;
@@ -42,92 +33,6 @@ interface UseMediaOptions {
   query?: string;
   page?: number;
   limit?: number;
-}
-
-function cleanTitle(value: string): string {
-  return value
-    .replace(/https?:\/\/\S+/gi, "")
-    .replace(/@\w+/g, "")
-    .replace(/\[[^\]]*]/g, " ")
-    .replace(/\([^)]*@[^)]*\)/g, " ")
-    .replace(/\b(?:uploaded|upload|downloaded)\b/gi, " ")
-    .replace(/[._]+/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/^[\s\-|:]+|[\s\-|:]+$/g, "")
-    .trim();
-}
-
-function normalizeTitle(value: string): string {
-  return cleanTitle(value)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
-}
-
-function groupIndexedFiles(files: IndexedFile[]): Media[] {
-  const groups = new Map<string, {
-    media: Media;
-    qualities: Set<string>;
-    fileIds: string[];
-  }>();
-
-  for (const file of files) {
-    const title = cleanTitle(file.title || "");
-
-    if (!title || file.type === "unknown") {
-      continue;
-    }
-
-    const normalized = normalizeTitle(title);
-    if (!normalized) continue;
-
-    const type = file.type;
-    const year = file.year || undefined;
-
-    const key = `${type}:${normalized}:${year || "unknown"}`;
-
-    const existing = groups.get(key);
-
-    if (existing) {
-      if (file.quality) {
-        existing.qualities.add(file.quality);
-      }
-      existing.fileIds.push(file.id);
-      continue;
-    }
-
-    const media: Media = {
-      _id: file.id,
-      title,
-      slug: normalized.replace(/\s+/g, "-"),
-      type,
-      releaseYear: year,
-      quality: file.quality || undefined,
-      poster: undefined,
-      description: undefined,
-      rating: undefined,
-      genres: [],
-      languages: file.language ? [file.language] : [],
-    };
-
-    groups.set(key, {
-      media,
-      qualities: new Set(file.quality ? [file.quality] : []),
-      fileIds: [file.id],
-    });
-  }
-
-  return Array.from(groups.values()).map((group) => ({
-    ...group.media,
-    quality: Array.from(group.qualities)
-      .sort((a, b) => {
-        const first = Number.parseInt(a, 10) || 0;
-        const second = Number.parseInt(b, 10) || 0;
-        return second - first;
-      })
-      .join(" / ") || undefined,
-  }));
 }
 
 export function useMedia(options: UseMediaOptions = {}) {
@@ -155,12 +60,18 @@ export function useMedia(options: UseMediaOptions = {}) {
       try {
         const params = new URLSearchParams();
 
-        if (query.trim()) {
-          params.set("q", query.trim());
+        const cleanQuery = query.trim();
+
+        if (cleanQuery) {
+          params.set("q", cleanQuery);
+        }
+
+        if (type) {
+          params.set("type", type);
         }
 
         params.set("page", String(page));
-        params.set("limit", "50");
+        params.set("limit", String(limit));
 
         const response = await fetch(
           `/api/telegram/search?${params.toString()}`,
@@ -179,19 +90,30 @@ export function useMedia(options: UseMediaOptions = {}) {
           );
         }
 
-        const grouped = groupIndexedFiles(result.data || []);
+        // The new API already returns grouped catalogue items.
+        // Do not group the same files again on the client.
+        const mappedMedia: Media[] = (result.data || []).map(
+          (item) => ({
+            _id: item.id,
+            title: item.title,
+            slug: item.id,
+            type: item.type,
+            releaseYear: item.year || undefined,
+            quality: item.quality || undefined,
+            poster: undefined,
+            description: undefined,
+            rating: undefined,
+            genres: [],
+            languages: item.language ? [item.language] : [],
+          })
+        );
 
-        const filtered = type
-          ? grouped.filter((item) => item.type === type)
-          : grouped;
-
-        const start = 0;
-        const visible = filtered.slice(start, limit);
-
-        setMedia(visible);
-        setTotal(filtered.length);
-        setTotalPages(Math.ceil(filtered.length / limit));
-        setHasNextPage(filtered.length > limit);
+        setMedia(mappedMedia);
+        setTotal(result.pagination?.total || 0);
+        setTotalPages(result.pagination?.totalPages || 0);
+        setHasNextPage(
+          result.pagination?.hasNextPage || false
+        );
       } catch (err) {
         if (
           err instanceof Error &&
