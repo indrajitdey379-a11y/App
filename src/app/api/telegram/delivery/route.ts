@@ -7,8 +7,8 @@ import {
 } from "@/lib/telegram/telegram-delivery";
 
 import { DeliveryServiceError } from "@/lib/telegram/delivery-client";
-
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { verifyRequestOrigin } from "@/lib/security/request-origin";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -62,7 +62,25 @@ function getRequestData(body: unknown): {
 
 export async function POST(request: NextRequest) {
   try {
-    // Rate limit: 10 requests per IP per minute.
+    // 1. Verify request origin.
+    const originCheck = verifyRequestOrigin(request);
+
+    if (!originCheck.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Request origin is not allowed.",
+        },
+        {
+          status: 403,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
+    // 2. Apply rate limiting.
     const rateLimit = await checkRateLimit(
       request.headers,
       "telegram-delivery-ticket",
@@ -94,6 +112,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 3. Validate request size.
     const contentLength = Number(
       request.headers.get("content-length") || 0
     );
@@ -108,6 +127,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 4. Parse JSON.
     let body: unknown;
 
     try {
@@ -122,6 +142,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 5. Validate media ID and delivery mode.
     const requestData = getRequestData(body);
 
     if (!requestData) {
@@ -134,6 +155,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 6. Verify media and request delivery ticket.
     const ticket = await createDeliveryTicket(
       requestData.mediaId,
       requestData.mode
@@ -160,7 +182,15 @@ export async function POST(request: NextRequest) {
     );
 
     if (error instanceof DeliveryServiceError) {
-      const status = [400, 502, 503, 504].includes(error.status)
+      const status = [
+        400,
+        404,
+        413,
+        415,
+        502,
+        503,
+        504,
+      ].includes(error.status)
         ? error.status
         : 502;
 
