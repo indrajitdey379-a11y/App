@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import { searchIndexedMedia } from "@/lib/telegram/file-index";
+import { getMediaCatalog } from "@/lib/telegram/catalog";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -26,11 +26,17 @@ export async function GET(request: NextRequest) {
   try {
     const params = request.nextUrl.searchParams;
 
-    // Empty query means homepage browsing.
     const query = (params.get("q") || "")
       .trim()
       .replace(/\s+/g, " ")
       .slice(0, 150);
+
+    const requestedType = params.get("type");
+
+    const type =
+      requestedType === "movie" || requestedType === "series"
+        ? requestedType
+        : undefined;
 
     const page = parsePositiveInteger(
       params.get("page"),
@@ -40,11 +46,10 @@ export async function GET(request: NextRequest) {
 
     const limit = parsePositiveInteger(
       params.get("limit"),
-      30,
+      20,
       50
     );
 
-    // Allow empty query, but reject one-character searches.
     if (query.length === 1) {
       return NextResponse.json(
         {
@@ -56,42 +61,29 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const result = await searchIndexedMedia({
+    const result = await getMediaCatalog({
       query,
+      type,
       page,
       limit,
     });
 
-    // Never expose internal Telegram file references or cover IDs.
-    const publicItems = result.items.map(
-      ({ fileRef, cover, ...item }) => ({
-        ...item,
-        hasCover: Boolean(cover),
-      })
-    );
-
     return NextResponse.json(
       {
         success: true,
-
         mode: query ? "search" : "browse",
-
         message: query
-          ? publicItems.length
+          ? result.items.length
             ? "Search completed successfully."
-            : "No matching files found."
-          : publicItems.length
-            ? "Homepage media loaded successfully."
-            : "No media files found.",
-
+            : "No matching media found."
+          : result.items.length
+            ? "Homepage catalogue loaded successfully."
+            : "No media found in the catalogue.",
         query: result.query,
-
-        data: publicItems,
-
+        type: type || "all",
+        data: result.items,
         pagination: result.pagination,
-
         summary: result.summary,
-
         timestamp: new Date().toISOString(),
       },
       {
@@ -103,14 +95,14 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error(
-      "[ChitroBari] Telegram media API error:",
+      "[ChitroBari] Catalogue API error:",
       error
     );
 
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to load media right now.",
+        message: "Unable to load the media catalogue.",
         data: [],
       },
       { status: 500 }
