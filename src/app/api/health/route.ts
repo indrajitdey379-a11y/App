@@ -18,15 +18,11 @@ export async function GET() {
     await db.command({ ping: 1 });
     databaseConnected = true;
   } catch (error) {
-    console.error("[ChitroBari] MongoDB health check failed:", error);
+    console.error("[ChitroBari] MongoDB check failed:", error);
   }
 
   if (databaseConnected) {
-    try {
-      botCollectionAccessible = await checkBotDatabase();
-    } catch (error) {
-      console.error("[ChitroBari] Bot collection health check failed:", error);
-    }
+    botCollectionAccessible = await checkBotDatabase();
   }
 
   const botInfo = getBotCollectionInfo();
@@ -48,7 +44,6 @@ export async function GET() {
       },
       deliveryService: {
         status: "not_configured",
-        message: "Delivery Service setup is pending.",
       },
       timestamp: new Date().toISOString(),
     },
