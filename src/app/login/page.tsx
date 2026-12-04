@@ -5,24 +5,19 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Film,
-  Mail,
-  LockKeyhole,
+  ArrowLeft,
+  ArrowRight,
+  Chrome,
+  Clapperboard,
   Eye,
   EyeOff,
-  Chrome,
-  UserRound,
-  ArrowRight,
-  ArrowLeft,
-  Sparkles,
-  ShieldCheck,
-  Clapperboard,
+  Film,
+  LockKeyhole,
+  Mail,
   Play,
-  Loader2,
-  Ticket,
-  Tv,
-  MonitorPlay,
-  Star,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
 } from "lucide-react";
 
 type LoginMode = "selection" | "email";
@@ -59,147 +54,114 @@ export default function LoginPage() {
 
   function handleEmailLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("Email authentication is not connected yet. Configure the authentication backend first.");
+
+    setError(
+      "Email login is not connected yet. Configure the authentication backend first."
+    );
   }
 
   function handleGoogleLogin() {
-    setError("Google Login will be activated after Google OAuth configuration.");
+    setError(
+      "Google Login needs Google OAuth configuration before it can work."
+    );
   }
 
   return (
-    <main className="cb-login relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-[#07040e] px-4 py-10 text-white sm:px-6">
+    <main className="cb-login relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#080511] px-3 py-4 text-white sm:px-5 sm:py-6">
 
-      {/* CINEMATIC BACKGROUND */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+      {/* Animated Background */}
 
-        <div className="cb-login-stars absolute inset-0" />
-
-        <div className="cb-login-glow cb-glow-one" />
-        <div className="cb-login-glow cb-glow-two" />
-        <div className="cb-login-glow cb-glow-three" />
-
-        <div className="cb-login-beam" />
-
-        <div className="cb-login-film cb-film-left">
-          <div className="cb-film-holes" />
-        </div>
-
-        <div className="cb-login-film cb-film-right">
-          <div className="cb-film-holes" />
-        </div>
-
-        <div className="cb-login-reel cb-reel-left">
-          <div className="cb-reel-inner">
-            <span /><span /><span /><span />
-          </div>
-        </div>
-
-        <div className="cb-login-reel cb-reel-right">
-          <div className="cb-reel-inner">
-            <span /><span /><span /><span />
-          </div>
-        </div>
-
-        <div className="cb-login-vignette absolute inset-0" />
+      <div
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div className="cb-stars absolute inset-0" />
+        <div className="cb-orb cb-orb-one" />
+        <div className="cb-orb cb-orb-two" />
+        <div className="cb-beam" />
+        <div className="cb-vignette absolute inset-0" />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-[1100px]">
+      <div className="relative z-10 mx-auto w-full max-w-[900px]">
 
-        {/* TOP BRAND */}
-        <header className="mb-9 text-center sm:mb-12">
+        {/* Branding */}
 
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-500/10 px-5 py-2.5 text-[10px] font-black tracking-[0.25em] text-violet-200 sm:text-xs">
-            <Sparkles size={15} />
-            THE ULTIMATE CINEMA EXPERIENCE
+        <header className="mb-4 text-center sm:mb-5">
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-300/25 bg-violet-500/15 shadow-[0_0_35px_rgba(139,92,246,.22)] sm:h-14 sm:w-14">
+            <Clapperboard
+              size={27}
+              className="text-violet-200 sm:h-8 sm:w-8"
+            />
           </div>
 
-          <div className="cb-login-logo relative mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-[30px] border border-violet-300/30 bg-gradient-to-br from-violet-600/30 to-fuchsia-600/20 shadow-[0_0_75px_rgba(139,92,246,.28)] sm:h-28 sm:w-28">
-            <Clapperboard size={53} strokeWidth={1.3} className="text-violet-200" />
-
-            <span className="absolute -right-3 -top-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-violet-600 shadow-lg">
-              <Play size={17} fill="white" />
-            </span>
-          </div>
-
-          <h1 className="cb-login-title text-4xl font-black tracking-[0.08em] sm:text-6xl lg:text-7xl">
+          <h1 className="cb-title text-2xl font-black tracking-[0.13em] sm:text-3xl">
             CHITROBARI
           </h1>
 
-          <p className="mt-4 text-[10px] font-bold tracking-[0.32em] text-gray-400 sm:text-sm">
+          <p className="mt-1 text-[9px] font-bold tracking-[0.24em] text-gray-400 sm:text-[10px]">
             YOUR WORLD OF MOVIES & SERIES
           </p>
-
-          <div className="mx-auto mt-6 h-[3px] w-36 rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-400 to-blue-500 shadow-[0_0_20px_rgba(168,85,247,.5)]" />
         </header>
 
-        {/* MAIN CINEMA LAYOUT */}
-        <section className="grid items-stretch gap-6 lg:grid-cols-[1fr_1.05fr] lg:gap-8">
+        <section className="grid items-stretch gap-4 lg:grid-cols-[0.9fr_1.1fr]">
 
-          {/* LEFT CINEMA PANEL */}
-          <div className="cb-login-promo relative flex min-h-[330px] flex-col justify-between overflow-hidden rounded-[30px] border border-violet-300/20 bg-gradient-to-br from-[#25113d] via-[#130d25] to-[#090711] p-6 shadow-[0_20px_90px_rgba(0,0,0,.45)] sm:min-h-[420px] sm:p-9 lg:min-h-[570px]">
+          {/* Desktop Cinema Panel */}
 
-            <div className="cb-promo-light" />
+          <aside className="cb-promo relative hidden min-h-[390px] flex-col justify-between overflow-hidden rounded-[26px] border border-violet-300/20 bg-gradient-to-br from-[#281344] via-[#171027] to-[#0b0813] p-7 shadow-2xl lg:flex">
+
+            <div className="cb-promo-glow" />
 
             <div className="relative z-10 flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[10px] font-black tracking-[0.2em] text-violet-200">
-                <Film size={17} />
+              <span className="flex items-center gap-2 text-[10px] font-black tracking-[.18em] text-violet-200">
+                <Film size={16} />
                 CHITROBARI CINEMA
               </span>
 
-              <span className="rounded-full border border-green-400/20 bg-green-400/10 px-3 py-1.5 text-[9px] font-black text-green-300">
-                <span className="mr-2 inline-block h-2 w-2 rounded-full bg-green-400" />
-                ONLINE
+              <span className="rounded-full border border-green-400/20 bg-green-400/10 px-3 py-1 text-[9px] font-bold text-green-300">
+                ● ONLINE
               </span>
             </div>
 
-            <div className="relative z-10 py-8 text-center lg:text-left">
-              <div className="cb-big-play mx-auto mb-7 flex h-24 w-24 items-center justify-center rounded-[30px] border border-violet-300/30 bg-violet-500/15 text-violet-200 shadow-[0_0_55px_rgba(139,92,246,.25)] lg:mx-0">
-                <Play size={43} fill="currentColor" />
+            <div className="relative z-10">
+              <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-violet-300/25 bg-violet-500/15 text-violet-200">
+                <Play size={30} fill="currentColor" />
               </div>
 
-              <p className="text-[10px] font-black tracking-[0.3em] text-fuchsia-300">
+              <p className="text-[9px] font-black tracking-[.25em] text-fuchsia-300">
                 YOUR NEXT STORY STARTS HERE
               </p>
 
-              <h2 className="mt-5 text-3xl font-black leading-tight sm:text-5xl">
+              <h2 className="mt-3 text-4xl font-black leading-[1.12]">
                 ENTER THE
-                <span className="cb-login-title block">WORLD OF</span>
+                <span className="cb-title block">WORLD OF</span>
                 ENTERTAINMENT.
               </h2>
 
-              <p className="mx-auto mt-5 max-w-md text-sm leading-7 text-gray-400 lg:mx-0">
-                Discover your favourite movies, explore exciting
-                series and enjoy your entertainment journey with ChitroBari.
+              <p className="mt-4 max-w-sm text-sm leading-6 text-gray-400">
+                Discover movies, explore exciting series and enjoy your entertainment journey.
               </p>
 
-              <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
-                <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-[10px] font-bold text-gray-300">
-                  <Film size={16} className="text-violet-300" />
+              <div className="mt-5 flex gap-2 text-[9px] font-bold tracking-wider text-gray-300">
+                <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
                   MOVIES
                 </span>
-
-                <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-[10px] font-bold text-gray-300">
-                  <Tv size={16} className="text-fuchsia-300" />
+                <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
                   SERIES
                 </span>
-
-                <span className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-[10px] font-bold text-gray-300">
-                  <Star size={16} className="text-yellow-300" />
+                <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
                   DISCOVER
                 </span>
               </div>
             </div>
 
-            <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-5">
-              <span className="text-[9px] font-bold tracking-[0.2em] text-gray-500">
-                LIGHTS • CAMERA • ACTION
-              </span>
-              <Clapperboard size={22} className="text-violet-300/70" />
-            </div>
-          </div>
+            <p className="relative z-10 border-t border-white/10 pt-4 text-[9px] font-bold tracking-[.2em] text-gray-500">
+              LIGHTS • CAMERA • ACTION
+            </p>
+          </aside>
 
-          {/* LOGIN PANEL */}
-          <div className="cb-login-card relative overflow-hidden rounded-[30px] border border-violet-300/20 bg-[#100d1c]/95 p-6 shadow-[0_25px_100px_rgba(0,0,0,.65)] backdrop-blur-2xl sm:p-9 lg:p-11">
+          {/* Login Card */}
+
+          <div className="cb-card relative overflow-hidden rounded-[24px] border border-violet-300/20 bg-[#110d1d]/95 p-5 shadow-[0_20px_70px_rgba(0,0,0,.55)] backdrop-blur-xl sm:rounded-[26px] sm:p-7">
 
             <div className="cb-card-glow" />
 
@@ -207,107 +169,102 @@ export default function LoginPage() {
 
               {mode === "selection" ? (
                 <>
-                  <div className="mb-9 text-center">
-
-                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-[10px] font-black tracking-wider text-violet-200">
-                      <Sparkles size={14} />
+                  <div className="mb-5 text-center sm:mb-6">
+                    <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-violet-400/20 bg-violet-500/10 px-3 py-1.5 text-[9px] font-black tracking-wider text-violet-200">
+                      <Sparkles size={12} />
                       WELCOME TO CHITROBARI
                     </div>
 
-                    <h2 className="text-3xl font-black sm:text-4xl">
+                    <h2 className="text-2xl font-black sm:text-[28px]">
                       Let's Get Started
                     </h2>
 
-                    <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-gray-400">
-                      Choose your preferred way to enter
-                      your entertainment world.
+                    <p className="mt-1.5 text-xs text-gray-400">
+                      Choose how you want to continue.
                     </p>
                   </div>
 
-                  {/* GOOGLE */}
+                  {/* Google Login */}
+
                   <button
                     type="button"
                     onClick={handleGoogleLogin}
-                    className="cb-login-option group flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:p-5"
+                    className="cb-option group flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] p-3.5 text-left"
                   >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-gray-900 transition group-hover:scale-110">
-                        <Chrome size={27} />
-                      </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-gray-900">
+                      <Chrome size={21} />
+                    </span>
 
-                      <div className="text-left">
-                        <p className="font-black">Continue with Google</p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          Google account access
-                        </p>
-                      </div>
-                    </div>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-extrabold">
+                        Continue with Google
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-gray-500">
+                        Quick and secure Google sign-in
+                      </span>
+                    </span>
 
-                    <ArrowRight size={21} className="shrink-0 text-gray-500 transition group-hover:translate-x-1 group-hover:text-violet-300" />
+                    <ArrowRight size={18} className="text-gray-500 transition group-hover:translate-x-1 group-hover:text-violet-300" />
                   </button>
 
-                  {/* EMAIL */}
+                  {/* Email Login */}
+
                   <button
                     type="button"
                     onClick={() => {
                       setMode("email");
                       setError("");
                     }}
-                    className="cb-login-option group mt-4 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:p-5"
+                    className="cb-option group mt-3 flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] p-3.5 text-left"
                   >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-300 transition group-hover:scale-110">
-                        <Mail size={26} />
-                      </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-300">
+                      <Mail size={21} />
+                    </span>
 
-                      <div className="text-left">
-                        <p className="font-black">Email & Password</p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          Login or create account
-                        </p>
-                      </div>
-                    </div>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-extrabold">
+                        Email & Password
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-gray-500">
+                        Login or create your account
+                      </span>
+                    </span>
 
-                    <ArrowRight size={21} className="shrink-0 text-gray-500 transition group-hover:translate-x-1 group-hover:text-blue-300" />
+                    <ArrowRight size={18} className="text-gray-500 transition group-hover:translate-x-1 group-hover:text-blue-300" />
                   </button>
 
-                  {/* GUEST */}
+                  {/* Guest Login */}
+
                   <button
                     type="button"
                     onClick={continueAsGuest}
                     disabled={guestLoading}
-                    className="cb-guest-button group mt-4 flex w-full items-center justify-between rounded-2xl border border-violet-400/30 bg-gradient-to-r from-violet-600/25 via-fuchsia-600/15 to-violet-600/10 p-4 sm:p-5"
+                    className="cb-guest group mt-3 flex w-full items-center gap-3 rounded-xl border border-violet-400/30 bg-gradient-to-r from-violet-600/25 to-fuchsia-600/10 p-3.5 text-left disabled:opacity-60"
                   >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-violet-200 transition group-hover:scale-110">
-                        {guestLoading ? (
-                          <Loader2 size={26} className="animate-spin" />
-                        ) : (
-                          <UserRound size={26} />
-                        )}
-                      </div>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-violet-200">
+                      {guestLoading ? (
+                        <span className="h-5 w-5 animate-spin rounded-full border-2 border-violet-200/30 border-t-violet-200" />
+                      ) : (
+                        <UserRound size={21} />
+                      )}
+                    </span>
 
-                      <div className="text-left">
-                        <p className="font-black">Continue as Guest</p>
-                        <p className="mt-1 text-xs text-gray-400">
-                          Explore without an account
-                        </p>
-                      </div>
-                    </div>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-extrabold">
+                        Continue as Guest
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-gray-400">
+                        Explore without an account
+                      </span>
+                    </span>
 
-                    <ArrowRight size={21} className="shrink-0 text-violet-300 transition group-hover:translate-x-1" />
+                    <ArrowRight size={18} className="text-violet-300 transition group-hover:translate-x-1" />
                   </button>
 
-                  <div className="mt-8 flex items-center justify-center gap-2 text-xs text-gray-500">
-                    <ShieldCheck size={17} className="text-green-400" />
-                    Welcome to your entertainment journey
+                  <div className="mt-5 flex items-center justify-center gap-1.5 text-[10px] text-gray-500">
+                    <ShieldCheck size={14} className="text-green-400" />
+                    Your entertainment journey starts here
                   </div>
-
-                  {error && (
-                    <p role="alert" className="mt-5 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-xs leading-5 text-amber-200">
-                      {error}
-                    </p>
-                  )}
                 </>
               ) : (
                 <>
@@ -317,33 +274,35 @@ export default function LoginPage() {
                       setMode("selection");
                       setError("");
                     }}
-                    className="mb-8 flex items-center gap-2 text-sm font-bold text-gray-400 transition hover:text-white"
+                    className="mb-4 flex items-center gap-2 text-xs font-bold text-gray-400 hover:text-white"
                   >
-                    <ArrowLeft size={18} />
+                    <ArrowLeft size={15} />
                     BACK TO OPTIONS
                   </button>
 
-                  <div className="mb-8">
-                    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-violet-300/20 bg-violet-500/15 text-violet-300">
-                      <LockKeyhole size={30} />
+                  <div className="mb-5">
+                    <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-500/15 text-violet-300">
+                      <LockKeyhole size={22} />
                     </div>
 
-                    <h2 className="text-3xl font-black">Welcome Back</h2>
+                    <h2 className="text-2xl font-black">
+                      Welcome Back
+                    </h2>
 
-                    <p className="mt-3 text-sm leading-6 text-gray-400">
+                    <p className="mt-1 text-xs text-gray-400">
                       Enter your account details to continue.
                     </p>
                   </div>
 
-                  <form onSubmit={handleEmailLogin} className="space-y-5">
+                  <form onSubmit={handleEmailLogin} className="space-y-3.5">
 
                     <div>
-                      <label htmlFor="email" className="mb-2 block text-sm font-bold text-gray-200">
+                      <label htmlFor="email" className="mb-1.5 block text-xs font-bold text-gray-200">
                         Email Address
                       </label>
 
-                      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#090711] px-4 transition focus-within:border-violet-400 focus-within:shadow-[0_0_25px_rgba(139,92,246,.13)]">
-                        <Mail size={19} className="shrink-0 text-gray-500" />
+                      <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#090711] px-3.5 focus-within:border-violet-400">
+                        <Mail size={16} className="text-gray-500" />
 
                         <input
                           id="email"
@@ -351,20 +310,20 @@ export default function LoginPage() {
                           autoComplete="email"
                           required
                           value={email}
-                          onChange={(event) => setEmail(event.target.value)}
+                          onChange={(e) => setEmail(e.target.value)}
                           placeholder="Enter your email"
-                          className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-600"
+                          className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none placeholder:text-gray-600"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label htmlFor="password" className="mb-2 block text-sm font-bold text-gray-200">
+                      <label htmlFor="password" className="mb-1.5 block text-xs font-bold text-gray-200">
                         Password
                       </label>
 
-                      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#090711] px-4 transition focus-within:border-violet-400 focus-within:shadow-[0_0_25px_rgba(139,92,246,.13)]">
-                        <LockKeyhole size={19} className="shrink-0 text-gray-500" />
+                      <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#090711] px-3.5 focus-within:border-violet-400">
+                        <LockKeyhole size={16} className="text-gray-500" />
 
                         <input
                           id="password"
@@ -372,367 +331,215 @@ export default function LoginPage() {
                           autoComplete="current-password"
                           required
                           value={password}
-                          onChange={(event) => setPassword(event.target.value)}
+                          onChange={(e) => setPassword(e.target.value)}
                           placeholder="Enter your password"
-                          className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-600"
+                          className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none placeholder:text-gray-600"
                         />
 
                         <button
                           type="button"
-                          onClick={() => setShowPassword((value) => !value)}
+                          onClick={() => setShowPassword((v) => !v)}
                           aria-label={showPassword ? "Hide password" : "Show password"}
-                          className="text-gray-500 transition hover:text-white"
+                          className="text-gray-500 hover:text-white"
                         >
-                          {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                          {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                         </button>
                       </div>
                     </div>
 
                     <div className="flex justify-end">
-                      <Link href="/forgot-password" className="text-xs font-bold text-violet-400 hover:text-violet-300">
+                      <Link
+                        href="/forgot-password"
+                        className="text-[11px] font-bold text-violet-400 hover:text-violet-300"
+                      >
                         Forgot Password?
                       </Link>
                     </div>
 
                     {error && (
-                      <div role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs leading-5 text-red-300">
+                      <p role="alert" className="rounded-lg border border-amber-400/20 bg-amber-400/10 p-3 text-[11px] leading-5 text-amber-200">
                         {error}
-                      </div>
+                      </p>
                     )}
 
                     <button
                       type="submit"
-                      className="flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-4 font-black shadow-lg shadow-violet-900/30 transition hover:-translate-y-1 hover:shadow-[0_12px_35px_rgba(139,92,246,.35)]"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-3.5 text-sm font-black shadow-lg shadow-violet-900/30 transition hover:brightness-110"
                     >
-                      <Play size={18} fill="currentColor" />
+                      <Play size={15} fill="currentColor" />
                       LOGIN TO CHITROBARI
                     </button>
                   </form>
 
-                  <p className="mt-8 text-center text-sm text-gray-400">
+                  <p className="mt-5 text-center text-xs text-gray-400">
                     New to ChitroBari?{" "}
-                    <Link href="/register" className="font-black text-violet-400 hover:text-violet-300">
+                    <Link
+                      href="/register"
+                      className="font-black text-violet-400 hover:text-violet-300"
+                    >
                       Create Account
                     </Link>
                   </p>
                 </>
               )}
+
+              {mode === "selection" && error && (
+                <p role="alert" className="mt-4 rounded-lg border border-amber-400/20 bg-amber-400/10 p-3 text-[11px] leading-5 text-amber-200">
+                  {error}
+                </p>
+              )}
             </div>
           </div>
         </section>
 
-        {/* BOTTOM BRANDING */}
-        <footer className="mt-9 text-center">
-          <div className="mb-4 flex items-center justify-center gap-3 text-[9px] font-black tracking-[0.3em] text-violet-300/60">
-            <Ticket size={15} />
-            LIGHTS CAMERA ACTION
-            <Ticket size={15} />
-          </div>
-
-          <p className="text-xs text-gray-500">
-            © {new Date().getFullYear()} ChitroBari. All rights reserved.
-          </p>
+        <footer className="mt-4 text-center text-[10px] text-gray-600">
+          © {new Date().getFullYear()} ChitroBari · All rights reserved
         </footer>
       </div>
 
+      {/* Animation CSS */}
+
       <style jsx global>{`
         .cb-login {
-          isolation: isolate;
           background:
-            radial-gradient(ellipse at 50% 15%, rgba(91,33,182,.19), transparent 45%),
-            #07040e;
+            radial-gradient(ellipse at 50% 5%, rgba(109,40,217,.18), transparent 48%),
+            #080511;
         }
 
-        .cb-login-stars {
-          opacity: .3;
+        .cb-stars {
+          opacity: .22;
           background-image:
             radial-gradient(2px 2px at 20% 30%, #d8b4fe 50%, transparent),
             radial-gradient(2px 2px at 70% 20%, #fff 50%, transparent),
-            radial-gradient(2px 2px at 80% 65%, #c4b5fd 50%, transparent),
-            radial-gradient(2px 2px at 35% 75%, #fff 50%, transparent);
-          background-size: 220px 220px;
-          animation: cbLoginStars 35s linear infinite;
+            radial-gradient(2px 2px at 80% 65%, #c4b5fd 50%, transparent);
+          background-size: 190px 190px;
+          animation: cbStars 36s linear infinite;
         }
 
-        .cb-login-glow {
+        .cb-orb {
           position: absolute;
-          width: 440px;
-          height: 440px;
+          width: 300px;
+          height: 300px;
           border-radius: 50%;
-          filter: blur(115px);
-          opacity: .23;
-          will-change: transform;
+          filter: blur(90px);
+          opacity: .2;
+          animation: cbFloat 14s ease-in-out infinite alternate;
         }
 
-        .cb-glow-one {
-          top: -180px;
-          left: -180px;
+        .cb-orb-one {
+          top: -150px;
+          left: -100px;
           background: #7c3aed;
-          animation: cbLoginGlow 12s ease-in-out infinite alternate;
         }
 
-        .cb-glow-two {
-          right: -180px;
-          bottom: -160px;
+        .cb-orb-two {
+          right: -130px;
+          bottom: -150px;
           background: #c026d3;
-          animation: cbLoginGlow 15s ease-in-out infinite alternate-reverse;
+          animation-direction: alternate-reverse;
         }
 
-        .cb-glow-three {
-          top: 35%;
+        .cb-beam {
+          position: absolute;
+          top: -30%;
           left: 35%;
-          background: #4f46e5;
-          opacity: .12;
-          animation: cbLoginGlow 18s ease-in-out infinite alternate;
+          width: 30%;
+          height: 150%;
+          transform: rotate(20deg);
+          background: linear-gradient(90deg, transparent, rgba(167,139,250,.06), transparent);
+          animation: cbBeam 10s ease-in-out infinite alternate;
         }
 
-        .cb-login-film {
-          position: absolute;
-          top: -15%;
-          width: 75px;
-          height: 130%;
-          border-left: 5px solid rgba(196,181,253,.4);
-          border-right: 5px solid rgba(196,181,253,.4);
-          opacity: .13;
-          background: repeating-linear-gradient(
-            to bottom,
-            rgba(167,139,250,.35) 0 42px,
-            transparent 42px 58px
-          );
-          animation: cbLoginFilm 18s linear infinite;
+        .cb-vignette {
+          background: radial-gradient(ellipse at center, transparent 25%, #080511 100%);
         }
 
-        .cb-film-left {
-          left: 5%;
-          transform: rotate(10deg);
-        }
-
-        .cb-film-right {
-          right: 5%;
-          transform: rotate(-10deg);
-          animation-direction: reverse;
-        }
-
-        .cb-film-holes {
-          position: absolute;
-          inset: 0;
-          background: repeating-linear-gradient(
-            to bottom,
-            transparent 0 12px,
-            #07040e 12px 24px,
-            transparent 24px 58px
-          );
-        }
-
-        .cb-login-reel {
-          position: absolute;
-          display: grid;
-          place-items: center;
-          width: 200px;
-          height: 200px;
-          border: 12px solid rgba(167,139,250,.12);
-          border-radius: 50%;
-          animation: cbLoginReel 35s linear infinite;
-        }
-
-        .cb-reel-left {
-          top: 15%;
-          left: 12%;
-        }
-
-        .cb-reel-right {
-          right: 12%;
-          bottom: 12%;
-          width: 160px;
-          height: 160px;
-          animation-direction: reverse;
-        }
-
-        .cb-reel-inner {
-          position: relative;
-          width: 65%;
-          height: 65%;
-          border: 9px solid rgba(167,139,250,.2);
-          border-radius: 50%;
-        }
-
-        .cb-reel-inner span {
-          position: absolute;
-          width: 24%;
-          height: 24%;
-          border: 4px solid rgba(196,181,253,.25);
-          border-radius: 50%;
-        }
-
-        .cb-reel-inner span:nth-child(1) { top: 8%; left: 38%; }
-        .cb-reel-inner span:nth-child(2) { bottom: 8%; left: 38%; }
-        .cb-reel-inner span:nth-child(3) { left: 8%; top: 38%; }
-        .cb-reel-inner span:nth-child(4) { right: 8%; top: 38%; }
-
-        .cb-login-beam {
-          position: absolute;
-          top: -20%;
-          left: 25%;
-          width: 50%;
-          height: 130%;
-          transform: rotate(18deg);
-          background: linear-gradient(110deg, transparent, rgba(167,139,250,.07), transparent);
-          animation: cbLoginBeam 9s ease-in-out infinite alternate;
-        }
-
-        .cb-login-vignette {
-          background: radial-gradient(ellipse at center, transparent 25%, #07040e 100%);
-        }
-
-        .cb-login-title {
+        .cb-title {
           background: linear-gradient(100deg,#c4b5fd,#e879f9,#818cf8,#c4b5fd);
           background-size: 250% auto;
           background-clip: text;
           -webkit-background-clip: text;
           color: transparent;
-          animation: cbLoginTitle 6s linear infinite;
+          animation: cbTitle 7s linear infinite;
         }
 
-        .cb-login-logo {
-          animation: cbLoginLogo 5s ease-in-out infinite;
+        .cb-promo,
+        .cb-card {
+          animation: cbEnter .7s ease-out both;
         }
 
-        .cb-login-promo {
-          animation: cbLoginEnter 1s ease-out both;
+        .cb-card {
+          animation-delay: .08s;
         }
 
-        .cb-login-card {
-          animation: cbLoginEnter 1s ease-out .15s both;
-        }
-
-        .cb-promo-light {
-          position: absolute;
-          top: -100px;
-          right: -100px;
-          width: 350px;
-          height: 350px;
-          border-radius: 50%;
-          background: rgba(168,85,247,.2);
-          filter: blur(85px);
-          animation: cbLoginGlow 8s ease-in-out infinite alternate;
-        }
-
+        .cb-promo-glow,
         .cb-card-glow {
           position: absolute;
-          top: -150px;
-          left: 20%;
-          width: 300px;
-          height: 250px;
+          width: 250px;
+          height: 200px;
           border-radius: 50%;
-          background: rgba(139,92,246,.17);
-          filter: blur(80px);
+          background: rgba(139,92,246,.16);
+          filter: blur(65px);
           pointer-events: none;
         }
 
-        .cb-big-play {
-          animation: cbLoginPlay 4s ease-in-out infinite;
+        .cb-promo-glow {
+          top: -80px;
+          right: -70px;
         }
 
-        .cb-login-option {
-          transition: transform .3s ease, border-color .3s ease, background .3s ease, box-shadow .3s ease;
+        .cb-card-glow {
+          top: -100px;
+          left: 25%;
         }
 
-        .cb-login-option:hover {
-          transform: translateY(-4px);
+        .cb-option,
+        .cb-guest {
+          transition:
+            transform .2s ease,
+            border-color .2s ease,
+            background .2s ease,
+            box-shadow .2s ease;
+        }
+
+        .cb-option:hover,
+        .cb-guest:hover {
+          transform: translateY(-2px);
           border-color: rgba(167,139,250,.55);
-          background: rgba(139,92,246,.09);
-          box-shadow: 0 12px 35px rgba(139,92,246,.13);
+          box-shadow: 0 8px 25px rgba(139,92,246,.12);
         }
 
-        .cb-guest-button {
-          transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+        @keyframes cbStars {
+          to { background-position: 190px 190px; }
         }
 
-        .cb-guest-button:hover {
-          transform: translateY(-4px);
-          border-color: rgba(196,181,253,.7);
-          box-shadow: 0 12px 40px rgba(139,92,246,.2);
+        @keyframes cbFloat {
+          from { transform: translate3d(-12px,0,0) scale(.92); }
+          to { transform: translate3d(24px,-18px,0) scale(1.12); }
         }
 
-        @keyframes cbLoginStars {
-          to { background-position: 220px 220px; }
+        @keyframes cbBeam {
+          from { opacity: .25; transform: translateX(-15px) rotate(20deg); }
+          to { opacity: .8; transform: translateX(15px) rotate(20deg); }
         }
 
-        @keyframes cbLoginFilm {
-          from { background-position-y: 0; }
-          to { background-position-y: 300px; }
-        }
-
-        @keyframes cbLoginReel {
-          to { transform: rotate(360deg); }
-        }
-
-        @keyframes cbLoginGlow {
-          from { transform: translate3d(-15px,0,0) scale(.9); }
-          to { transform: translate3d(30px,-25px,0) scale(1.15); }
-        }
-
-        @keyframes cbLoginBeam {
-          from { transform: translateX(-25px) rotate(18deg); opacity: .3; }
-          to { transform: translateX(25px) rotate(18deg); opacity: .8; }
-        }
-
-        @keyframes cbLoginTitle {
+        @keyframes cbTitle {
           to { background-position: 250% center; }
         }
 
-        @keyframes cbLoginLogo {
-          0%,100% { transform: translateY(0) rotate(0); }
-          50% { transform: translateY(-7px) rotate(3deg); }
-        }
-
-        @keyframes cbLoginPlay {
-          0%,100% { box-shadow: 0 0 25px rgba(139,92,246,.15); }
-          50% { box-shadow: 0 0 65px rgba(139,92,246,.4); }
-        }
-
-        @keyframes cbLoginEnter {
-          from { opacity: 0; transform: translateY(25px); }
+        @keyframes cbEnter {
+          from { opacity: 0; transform: translateY(14px); }
           to { opacity: 1; transform: translateY(0); }
         }
 
-        @media(max-width: 640px) {
-          .cb-login-film {
-            width: 35px;
-            opacity: .07;
-          }
-
-          .cb-login-reel {
-            width: 100px;
-            height: 100px;
-            border-width: 7px;
-            opacity: .7;
-          }
-
-          .cb-reel-right {
-            width: 85px;
-            height: 85px;
-          }
-
-          .cb-login-glow {
-            width: 240px;
-            height: 240px;
-            filter: blur(80px);
-          }
-
-          .cb-login-promo {
-            min-height: 370px;
-          }
-        }
-
-        @media(hover: none) {
-          .cb-login-option:hover,
-          .cb-guest-button:hover {
+        @media (hover: none) {
+          .cb-option:hover,
+          .cb-guest:hover {
             transform: none;
           }
         }
 
-        @media(prefers-reduced-motion: reduce) {
+        @media (prefers-reduced-motion: reduce) {
           .cb-login *,
           .cb-login *::before,
           .cb-login *::after {
