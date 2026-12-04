@@ -7,7 +7,6 @@ import {
   Clapperboard,
   Film,
   Flame,
-  Play,
   Search,
   Sparkles,
   Tv,
@@ -81,7 +80,6 @@ export default function HomePage() {
 
   return (
     <main className="cb-home relative min-h-screen overflow-hidden bg-[#07070d] text-white">
-
       {/* CINEMATIC BACKGROUND */}
       <div
         className="cb-background pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -102,7 +100,6 @@ export default function HomePage() {
       </div>
 
       <div className="relative z-10">
-
         {/* TOP CINEMATIC NOTICE */}
         <section className="cb-notice-wrap border-b border-violet-400/15">
           <div className="container flex min-h-10 items-center gap-3 overflow-hidden">
@@ -113,21 +110,11 @@ export default function HomePage() {
 
             <div className="cb-notice-track min-w-0 flex-1 overflow-hidden">
               <div className="cb-notice-text">
-                <span>
-                  ✦ WELCOME TO CHITROBARI
-                </span>
-                <span>
-                  ✦ DISCOVER MOVIES AND SERIES
-                </span>
-                <span>
-                  ✦ EXPLORE YOUR NEXT STORY
-                </span>
-                <span>
-                  ✦ WELCOME TO CHITROBARI
-                </span>
-                <span>
-                  ✦ DISCOVER MOVIES AND SERIES
-                </span>
+                <span>✦ WELCOME TO CHITROBARI</span>
+                <span>✦ DISCOVER MOVIES AND SERIES</span>
+                <span>✦ EXPLORE YOUR NEXT STORY</span>
+                <span>✦ WELCOME TO CHITROBARI</span>
+                <span>✦ DISCOVER MOVIES AND SERIES</span>
               </div>
             </div>
 
@@ -142,13 +129,11 @@ export default function HomePage() {
         <div className="cb-hero-shell relative">
           <div className="cb-hero-top-glow" />
           <HeroBanner />
-
           <div className="cb-hero-bottom-line" />
         </div>
 
         {/* QUICK DISCOVERY */}
         <section className="container relative py-9 sm:py-12">
-
           <div className="cb-section-heading mb-6 flex items-end justify-between gap-4">
             <div>
               <div className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.28em] text-violet-300 sm:text-xs">
@@ -157,7 +142,10 @@ export default function HomePage() {
               </div>
 
               <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                Explore <span className="cb-gradient-text">ChitroBari</span>
+                Explore{" "}
+                <span className="cb-gradient-text">
+                  ChitroBari
+                </span>
               </h2>
 
               <p className="mt-2 text-xs leading-6 text-gray-500 sm:text-sm">
@@ -242,7 +230,9 @@ export default function HomePage() {
                 </div>
 
                 <p className="text-2xl font-black tabular-nums sm:text-3xl">
-                  {moviesLoading ? "—" : movieTotal.toLocaleString("en-IN")}
+                  {moviesLoading
+                    ? "—"
+                    : movieTotal.toLocaleString("en-IN")}
                 </p>
 
                 <p className="mt-1 text-[10px] text-gray-500">
@@ -259,7 +249,9 @@ export default function HomePage() {
                 </div>
 
                 <p className="text-2xl font-black tabular-nums sm:text-3xl">
-                  {seriesLoading ? "—" : seriesTotal.toLocaleString("en-IN")}
+                  {seriesLoading
+                    ? "—"
+                    : seriesTotal.toLocaleString("en-IN")}
                 </p>
 
                 <p className="mt-1 text-[10px] text-gray-500">
@@ -310,6 +302,7 @@ export default function HomePage() {
             title="Trending Movies"
             subtitle="Explore movies available in the ChitroBari catalogue."
             items={movies}
+            loading={moviesLoading}
             viewAllHref="/movies"
             emptyMessage={
               moviesLoading
@@ -327,6 +320,7 @@ export default function HomePage() {
             title="Popular Series"
             subtitle="Discover series, seasons and episodes."
             items={series}
+            loading={seriesLoading}
             viewAllHref="/series"
             emptyMessage={
               seriesLoading
@@ -341,12 +335,10 @@ export default function HomePage() {
         {/* DISCOVER BANNER */}
         <section className="container py-10 sm:py-14">
           <div className="cb-discover-banner relative overflow-hidden rounded-3xl border border-violet-400/20 p-6 sm:p-10">
-
             <div className="cb-banner-orb cb-banner-orb-one" />
             <div className="cb-banner-orb cb-banner-orb-two" />
 
             <div className="relative z-10 flex flex-col items-start justify-between gap-7 sm:flex-row sm:items-center">
-
               <div className="max-w-xl">
                 <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/10 px-3 py-2 text-[9px] font-black tracking-[0.2em] text-violet-200">
                   <Sparkles size={13} />
