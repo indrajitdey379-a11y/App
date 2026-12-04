@@ -21,7 +21,7 @@ interface TMDBItem {
 }
 
 interface TMDBResponse {
-  results: TMDBItem[];
+  results?: TMDBItem[];
 }
 
 function normalize(value: string): string {
@@ -32,10 +32,14 @@ function normalize(value: string): string {
 }
 
 function getYear(item: TMDBItem): number | null {
-  const date = item.release_date || item.first_air_date || "";
+  const date =
+    item.release_date || item.first_air_date || "";
+
   const year = Number(date.slice(0, 4));
 
-  return Number.isInteger(year) && year > 1800 ? year : null;
+  return Number.isInteger(year) && year > 1800
+    ? year
+    : null;
 }
 
 function scoreItem(
@@ -44,36 +48,76 @@ function scoreItem(
   requestedYear: number | null
 ): number {
   const wanted = normalize(query);
-  const title = normalize(item.title || item.name || "");
+
+  const title = normalize(
+    item.title || item.name || ""
+  );
+
   const original = normalize(
     item.original_title || item.original_name || ""
   );
 
   let score = 0;
 
-  if (title === wanted) score += 120;
-  else if (original === wanted) score += 115;
-  else if (title.startsWith(wanted)) score += 65;
-  else if (original.startsWith(wanted)) score += 60;
-  else if (title.includes(wanted)) score += 35;
-  else if (original.includes(wanted)) score += 30;
+  if (title === wanted) {
+    score += 150;
+  } else if (original === wanted) {
+    score += 145;
+  } else if (
+    title.startsWith(wanted) ||
+    original.startsWith(wanted)
+  ) {
+    score += 65;
+  } else if (
+    title.includes(wanted) ||
+    original.includes(wanted)
+  ) {
+    score += 35;
+  }
 
   const itemYear = getYear(item);
 
   if (requestedYear && itemYear) {
     if (requestedYear === itemYear) {
-      score += 70;
+      score += 80;
     } else {
-      score -= Math.min(Math.abs(requestedYear - itemYear) * 4, 50);
+      score -= Math.min(
+        Math.abs(requestedYear - itemYear) * 8,
+        80
+      );
     }
   }
 
   if (item.poster_path) score += 8;
   if (item.backdrop_path) score += 4;
 
-  score += Math.min(item.popularity || 0, 10) / 10;
-
   return score;
+}
+
+function hasTitleMatch(
+  item: TMDBItem,
+  query: string
+): boolean {
+  const wanted = normalize(query);
+
+  const title = normalize(
+    item.title || item.name || ""
+  );
+
+  const original = normalize(
+    item.original_title || item.original_name || ""
+  );
+
+  if (!wanted) return false;
+
+  return (
+    title === wanted ||
+    original === wanted ||
+    title.startsWith(wanted) ||
+    original.startsWith(wanted) ||
+    title.includes(wanted) ||
+    original.includes(wanted)
+  );
 }
 
 export async function GET(request: NextRequest) {
@@ -82,26 +126,36 @@ export async function GET(request: NextRequest) {
 
     if (!apiKey) {
       return NextResponse.json(
-        { success: false, message: "TMDB API key is missing." },
+        {
+          success: false,
+          message: "TMDB API key is missing.",
+        },
         { status: 503 }
       );
     }
 
     const params = request.nextUrl.searchParams;
+
     const query = (params.get("q") || "").trim();
     const type = params.get("type") || "movie";
     const yearValue = params.get("year") || "";
 
     if (query.length < 2 || query.length > 150) {
       return NextResponse.json(
-        { success: false, message: "Enter a valid title." },
+        {
+          success: false,
+          message: "Enter a valid title.",
+        },
         { status: 400 }
       );
     }
 
     if (type !== "movie" && type !== "series") {
       return NextResponse.json(
-        { success: false, message: "Invalid media type." },
+        {
+          success: false,
+          message: "Invalid media type.",
+        },
         { status: 400 }
       );
     }
@@ -110,7 +164,8 @@ export async function GET(request: NextRequest) {
       ? Number(yearValue)
       : null;
 
-    const endpoint = type === "series" ? "search/tv" : "search/movie";
+    const endpoint =
+      type === "series" ? "search/tv" : "search/movie";
 
     const searchParams = new URLSearchParams({
       api_key: apiKey,
@@ -122,7 +177,9 @@ export async function GET(request: NextRequest) {
 
     if (requestedYear) {
       searchParams.set(
-        type === "series" ? "first_air_date_year" : "year",
+        type === "series"
+          ? "first_air_date_year"
+          : "year",
         String(requestedYear)
       );
     }
@@ -136,16 +193,26 @@ export async function GET(request: NextRequest) {
     );
 
     if (!response.ok) {
-      console.error("TMDB response:", response.status);
+      console.error(
+        "[ChitroBari TMDB] Response:",
+        response.status
+      );
 
       return NextResponse.json(
-        { success: false, message: "TMDB search failed." },
+        {
+          success: false,
+          message: "TMDB search failed.",
+        },
         { status: 502 }
       );
     }
 
-    const result = (await response.json()) as TMDBResponse;
-    const items = result.results || [];
+    const result =
+      (await response.json()) as TMDBResponse;
+
+    const items = Array.isArray(result.results)
+      ? result.results
+      : [];
 
     if (!items.length) {
       return NextResponse.json({
@@ -155,7 +222,20 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const selected = [...items].sort(
+    // প্রথমে শুধু নামের সঙ্গে মেলে এমন ফলাফল রাখা হবে।
+    const matchingItems = items.filter((item) =>
+      hasTitleMatch(item, query)
+    );
+
+    if (!matchingItems.length) {
+      return NextResponse.json({
+        success: true,
+        found: false,
+        data: null,
+      });
+    }
+
+    const selected = [...matchingItems].sort(
       (a, b) =>
         scoreItem(b, query, requestedYear) -
         scoreItem(a, query, requestedYear)
@@ -170,26 +250,40 @@ export async function GET(request: NextRequest) {
       data: {
         tmdbId: selected.id,
         title: selectedTitle,
+
         poster: selected.poster_path
           ? `${IMAGE_BASE}/w500${selected.poster_path}`
           : null,
+
         backdrop: selected.backdrop_path
           ? `${IMAGE_BASE}/w1280${selected.backdrop_path}`
           : null,
+
         description: selected.overview || "",
+
         releaseYear: getYear(selected),
+
         rating:
           typeof selected.vote_average === "number"
-            ? Number(selected.vote_average.toFixed(1))
+            ? Number(
+                selected.vote_average.toFixed(1)
+              )
             : null,
+
         genreIds: selected.genre_ids || [],
       },
     });
   } catch (error) {
-    console.error("[ChitroBari TMDB]", error);
+    console.error(
+      "[ChitroBari TMDB]",
+      error
+    );
 
     return NextResponse.json(
-      { success: false, message: "Unable to contact TMDB." },
+      {
+        success: false,
+        message: "Unable to contact TMDB.",
+      },
       { status: 500 }
     );
   }
