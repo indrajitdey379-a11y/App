@@ -37,7 +37,45 @@ interface UseMediaOptions {
   limit?: number;
 }
 
-export function useMedia(options: UseMediaOptions = {}) {
+interface UseMediaResult {
+  media: Media[];
+  items: Media[];
+  loading: boolean;
+  error: string | null;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+function isCatalogItem(value: unknown): value is CatalogItem {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const item = value as Record<string, unknown>;
+
+  return (
+    typeof item.id === "string" &&
+    typeof item.title === "string" &&
+    (item.type === "movie" || item.type === "series")
+  );
+}
+
+function safeNumber(
+  value: unknown,
+  fallback = 0
+): number {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0
+    ? value
+    : fallback;
+}
+
+export function useMedia(
+  options: UseMediaOptions = {}
+): UseMediaResult {
   const {
     type,
     query = "",
@@ -48,9 +86,13 @@ export function useMedia(options: UseMediaOptions = {}) {
   const [media, setMedia] = useState<Media[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+
   const [hasNextPage, setHasNextPage] = useState(false);
+  const [hasPreviousPage, setHasPreviousPage] =
+    useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,6 +103,7 @@ export function useMedia(options: UseMediaOptions = {}) {
 
       try {
         const params = new URLSearchParams();
+
         const cleanQuery = query.trim();
 
         if (cleanQuery) {
@@ -71,67 +114,116 @@ export function useMedia(options: UseMediaOptions = {}) {
           params.set("type", type);
         }
 
-        params.set("page", String(page));
-        params.set("limit", String(limit));
+        const safePage = Math.max(
+          1,
+          Math.floor(safeNumber(page, 1))
+        );
+
+        const safeLimit = Math.min(
+          50,
+          Math.max(1, Math.floor(safeNumber(limit, 20)))
+        );
+
+        params.set("page", String(safePage));
+        params.set("limit", String(safeLimit));
 
         const response = await fetch(
           `/api/telegram/search?${params.toString()}`,
           {
             method: "GET",
+            headers: {
+              Accept: "application/json",
+            },
             signal: controller.signal,
             cache: "no-store",
           }
         );
 
-        const result: SearchResponse = await response.json();
+        let result: SearchResponse;
 
-        if (!response.ok || !result.success) {
+        try {
+          result = (await response.json()) as SearchResponse;
+        } catch {
           throw new Error(
-            result.message || "Unable to load media."
+            "The server returned an invalid response."
           );
         }
 
-        const mappedMedia: Media[] = (result.data || []).map(
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message ||
+              `Unable to load catalogue (${response.status}).`
+          );
+        }
+
+        const rawItems = Array.isArray(result.data)
+          ? result.data
+          : [];
+
+        const validItems = rawItems.filter(isCatalogItem);
+
+        const mappedMedia: Media[] = validItems.map(
           (item) => ({
             _id: item.id,
             title: item.title,
             slug: item.id,
             type: item.type,
-            releaseYear: item.year || undefined,
+
+            releaseYear:
+              typeof item.year === "number" &&
+              item.year > 0
+                ? item.year
+                : undefined,
+
             quality: item.quality || undefined,
+
             poster: undefined,
             description: undefined,
             rating: undefined,
+
             genres: [],
-            languages: item.language ? [item.language] : [],
+
+            languages: item.language
+              ? [item.language]
+              : [],
+
             totalSeasons: item.totalSeasons,
             totalEpisodes: item.totalEpisodes,
           })
         );
 
+        if (controller.signal.aborted) return;
+
         setMedia(mappedMedia);
-        setTotal(result.pagination?.total ?? 0);
-        setTotalPages(result.pagination?.totalPages ?? 0);
+
+        setTotal(
+          safeNumber(result.pagination?.total)
+        );
+
+        setTotalPages(
+          safeNumber(result.pagination?.totalPages)
+        );
+
         setHasNextPage(
-          result.pagination?.hasNextPage ?? false
+          result.pagination?.hasNextPage === true
+        );
+
+        setHasPreviousPage(
+          result.pagination?.hasPreviousPage === true
         );
       } catch (err) {
-        if (
-          err instanceof Error &&
-          err.name === "AbortError"
-        ) {
-          return;
-        }
+        if (controller.signal.aborted) return;
 
         setMedia([]);
         setTotal(0);
         setTotalPages(0);
         setHasNextPage(false);
+        setHasPreviousPage(false);
 
         setError(
           err instanceof Error
             ? err.message
-            : "Something went wrong."
+            : "Something went wrong while loading media."
         );
       } finally {
         if (!controller.signal.aborted) {
@@ -142,7 +234,9 @@ export function useMedia(options: UseMediaOptions = {}) {
 
     loadMedia();
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [type, query, page, limit]);
 
   return {
@@ -153,5 +247,6 @@ export function useMedia(options: UseMediaOptions = {}) {
     total,
     totalPages,
     hasNextPage,
+    hasPreviousPage,
   };
 }
