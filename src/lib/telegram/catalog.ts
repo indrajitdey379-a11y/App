@@ -15,6 +15,7 @@ const VIDEO_EXTENSIONS =
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
+const BROWSE_CACHE_TTL = 60_000;
 
 export interface CatalogMedia {
   id: string;
@@ -69,6 +70,15 @@ export interface CatalogResult {
   };
 }
 
+let browseCache:
+  | {
+      expiresAt: number;
+      items: CatalogMedia[];
+    }
+  | null = null;
+
+let browseCachePromise: Promise<CatalogMedia[]> | null = null;
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -81,20 +91,10 @@ function normalizeTitle(value: string): string {
     .replace(/\s+/g, " ");
 }
 
-function createVideoFilter(
-  query: string
-): Filter<BotFileDocument> {
+function createVideoFilter(query: string): Filter<BotFileDocument> {
   const videoConditions: Filter<BotFileDocument>[] = [
-    {
-      file_type: {
-        $regex: /^video$/i,
-      },
-    },
-    {
-      mime_type: {
-        $regex: /^video\//i,
-      },
-    },
+    { file_type: { $regex: /^video$/i } },
+    { mime_type: { $regex: /^video\//i } },
     {
       file_name: {
         $regex: `\\.(${VIDEO_EXTENSIONS})$`,
@@ -147,46 +147,26 @@ function getEpisodeKey(
   season: number | null,
   episode: number | null
 ): string | null {
-  if (season === null || episode === null) {
-    return null;
-  }
-
+  if (season === null || episode === null) return null;
   return `${season}:${episode}`;
 }
 
 function sortQualities(qualities: Set<string>): string | null {
-  const sorted = Array.from(qualities).sort((a, b) => {
-    const first = Number.parseInt(a, 10) || 0;
-    const second = Number.parseInt(b, 10) || 0;
-
-    return second - first;
-  });
-
-  return sorted.join(" / ") || null;
+  return (
+    Array.from(qualities)
+      .sort((a, b) => {
+        const first = Number.parseInt(a, 10) || 0;
+        const second = Number.parseInt(b, 10) || 0;
+        return second - first;
+      })
+      .join(" / ") || null
+  );
 }
 
-export async function getMediaCatalog(
-  options: CatalogOptions = {}
-): Promise<CatalogResult> {
-  const query = (options.query || "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .slice(0, 150);
-
-  const page = Math.max(
-    1,
-    Math.floor(options.page || 1)
-  );
-
-  const limit = Math.min(
-    MAX_LIMIT,
-    Math.max(1, Math.floor(options.limit || DEFAULT_LIMIT))
-  );
-
-  if (query.length === 1) {
-    return createEmptyResult(query, page, limit);
-  }
-
+async function buildCatalogItems(
+  query: string,
+  type?: "movie" | "series"
+): Promise<CatalogMedia[]> {
   const collection = await getBotFileCollection();
 
   const cursor = collection
@@ -196,21 +176,13 @@ export async function getMediaCatalog(
   const groups = new Map<string, CatalogGroup>();
 
   for await (const document of cursor) {
-    const parsed = parseBotFileName(
-      document.file_name || ""
-    );
+    const parsed = parseBotFileName(document.file_name || "");
 
-    if (
-      parsed.type !== "movie" &&
-      parsed.type !== "series"
-    ) {
+    if (parsed.type !== "movie" && parsed.type !== "series") {
       continue;
     }
 
-    if (
-      options.type &&
-      parsed.type !== options.type
-    ) {
+    if (type && parsed.type !== type) {
       continue;
     }
 
@@ -223,14 +195,10 @@ export async function getMediaCatalog(
 
     const normalized = normalizeTitle(title);
 
-    if (!title || !normalized) {
-      continue;
-    }
+    if (!title || !normalized) continue;
 
     const year = parsed.year || null;
 
-    // Series-এর ক্ষেত্রে Year দিয়ে আলাদা Group তৈরি হবে না।
-    // একই Series-এর সব Season ও Episode একসঙ্গে থাকবে।
     const key =
       parsed.type === "series"
         ? `series:${normalized}`
@@ -328,7 +296,7 @@ export async function getMediaCatalog(
     });
   }
 
-  const allItems: CatalogMedia[] = Array.from(groups.values())
+  return Array.from(groups.values())
     .map((group) => ({
       ...group.item,
       quality: sortQualities(group.qualities),
@@ -339,18 +307,69 @@ export async function getMediaCatalog(
           }
         : {}),
     }))
-    .sort((a, b) => {
-      return a.title.localeCompare(b.title);
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+async function getBrowseCatalog(): Promise<CatalogMedia[]> {
+  if (browseCache && browseCache.expiresAt > Date.now()) {
+    return browseCache.items;
+  }
+
+  if (browseCachePromise) {
+    return browseCachePromise;
+  }
+
+  browseCachePromise = buildCatalogItems("")
+    .then((items) => {
+      browseCache = {
+        items,
+        expiresAt: Date.now() + BROWSE_CACHE_TTL,
+      };
+
+      return items;
+    })
+    .catch((error) => {
+      browseCache = null;
+      throw error;
+    })
+    .finally(() => {
+      browseCachePromise = null;
     });
+
+  return browseCachePromise;
+}
+
+export async function getMediaCatalog(
+  options: CatalogOptions = {}
+): Promise<CatalogResult> {
+  const query = (options.query || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 150);
+
+  const page = Math.max(1, Math.floor(options.page || 1));
+
+  const limit = Math.min(
+    MAX_LIMIT,
+    Math.max(1, Math.floor(options.limit || DEFAULT_LIMIT))
+  );
+
+  if (query.length === 1) {
+    return createEmptyResult(query, page, limit);
+  }
+
+  const allItems = query
+    ? await buildCatalogItems(query, options.type)
+    : (await getBrowseCatalog()).filter(
+        (item) => !options.type || item.type === options.type
+      );
 
   const total = allItems.length;
   const totalPages = Math.ceil(total / limit);
   const start = (page - 1) * limit;
 
-  const items = allItems.slice(start, start + limit);
-
   return {
-    items,
+    items: allItems.slice(start, start + limit),
     query,
     pagination: {
       page,
@@ -362,12 +381,8 @@ export async function getMediaCatalog(
     },
     summary: {
       total,
-      movies: allItems.filter(
-        (item) => item.type === "movie"
-      ).length,
-      series: allItems.filter(
-        (item) => item.type === "series"
-      ).length,
+      movies: allItems.filter((item) => item.type === "movie").length,
+      series: allItems.filter((item) => item.type === "series").length,
     },
   };
 }
