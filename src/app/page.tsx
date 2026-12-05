@@ -90,7 +90,7 @@ export default function LoginPage() {
         throw new Error(data.error || "Admin login failed.");
       }
 
-      router.replace("/home");
+      router.replace("/admin");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong."
@@ -102,11 +102,12 @@ export default function LoginPage() {
 
   return (
     <main className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#07060c] px-4 py-5 text-white">
-      {/* Cinematic background */}
+
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -left-32 -top-32 h-80 w-80 rounded-full bg-violet-700/20 blur-[110px]" />
         <div className="absolute -bottom-40 -right-20 h-96 w-96 rounded-full bg-fuchsia-700/15 blur-[120px]" />
-        <div className="absolute inset-0 opacity-[0.12]"
+        <div
+          className="absolute inset-0 opacity-[0.12]"
           style={{
             backgroundImage:
               "linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px)",
@@ -116,7 +117,7 @@ export default function LoginPage() {
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-[430px]">
-        {/* Brand */}
+
         <header className="mb-7 text-center">
           <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-violet-300/25 bg-violet-500/15 shadow-[0_0_35px_rgba(139,92,246,.22)]">
             <Clapperboard size={32} className="text-violet-200" />
@@ -131,11 +132,12 @@ export default function LoginPage() {
           </p>
         </header>
 
-        {/* Login card */}
         <section className="overflow-hidden rounded-[26px] border border-white/10 bg-[#100d19]/95 shadow-[0_25px_90px_rgba(0,0,0,.6)] backdrop-blur-xl">
+
           <div className="h-1 bg-gradient-to-r from-violet-600 via-fuchsia-400 to-violet-600" />
 
           <div className="p-5 sm:p-7">
+
             <div className="mb-6 text-center">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-3 py-1.5 text-[9px] font-black tracking-wider text-violet-200">
                 <Sparkles size={12} />
@@ -161,6 +163,7 @@ export default function LoginPage() {
 
             {mode === "choose" && (
               <div className="space-y-3">
+
                 <button
                   type="button"
                   onClick={() => {
@@ -218,10 +221,12 @@ export default function LoginPage() {
 
             {mode === "guest" && (
               <form onSubmit={handleGuestLogin} className="space-y-4">
+
                 <label className="block">
                   <span className="mb-2 block text-xs font-bold text-gray-300">
                     Your Profile Name
                   </span>
+
                   <input
                     value={name}
                     onChange={(event) => setName(event.target.value)}
@@ -247,6 +252,7 @@ export default function LoginPage() {
                   ) : (
                     <Play size={17} fill="currentColor" />
                   )}
+
                   {loading ? "CREATING PROFILE..." : "CONTINUE AS GUEST"}
                 </button>
 
@@ -265,10 +271,12 @@ export default function LoginPage() {
 
             {mode === "admin" && (
               <form onSubmit={handleAdminLogin} className="space-y-4">
+
                 <label className="block">
                   <span className="mb-2 block text-xs font-bold text-gray-300">
                     Admin ID
                   </span>
+
                   <input
                     value={adminId}
                     onChange={(event) => setAdminId(event.target.value)}
@@ -285,6 +293,7 @@ export default function LoginPage() {
                   </span>
 
                   <div className="flex items-center rounded-xl border border-white/10 bg-black/30 pr-3 transition focus-within:border-amber-400">
+
                     <input
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
@@ -315,6 +324,7 @@ export default function LoginPage() {
                   ) : (
                     <ShieldCheck size={18} />
                   )}
+
                   {loading ? "VERIFYING..." : "ADMIN LOGIN"}
                 </button>
 
@@ -333,16 +343,21 @@ export default function LoginPage() {
             )}
 
             {error && (
-              <p role="alert" className="mt-4 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-3 text-center text-xs text-red-300">
+              <p
+                role="alert"
+                className="mt-4 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-3 text-center text-xs text-red-300"
+              >
                 {error}
               </p>
             )}
+
           </div>
         </section>
 
         <footer className="mt-5 text-center text-[9px] font-semibold tracking-wider text-gray-600">
           CHITROBARI © {new Date().getFullYear()} • ALL RIGHTS RESERVED
         </footer>
+
       </div>
     </main>
   );
