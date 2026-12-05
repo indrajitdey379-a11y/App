@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -18,7 +17,8 @@ import SearchBar from "@/components/common/SearchBar";
 
 type FilterType = "all" | "movie" | "series";
 
-const ITEMS_PER_PAGE = 24;
+// প্রতি পেজে ২০টি Grouped Movie/Series।
+const ITEMS_PER_PAGE = 20;
 
 export default function HomePage() {
   const [filter, setFilter] = useState<FilterType>("all");
@@ -40,6 +40,20 @@ export default function HomePage() {
   function changeFilter(value: FilterType) {
     setFilter(value);
     setPage(1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goToPreviousPage() {
+    if (page <= 1) return;
+
+    setPage((current) => Math.max(1, current - 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goToNextPage() {
+    if (!hasNextPage) return;
+
+    setPage((current) => current + 1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -219,32 +233,29 @@ export default function HomePage() {
         )}
 
         {/* PAGINATION */}
-        {!loading && !error && totalPages > 1 && (
-          <div className="mt-12 flex items-center justify-center gap-4">
+        {!loading && !error && totalPages > 0 && (
+          <div className="mx-auto mt-12 grid w-full max-w-md grid-cols-3 items-center gap-2">
 
+            {/* BACK - LEFT */}
             <button
               disabled={page <= 1}
-              onClick={() => {
-                setPage((current) => Math.max(1, current - 1));
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-bold disabled:opacity-30"
+              onClick={goToPreviousPage}
+              className="flex min-w-0 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-[11px] font-bold transition hover:border-violet-400/40 hover:bg-violet-500/10 disabled:cursor-not-allowed disabled:opacity-30 sm:gap-2 sm:px-4 sm:text-xs"
             >
               <ChevronLeft size={16} />
-              PREVIOUS
+              BACK
             </button>
 
-            <span className="rounded-xl border border-violet-400/20 bg-violet-500/10 px-5 py-3 text-xs font-black text-violet-200">
-              {page} / {totalPages}
-            </span>
+            {/* PAGE NUMBER - CENTER */}
+            <div className="flex min-w-0 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-500/10 px-1 py-3 text-[10px] font-black text-violet-200 sm:px-3 sm:text-xs">
+              PAGE {page} / {totalPages}
+            </div>
 
+            {/* NEXT - RIGHT */}
             <button
               disabled={!hasNextPage}
-              onClick={() => {
-                setPage((current) => current + 1);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-bold disabled:opacity-30"
+              onClick={goToNextPage}
+              className="flex min-w-0 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-[11px] font-bold transition hover:border-violet-400/40 hover:bg-violet-500/10 disabled:cursor-not-allowed disabled:opacity-30 sm:gap-2 sm:px-4 sm:text-xs"
             >
               NEXT
               <ChevronRight size={16} />
