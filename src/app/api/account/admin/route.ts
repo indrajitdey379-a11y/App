@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes, createHash, timingSafeEqual } from "crypto";
+import argon2 from "argon2";
 import { getDatabase } from "@/lib/mongodb";
 
 export const runtime = "nodejs";
@@ -23,12 +24,13 @@ function safeCompare(a: string, b: string) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { username, password } = await request.json();
+    const body = await request.json();
+    const { username, password } = body;
 
     const adminUsername = process.env.ADMIN_USERNAME;
-    const adminPassword = process.env.ADMIN_PASSWORD;
+    const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
 
-    if (!adminUsername || !adminPassword) {
+    if (!adminUsername || !adminPasswordHash) {
       return NextResponse.json(
         { error: "Admin credentials are not configured." },
         { status: 503 }
@@ -38,9 +40,26 @@ export async function POST(request: NextRequest) {
     if (
       typeof username !== "string" ||
       typeof password !== "string" ||
-      !safeCompare(username, adminUsername) ||
-      !safeCompare(password, adminPassword)
+      !safeCompare(username.trim(), adminUsername)
     ) {
+      return NextResponse.json(
+        { error: "Invalid Admin ID or Password." },
+        { status: 401 }
+      );
+    }
+
+    let passwordValid = false;
+
+    try {
+      passwordValid = await argon2.verify(
+        adminPasswordHash,
+        password
+      );
+    } catch {
+      passwordValid = false;
+    }
+
+    if (!passwordValid) {
       return NextResponse.json(
         { error: "Invalid Admin ID or Password." },
         { status: 401 }
@@ -55,6 +74,7 @@ export async function POST(request: NextRequest) {
     await sessions.insertOne({
       sessionHash: hashToken(token),
       role: "admin",
+      username: adminUsername,
       createdAt: new Date(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
