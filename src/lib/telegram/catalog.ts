@@ -22,7 +22,7 @@ const CATALOG_CACHE_TTL = 15 * 60 * 1000;
 const CATALOG_CACHE_COLLECTION = "CHITROBARI_MEDIA_CATALOG";
 const CATALOG_META_COLLECTION = "CHITROBARI_MEDIA_CATALOG_META";
 
-export interface CatalogMedia {y
+export interface CatalogMedia
   id: string;
   title: string;
   originalFileName: string;
