@@ -5,6 +5,7 @@ import { getMediaCatalog } from "@/lib/telegram/catalog";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 function parsePositiveInteger(
   value: string | null,
