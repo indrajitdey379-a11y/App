@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+
 import {
   Star,
   Calendar,
@@ -29,6 +30,7 @@ interface TMDBApiResponse {
   success: boolean;
   found?: boolean;
   data?: TMDBPosterData | null;
+  message?: string;
 }
 
 const posterCache = new Map<
@@ -57,7 +59,9 @@ function getTMDBPoster(
 
   const cached = posterCache.get(cacheKey);
 
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   const request = (async () => {
     try {
@@ -78,10 +82,13 @@ function getTMDBPoster(
             Accept: "application/json",
           },
           signal: AbortSignal.timeout(14000),
+          cache: "no-store",
         }
       );
 
-      if (!response.ok) return null;
+      if (!response.ok) {
+        return null;
+      }
 
       const result =
         (await response.json()) as TMDBApiResponse;
@@ -95,12 +102,34 @@ function getTMDBPoster(
       }
 
       return result.data;
-    } catch {
+    } catch (error) {
+      console.error(
+        "[ChitroBari Poster Request]",
+        title,
+        error
+      );
+
       return null;
     }
   })();
 
+  // প্রথমে request cache-এ রাখা হচ্ছে,
+  // যাতে একই সময়ে একাধিক request না যায়।
   posterCache.set(cacheKey, request);
+
+  // ব্যর্থ হলে cache থেকে মুছে দেওয়া হবে।
+  // পরেরবার আবার TMDB-তে চেষ্টা করা যাবে।
+  request.then((data) => {
+    if (!data || (!data.poster && !data.backdrop)) {
+      if (posterCache.get(cacheKey) === request) {
+        posterCache.delete(cacheKey);
+      }
+    }
+  }).catch(() => {
+    if (posterCache.get(cacheKey) === request) {
+      posterCache.delete(cacheKey);
+    }
+  });
 
   return request;
 }
@@ -109,6 +138,7 @@ export default function MovieCard({
   media,
 }: MovieCardProps) {
   const isSeries = media.type === "series";
+
   const basePath = isSeries ? "/series" : "/movies";
   const identifier = media._id;
 
@@ -178,27 +208,35 @@ export default function MovieCard({
 
   const cardContent = (
     <>
+      {/* POSTER AREA */}
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#191927]">
+
         {poster && !imageFailed ? (
           <img
             src={poster}
             alt={`${media.title} poster`}
             loading="lazy"
             decoding="async"
-            onError={() => setImageFailed(true)}
+            onError={() => {
+              setImageFailed(true);
+            }}
             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
           />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-hidden bg-gradient-to-br from-[#29243d] via-[#171725] to-[#0c0c14]">
+
             <div className="absolute -left-10 top-10 h-32 w-32 rounded-full bg-violet-600/20 blur-3xl" />
+
             <div className="absolute -bottom-10 right-0 h-32 w-32 rounded-full bg-fuchsia-600/15 blur-3xl" />
 
             <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-violet-400/20 bg-white/5 text-violet-300 shadow-lg shadow-violet-950/30">
+
               {isSeries ? (
                 <Clapperboard size={32} />
               ) : (
                 <Film size={32} />
               )}
+
             </div>
 
             <span className="relative px-2 text-center text-[10px] font-semibold tracking-wide text-gray-400 sm:text-xs">
@@ -212,23 +250,28 @@ export default function MovieCard({
                 <span className="absolute inset-y-0 left-0 w-1/2 animate-[cbPosterLoading_1.3s_ease-in-out_infinite] rounded-full bg-violet-400" />
               </span>
             )}
+
           </div>
         )}
 
+        {/* POSTER OVERLAY */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/10 to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100" />
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-violet-500/0 via-transparent to-fuchsia-500/0 transition-all duration-500 group-hover:from-violet-500/10 group-hover:to-fuchsia-500/10" />
 
+        {/* QUALITY */}
         {media.quality && (
           <span className="absolute left-2 top-2 z-10 max-w-[75%] truncate rounded-md border border-violet-300/20 bg-violet-600/90 px-2 py-1 text-[9px] font-bold text-white shadow-lg backdrop-blur sm:text-[10px]">
             {media.quality}
           </span>
         )}
 
+        {/* TYPE */}
         <span className="absolute bottom-2 right-2 z-10 rounded-md border border-white/10 bg-black/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur sm:text-[10px]">
           {isSeries ? "SERIES" : "MOVIE"}
         </span>
 
+        {/* HOVER BUTTON */}
         <div className="absolute inset-x-0 bottom-0 z-10 flex translate-y-3 justify-center p-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
           <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-violet-600 px-3 py-2 text-[10px] font-bold text-white shadow-lg shadow-violet-950/40 sm:text-xs">
             <Sparkles size={13} />
@@ -236,14 +279,18 @@ export default function MovieCard({
             <ArrowUpRight size={14} />
           </span>
         </div>
+
       </div>
 
+      {/* DETAILS */}
       <div className="space-y-2 p-2.5 sm:p-3">
+
         <h3 className="line-clamp-2 min-h-9 break-words text-xs font-bold leading-5 text-white transition-colors duration-300 group-hover:text-violet-300 sm:min-h-10 sm:text-sm">
           {media.title}
         </h3>
 
         <div className="flex min-w-0 items-center justify-between gap-2 text-[10px] text-gray-400 sm:text-xs">
+
           {year ? (
             <span className="flex min-w-0 items-center gap-1">
               <Calendar size={12} className="shrink-0" />
@@ -255,14 +302,13 @@ export default function MovieCard({
 
           {typeof rating === "number" && (
             <span className="flex shrink-0 items-center gap-1 text-yellow-400">
-              <Star
-                size={12}
-                fill="currentColor"
-              />
+              <Star size={12} fill="currentColor" />
               {rating.toFixed(1)}
             </span>
           )}
+
         </div>
+
       </div>
     </>
   );
