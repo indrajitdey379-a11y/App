@@ -32,9 +32,7 @@ function normalize(value: string): string {
 }
 
 function getYear(item: TMDBItem): number | null {
-  const date =
-    item.release_date || item.first_air_date || "";
-
+  const date = item.release_date || item.first_air_date || "";
   const year = Number(date.slice(0, 4));
 
   return Number.isInteger(year) && year > 1800
@@ -49,10 +47,7 @@ function scoreItem(
 ): number {
   const wanted = normalize(query);
 
-  const title = normalize(
-    item.title || item.name || ""
-  );
-
+  const title = normalize(item.title || item.name || "");
   const original = normalize(
     item.original_title || item.original_name || ""
   );
@@ -100,10 +95,7 @@ function hasTitleMatch(
 ): boolean {
   const wanted = normalize(query);
 
-  const title = normalize(
-    item.title || item.name || ""
-  );
-
+  const title = normalize(item.title || item.name || "");
   const original = normalize(
     item.original_title || item.original_name || ""
   );
@@ -122,13 +114,14 @@ function hasTitleMatch(
 
 export async function GET(request: NextRequest) {
   try {
-    const apiKey = process.env.TMDB_API_KEY;
+    const apiKey = process.env.TMDB_API_KEY?.trim();
 
     if (!apiKey) {
       return NextResponse.json(
         {
           success: false,
-          message: "TMDB API key is missing.",
+          found: false,
+          message: "TMDB_API_KEY is missing in environment variables.",
         },
         { status: 503 }
       );
@@ -144,6 +137,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
+          found: false,
           message: "Enter a valid title.",
         },
         { status: 400 }
@@ -154,6 +148,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
+          found: false,
           message: "Invalid media type.",
         },
         { status: 400 }
@@ -168,7 +163,6 @@ export async function GET(request: NextRequest) {
       type === "series" ? "search/tv" : "search/movie";
 
     const searchParams = new URLSearchParams({
-      api_key: apiKey,
       query,
       language: "en-US",
       include_adult: "false",
@@ -184,31 +178,50 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // V4 Read Access Token সাধারণত JWT format-এ থাকে।
+    // V3 API Key হলে api_key query parameter ব্যবহার হবে।
+    const isV4Token = apiKey.startsWith("eyJ");
+
+    if (!isV4Token) {
+      searchParams.set("api_key", apiKey);
+    }
+
     const response = await fetch(
       `${TMDB_API}/${endpoint}?${searchParams.toString()}`,
       {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          ...(isV4Token
+            ? {
+                Authorization: `Bearer ${apiKey}`,
+              }
+            : {}),
+        },
         signal: AbortSignal.timeout(12000),
         next: { revalidate: 3600 },
       }
     );
 
     if (!response.ok) {
-      console.error(
-        "[ChitroBari TMDB] Response:",
-        response.status
-      );
+      const errorText = await response.text();
+
+      console.error("[ChitroBari TMDB]", {
+        status: response.status,
+        error: errorText.slice(0, 500),
+      });
 
       return NextResponse.json(
         {
           success: false,
-          message: "TMDB search failed.",
+          found: false,
+          message: `TMDB search failed (${response.status}).`,
         },
         { status: 502 }
       );
     }
 
-    const result =
-      (await response.json()) as TMDBResponse;
+    const result = (await response.json()) as TMDBResponse;
 
     const items = Array.isArray(result.results)
       ? result.results
@@ -219,10 +232,11 @@ export async function GET(request: NextRequest) {
         success: true,
         found: false,
         data: null,
+        message: "No TMDB result found.",
       });
     }
 
-    // প্রথমে শুধু নামের সঙ্গে মেলে এমন ফলাফল রাখা হবে।
+    // ভুল নামের কাছাকাছি ফলাফল বাদ দেওয়া।
     const matchingItems = items.filter((item) =>
       hasTitleMatch(item, query)
     );
@@ -232,9 +246,11 @@ export async function GET(request: NextRequest) {
         success: true,
         found: false,
         data: null,
+        message: "No matching title found.",
       });
     }
 
+    // সঠিক নাম এবং বছর অনুযায়ী সেরা ফলাফল নির্বাচন।
     const selected = [...matchingItems].sort(
       (a, b) =>
         scoreItem(b, query, requestedYear) -
@@ -265,24 +281,23 @@ export async function GET(request: NextRequest) {
 
         rating:
           typeof selected.vote_average === "number"
-            ? Number(
-                selected.vote_average.toFixed(1)
-              )
+            ? Number(selected.vote_average.toFixed(1))
             : null,
 
         genreIds: selected.genre_ids || [],
       },
     });
   } catch (error) {
-    console.error(
-      "[ChitroBari TMDB]",
-      error
-    );
+    console.error("[ChitroBari TMDB]", error);
 
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to contact TMDB.",
+        found: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unable to contact TMDB.",
       },
       { status: 500 }
     );
