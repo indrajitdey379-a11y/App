@@ -1,3 +1,4 @@
+
 import "server-only";
 
 import type { Document, Filter } from "mongodb";
@@ -15,14 +16,12 @@ const VIDEO_EXTENSIONS =
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
-
-// Cache 15 মিনিট পর্যন্ত ব্যবহার করা হবে।
 const CATALOG_CACHE_TTL = 15 * 60 * 1000;
 
 const CATALOG_CACHE_COLLECTION = "CHITROBARI_MEDIA_CATALOG";
 const CATALOG_META_COLLECTION = "CHITROBARI_MEDIA_CATALOG_META";
 
-export interface CatalogMedia
+export interface CatalogMedia {
   id: string;
   title: string;
   originalFileName: string;
@@ -89,7 +88,6 @@ export interface CatalogResult {
   };
 }
 
-// একই server instance-এ একাধিক Cache Build আটকাবে।
 let catalogBuildPromise: Promise<void> | null = null;
 
 function escapeRegex(value: string): string {
@@ -104,7 +102,9 @@ function normalizeTitle(value: string): string {
     .replace(/\s+/g, " ");
 }
 
-function createVideoFilter(query: string): Filter<BotFileDocument> {
+function createVideoFilter(
+  query: string
+): Filter<BotFileDocument> {
   const videoConditions: Filter<BotFileDocument>[] = [
     { file_type: { $regex: /^video$/i } },
     { mime_type: { $regex: /^video\//i } },
@@ -160,11 +160,16 @@ function getEpisodeKey(
   season: number | null,
   episode: number | null
 ): string | null {
-  if (season === null || episode === null) return null;
+  if (season === null || episode === null) {
+    return null;
+  }
+
   return `${season}:${episode}`;
 }
 
-function sortQualities(qualities: Set<string>): string | null {
+function sortQualities(
+  qualities: Set<string>
+): string | null {
   return (
     Array.from(qualities)
       .sort((a, b) => {
@@ -196,9 +201,14 @@ async function buildCatalogItems(
   const groups = new Map<string, CatalogGroup>();
 
   for await (const document of cursor) {
-    const parsed = parseBotFileName(document.file_name || "");
+    const parsed = parseBotFileName(
+      document.file_name || ""
+    );
 
-    if (parsed.type !== "movie" && parsed.type !== "series") {
+    if (
+      parsed.type !== "movie" &&
+      parsed.type !== "series"
+    ) {
       continue;
     }
 
@@ -215,7 +225,9 @@ async function buildCatalogItems(
 
     const normalized = normalizeTitle(title);
 
-    if (!title || !normalized) continue;
+    if (!title || !normalized) {
+      continue;
+    }
 
     const year = parsed.year || null;
 
@@ -358,9 +370,9 @@ async function ensureCatalogCache(): Promise<void> {
     : 0;
 
   const cacheIsFresh =
-  meta !== null &&
-  meta.sourceCount === sourceCount &&
-  Date.now() - builtAt < CATALOG_CACHE_TTL;
+    meta !== null &&
+    meta.sourceCount === sourceCount &&
+    Date.now() - builtAt < CATALOG_CACHE_TTL;
 
   if (cacheIsFresh) {
     return;
@@ -372,25 +384,23 @@ async function ensureCatalogCache(): Promise<void> {
   }
 
   catalogBuildPromise = (async () => {
-    console.log("[ChitroBari] Building media catalogue cache...");
+    console.log(
+      "[ChitroBari] Building media catalogue cache..."
+    );
 
-    // সব ফাইল Group করা হচ্ছে।
     const items = await buildCatalogItems("");
 
-    // Cache-এর জন্য আলাদা Collection।
     await cache.deleteMany({});
 
     if (items.length > 0) {
-      const documents: CatalogCacheDocument[] = items.map(
-        (item, index) => ({
+      const documents: CatalogCacheDocument[] =
+        items.map((item, index) => ({
           _id: `catalog-${index}`,
           sortOrder: index,
           type: item.type,
           item,
-        })
-      );
+        }));
 
-      // MongoDB-তে একসঙ্গে Cache Save।
       await cache.insertMany(documents, {
         ordered: false,
       });
@@ -416,10 +426,9 @@ async function ensureCatalogCache(): Promise<void> {
     console.log(
       `[ChitroBari] Catalogue cache ready: ${items.length} grouped items`
     );
-  })()
-    .finally(() => {
-      catalogBuildPromise = null;
-    });
+  })().finally(() => {
+    catalogBuildPromise = null;
+  });
 
   await catalogBuildPromise;
 }
@@ -455,7 +464,9 @@ async function getBrowsePage(
     .limit(limit)
     .toArray();
 
-  const items = documents.map((document) => document.item);
+  const items = documents.map(
+    (document) => document.item
+  );
 
   let movies = 0;
   let series = 0;
@@ -524,7 +535,10 @@ export async function getMediaCatalog(
   }
 
   // Search: আগের Search Behaviour বজায় থাকবে।
-  const allItems = await buildCatalogItems(query, options.type);
+  const allItems = await buildCatalogItems(
+    query,
+    options.type
+  );
 
   const total = allItems.length;
   const totalPages = Math.ceil(total / limit);
@@ -551,4 +565,4 @@ export async function getMediaCatalog(
       ).length,
     },
   };
-    }
+}
