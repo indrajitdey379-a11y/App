@@ -1,13 +1,14 @@
-
 import "server-only";
 
-import type { Filter } from "mongodb";
+import type { Document, Filter } from "mongodb";
 
 import {
   getBotFileCollection,
+  BOT_FILE_COLLECTION_NAME,
   type BotFileDocument,
 } from "@/lib/telegram/bot-database";
 
+import { getDatabase } from "@/lib/mongodb";
 import { parseBotFileName } from "@/lib/telegram/file-parser";
 
 const VIDEO_EXTENSIONS =
@@ -15,7 +16,12 @@ const VIDEO_EXTENSIONS =
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
-const BROWSE_CACHE_TTL = 60_000;
+
+// Cache 15 মিনিট পর্যন্ত ব্যবহার করা হবে।
+const CATALOG_CACHE_TTL = 15 * 60 * 1000;
+
+const CATALOG_CACHE_COLLECTION = "CHITROBARI_MEDIA_CATALOG";
+const CATALOG_META_COLLECTION = "CHITROBARI_MEDIA_CATALOG_META";
 
 export interface CatalogMedia {
   id: string;
@@ -45,6 +51,20 @@ interface CatalogGroup {
   seasons: Set<number>;
 }
 
+interface CatalogCacheDocument extends Document {
+  _id: string;
+  sortOrder: number;
+  type: "movie" | "series";
+  item: CatalogMedia;
+}
+
+interface CatalogMetaDocument extends Document {
+  _id: string;
+  sourceCount: number;
+  total: number;
+  builtAt: Date;
+}
+
 export interface CatalogOptions {
   query?: string;
   type?: "movie" | "series";
@@ -70,14 +90,8 @@ export interface CatalogResult {
   };
 }
 
-let browseCache:
-  | {
-      expiresAt: number;
-      items: CatalogMedia[];
-    }
-  | null = null;
-
-let browseCachePromise: Promise<CatalogMedia[]> | null = null;
+// একই server instance-এ একাধিক Cache Build আটকাবে।
+let catalogBuildPromise: Promise<void> | null = null;
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -163,6 +177,13 @@ function sortQualities(qualities: Set<string>): string | null {
   );
 }
 
+/**
+ * Existing IND_BOTZ থেকে সব ফাইল পড়ে
+ * একই সিনেমা/সিরিজকে একটি Group-এ সাজায়।
+ *
+ * এই Function শুধু Read করে।
+ * IND_BOTZ-এ কোনো Write/Delete করে না।
+ */
 async function buildCatalogItems(
   query: string,
   type?: "movie" | "series"
@@ -310,35 +331,172 @@ async function buildCatalogItems(
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
-async function getBrowseCatalog(): Promise<CatalogMedia[]> {
-  if (browseCache && browseCache.expiresAt > Date.now()) {
-    return browseCache.items;
+/**
+ * Persistent MongoDB Cache তৈরি/আপডেট করে।
+ * আলাদা Collection ব্যবহার করা হচ্ছে।
+ */
+async function ensureCatalogCache(): Promise<void> {
+  const database = await getDatabase();
+
+  const cache = database.collection<CatalogCacheDocument>(
+    CATALOG_CACHE_COLLECTION
+  );
+
+  const metadata = database.collection<CatalogMetaDocument>(
+    CATALOG_META_COLLECTION
+  );
+
+  const sourceCollection = await getBotFileCollection();
+
+  const sourceCount = await sourceCollection.countDocuments({});
+
+  const meta = await metadata.findOne({
+    _id: "catalog",
+  });
+
+  const builtAt = meta?.builtAt
+    ? new Date(meta.builtAt).getTime()
+    : 0;
+
+  const cacheIsFresh =
+    Boolean(meta) &&
+    meta.sourceCount === sourceCount &&
+    Date.now() - builtAt < CATALOG_CACHE_TTL;
+
+  if (cacheIsFresh) {
+    return;
   }
 
-  if (browseCachePromise) {
-    return browseCachePromise;
+  if (catalogBuildPromise) {
+    await catalogBuildPromise;
+    return;
   }
 
-  browseCachePromise = buildCatalogItems("")
-    .then((items) => {
-      browseCache = {
-        items,
-        expiresAt: Date.now() + BROWSE_CACHE_TTL,
-      };
+  catalogBuildPromise = (async () => {
+    console.log("[ChitroBari] Building media catalogue cache...");
 
-      return items;
-    })
-    .catch((error) => {
-      browseCache = null;
-      throw error;
-    })
-    .finally(() => {
-      browseCachePromise = null;
+    // সব ফাইল Group করা হচ্ছে।
+    const items = await buildCatalogItems("");
+
+    // Cache-এর জন্য আলাদা Collection।
+    await cache.deleteMany({});
+
+    if (items.length > 0) {
+      const documents: CatalogCacheDocument[] = items.map(
+        (item, index) => ({
+          _id: `catalog-${index}`,
+          sortOrder: index,
+          type: item.type,
+          item,
+        })
+      );
+
+      // MongoDB-তে একসঙ্গে Cache Save।
+      await cache.insertMany(documents, {
+        ordered: false,
+      });
+    }
+
+    await cache.createIndex({
+      type: 1,
+      sortOrder: 1,
     });
 
-  return browseCachePromise;
+    await metadata.updateOne(
+      { _id: "catalog" },
+      {
+        $set: {
+          sourceCount,
+          total: items.length,
+          builtAt: new Date(),
+        },
+      },
+      { upsert: true }
+    );
+
+    console.log(
+      `[ChitroBari] Catalogue cache ready: ${items.length} grouped items`
+    );
+  })()
+    .finally(() => {
+      catalogBuildPromise = null;
+    });
+
+  await catalogBuildPromise;
 }
 
+/**
+ * Cache থেকে শুধু প্রয়োজনীয় Page-এর Items আনে।
+ * পুরো Catalogue একসঙ্গে Client-এ পাঠায় না।
+ */
+async function getBrowsePage(
+  page: number,
+  limit: number,
+  type?: "movie" | "series"
+): Promise<CatalogResult> {
+  await ensureCatalogCache();
+
+  const database = await getDatabase();
+
+  const cache = database.collection<CatalogCacheDocument>(
+    CATALOG_CACHE_COLLECTION
+  );
+
+  const filter = type ? { type } : {};
+
+  const total = await cache.countDocuments(filter);
+
+  const totalPages = Math.ceil(total / limit);
+  const start = (page - 1) * limit;
+
+  const documents = await cache
+    .find(filter)
+    .sort({ sortOrder: 1 })
+    .skip(start)
+    .limit(limit)
+    .toArray();
+
+  const items = documents.map((document) => document.item);
+
+  let movies = 0;
+  let series = 0;
+
+  if (type === "movie") {
+    movies = total;
+  } else if (type === "series") {
+    series = total;
+  } else {
+    const counts = await Promise.all([
+      cache.countDocuments({ type: "movie" }),
+      cache.countDocuments({ type: "series" }),
+    ]);
+
+    movies = counts[0];
+    series = counts[1];
+  }
+
+  return {
+    items,
+    query: "",
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPreviousPage: page > 1 && total > 0,
+    },
+    summary: {
+      total,
+      movies,
+      series,
+    },
+  };
+}
+
+/**
+ * Main Catalogue API Function.
+ */
 export async function getMediaCatalog(
   options: CatalogOptions = {}
 ): Promise<CatalogResult> {
@@ -347,7 +505,10 @@ export async function getMediaCatalog(
     .replace(/\s+/g, " ")
     .slice(0, 150);
 
-  const page = Math.max(1, Math.floor(options.page || 1));
+  const page = Math.max(
+    1,
+    Math.floor(options.page || 1)
+  );
 
   const limit = Math.min(
     MAX_LIMIT,
@@ -358,11 +519,13 @@ export async function getMediaCatalog(
     return createEmptyResult(query, page, limit);
   }
 
-  const allItems = query
-    ? await buildCatalogItems(query, options.type)
-    : (await getBrowseCatalog()).filter(
-        (item) => !options.type || item.type === options.type
-      );
+  // Home/Browse: Persistent Cache ব্যবহার করবে।
+  if (!query) {
+    return getBrowsePage(page, limit, options.type);
+  }
+
+  // Search: আগের Search Behaviour বজায় থাকবে।
+  const allItems = await buildCatalogItems(query, options.type);
 
   const total = allItems.length;
   const totalPages = Math.ceil(total / limit);
@@ -381,8 +544,12 @@ export async function getMediaCatalog(
     },
     summary: {
       total,
-      movies: allItems.filter((item) => item.type === "movie").length,
-      series: allItems.filter((item) => item.type === "series").length,
+      movies: allItems.filter(
+        (item) => item.type === "movie"
+      ).length,
+      series: allItems.filter(
+        (item) => item.type === "series"
+      ).length,
     },
   };
-}
+    }
