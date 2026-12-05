@@ -22,7 +22,7 @@ const CATALOG_CACHE_TTL = 15 * 60 * 1000;
 const CATALOG_CACHE_COLLECTION = "CHITROBARI_MEDIA_CATALOG";
 const CATALOG_META_COLLECTION = "CHITROBARI_MEDIA_CATALOG_META";
 
-export interface CatalogMedia {
+export interface CatalogMedia {y
   id: string;
   title: string;
   originalFileName: string;
@@ -358,9 +358,9 @@ async function ensureCatalogCache(): Promise<void> {
     : 0;
 
   const cacheIsFresh =
-    Boolean(meta) &&
-    meta.sourceCount === sourceCount &&
-    Date.now() - builtAt < CATALOG_CACHE_TTL;
+  meta !== null &&
+  meta.sourceCount === sourceCount &&
+  Date.now() - builtAt < CATALOG_CACHE_TTL;
 
   if (cacheIsFresh) {
     return;
