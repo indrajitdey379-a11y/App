@@ -4,7 +4,6 @@ import type { Document, Filter } from "mongodb";
 
 import {
   getBotFileCollection,
-  BOT_FILE_COLLECTION_NAME,
   type BotFileDocument,
 } from "@/lib/telegram/bot-database";
 
