@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -9,6 +10,8 @@ import {
   ChevronRight,
   RefreshCw,
   Layers3,
+  Tv,
+  Library,
 } from "lucide-react";
 
 import { useMedia } from "@/hooks/useMedia";
@@ -17,7 +20,6 @@ import SearchBar from "@/components/common/SearchBar";
 
 type FilterType = "all" | "movie" | "series";
 
-// প্রতি পেজে ২০টি Grouped Movie/Series।
 const ITEMS_PER_PAGE = 20;
 
 export default function HomePage() {
@@ -31,6 +33,7 @@ export default function HomePage() {
     total,
     totalPages,
     hasNextPage,
+    hasPreviousPage,
   } = useMedia({
     type: filter === "all" ? undefined : filter,
     page,
@@ -43,148 +46,153 @@ export default function HomePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function goToPreviousPage() {
-    if (page <= 1) return;
+  function changePage(next: number) {
+    if (next < 1 || next > totalPages) return;
 
-    setPage((current) => Math.max(1, current - 1));
+    setPage(next);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function goToNextPage() {
-    if (!hasNextPage) return;
-
-    setPage((current) => current + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  const filters = [
+    { value: "all" as const, label: "All", icon: Layers3 },
+    { value: "movie" as const, label: "Movies", icon: Film },
+    { value: "series" as const, label: "Series", icon: Tv },
+  ];
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#070710] text-white">
+    <main className="min-h-screen overflow-hidden bg-[#071018] text-white">
+      {/* Background */}
+      <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
+        <div className="absolute -left-40 top-0 h-96 w-96 rounded-full bg-emerald-500/[0.08] blur-[120px]" />
+        <div className="absolute -right-40 top-72 h-96 w-96 rounded-full bg-cyan-500/[0.07] blur-[130px]" />
+        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-teal-500/[0.05] blur-[120px]" />
+      </div>
 
-      {/* CINEMATIC HERO */}
-      <section className="relative isolate overflow-hidden border-b border-white/10">
+      {/* Hero */}
+      <section className="relative border-b border-white/[0.07] bg-gradient-to-br from-[#102a30] via-[#0b1922] to-[#071018]">
+        <div className="mx-auto max-w-7xl px-4 pb-9 pt-9 sm:px-6 sm:pb-12 sm:pt-14 lg:px-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/[0.08] px-3 py-1.5 text-[10px] font-extrabold tracking-[0.16em] text-emerald-200">
+              <Sparkles size={13} />
+              CHITROBARI ENTERTAINMENT
+            </span>
 
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_0%,rgba(124,58,237,0.30),transparent_55%),radial-gradient(ellipse_at_100%_100%,rgba(88,28,135,0.16),transparent_45%)]" />
-
-        <div className="absolute -left-32 top-20 -z-10 h-72 w-72 rounded-full bg-violet-600/20 blur-[110px]" />
-
-        <div className="absolute -right-32 bottom-0 -z-10 h-72 w-72 rounded-full bg-fuchsia-600/10 blur-[110px]" />
-
-        <div className="mx-auto max-w-7xl px-4 pb-10 pt-12 sm:px-6 sm:pb-16 sm:pt-16 lg:px-8">
-
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-[10px] font-black tracking-[0.2em] text-violet-200">
-            <Sparkles size={13} />
-            CHITROBARI ENTERTAINMENT
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-semibold text-slate-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              MEDIA LIBRARY
+            </span>
           </div>
 
-          <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.65fr]">
-
+          <div className="mt-7 grid items-center gap-7 lg:grid-cols-[1fr_auto]">
             <div>
-              <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-6xl lg:text-7xl">
-                ENTER THE
-                <span className="block bg-gradient-to-r from-violet-300 via-fuchsia-300 to-purple-500 bg-clip-text text-transparent">
-                  CINEMATIC
+              <h1 className="max-w-3xl text-4xl font-black leading-[1.08] tracking-tight sm:text-6xl">
+                Your Stories.
+                <span className="mt-1 block bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-300 bg-clip-text text-transparent">
+                  Your Screen.
                 </span>
-                UNIVERSE
               </h1>
 
-              <p className="mt-5 max-w-xl text-sm leading-7 text-gray-400 sm:text-base">
-                Explore movies and web series together.
-                Discover your next favourite entertainment
-                on ChitroBari.
+              <p className="mt-4 max-w-xl text-sm leading-7 text-slate-400 sm:text-base">
+                Discover movies and web series from the
+                ChitroBari collection. Find a title, explore
+                available quality and view its details.
               </p>
 
-              <div className="mt-7 flex flex-wrap gap-3">
+              <div className="mt-6 flex flex-wrap gap-2">
                 <button
+                  type="button"
                   onClick={() => changeFilter("all")}
-                  className="rounded-xl bg-violet-600 px-5 py-3 text-xs font-extrabold shadow-lg shadow-violet-950/50 transition hover:bg-violet-500"
+                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-[#06130f] shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 active:scale-[0.98]"
                 >
-                  <span className="flex items-center gap-2">
-                    <Layers3 size={15} />
-                    EXPLORE COLLECTION
-                  </span>
+                  <Library size={15} />
+                  Explore Library
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => changeFilter("movie")}
-                  className="rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-xs font-bold text-gray-200 transition hover:border-violet-400/50 hover:bg-violet-500/10"
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-4 py-2.5 text-xs font-bold text-slate-200 transition hover:border-emerald-300/30 hover:bg-emerald-400/10"
                 >
-                  <Film size={15} className="mr-2 inline" />
-                  MOVIES
+                  <Film size={15} />
+                  Movies
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => changeFilter("series")}
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] px-4 py-2.5 text-xs font-bold text-slate-200 transition hover:border-emerald-300/30 hover:bg-emerald-400/10"
+                >
+                  <Clapperboard size={15} />
+                  Series
                 </button>
               </div>
             </div>
 
-            {/* 3D DECORATION */}
-            <div className="relative hidden h-[260px] items-center justify-center lg:flex">
-              <div className="absolute h-64 w-64 rounded-full border border-violet-400/10" />
-              <div className="absolute h-52 w-52 rounded-full border border-violet-400/15" />
-              <div className="absolute h-40 w-40 rounded-full bg-violet-600/20 blur-3xl" />
-
-              <div className="relative flex h-36 w-28 rotate-[-13deg] items-center justify-center rounded-2xl border border-violet-300/30 bg-gradient-to-br from-violet-500/40 to-[#151020] shadow-2xl shadow-violet-950/70">
-                <Film size={48} className="text-violet-100" />
-              </div>
-
-              <div className="absolute right-12 top-12 flex h-36 w-28 rotate-[12deg] items-center justify-center rounded-2xl border border-fuchsia-300/20 bg-gradient-to-br from-fuchsia-500/30 to-[#151020] shadow-2xl">
-                <Clapperboard size={43} className="text-fuchsia-100" />
+            <div className="hidden items-center justify-center lg:flex">
+              <div className="relative flex h-48 w-48 items-center justify-center rounded-[2rem] border border-emerald-300/15 bg-emerald-300/[0.04] shadow-2xl shadow-emerald-950/30">
+                <div className="absolute inset-4 rounded-[1.5rem] border border-emerald-300/10" />
+                <div className="absolute h-28 w-28 rounded-full bg-emerald-400/10 blur-2xl" />
+                <Film
+                  size={76}
+                  strokeWidth={1.1}
+                  className="relative text-emerald-200"
+                />
               </div>
             </div>
-
           </div>
 
-          <div className="mt-9">
-            <SearchBar placeholder="Search movies and web series..." />
+          <div className="mt-8">
+            <SearchBar
+              placeholder="Search movies and web series..."
+              className="[&_form]:max-w-none [&_form]:rounded-xl [&_form]:border-emerald-300/15 [&_form]:bg-[#0b1922] [&_form]:shadow-none [&_form]:p-2 [&_form_button]:rounded-lg [&_form_button]:bg-emerald-500 [&_form_button]:text-[#06130f] [&_form_button]:hover:bg-emerald-400 [&_form_div]:bg-emerald-400/10 [&_form_div]:text-emerald-300"
+            />
           </div>
-
         </div>
       </section>
 
-      {/* MAIN CATALOGUE */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-
+      {/* Catalogue */}
+      <section className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-11 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-violet-300">
-              <Sparkles size={15} />
-              <span className="text-[10px] font-black tracking-[0.2em]">
-                DISCOVER CONTENT
+            <div className="mb-2 flex items-center gap-2 text-emerald-300">
+              <Clapperboard size={15} />
+              <span className="text-[10px] font-extrabold tracking-[0.18em]">
+                YOUR COLLECTION
               </span>
             </div>
 
-            <h2 className="text-2xl font-black sm:text-3xl">
-              Movie & Series Collection
+            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+              Browse Library
             </h2>
 
-            <p className="mt-2 text-xs text-gray-500">
-              Browse all available content in one place.
+            <p className="mt-1 text-xs text-slate-400">
+              Select a title to view available details.
             </p>
           </div>
 
-          <div className="rounded-xl border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-bold text-violet-200">
-            {loading ? "Loading..." : `${total.toLocaleString()} Titles`}
+          <div className="rounded-lg border border-emerald-300/15 bg-emerald-300/[0.07] px-3 py-2 text-xs font-bold text-emerald-200">
+            {loading
+              ? "Loading..."
+              : `${total.toLocaleString()} Titles`}
           </div>
-
         </div>
 
-        {/* FILTER BUTTONS */}
-        <div className="mb-8 flex flex-wrap gap-2">
-
-          {([
-            { value: "all", label: "ALL CONTENT", icon: Layers3 },
-            { value: "movie", label: "MOVIES", icon: Film },
-            { value: "series", label: "WEB SERIES", icon: Clapperboard },
-          ] as const).map((option) => {
+        {/* Filters */}
+        <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
+          {filters.map((option) => {
             const Icon = option.icon;
             const active = filter === option.value;
 
             return (
               <button
                 key={option.value}
+                type="button"
                 onClick={() => changeFilter(option.value)}
-                className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-[10px] font-black tracking-wide transition ${
+                aria-pressed={active}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-bold transition ${
                   active
-                    ? "border-violet-400/40 bg-violet-600 text-white shadow-lg shadow-violet-950/40"
-                    : "border-white/10 bg-white/[0.04] text-gray-400 hover:border-violet-400/30 hover:text-white"
+                    ? "border-emerald-400/40 bg-emerald-500 text-[#06130f]"
+                    : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-emerald-300/30 hover:text-white"
                 }`}
               >
                 <Icon size={15} />
@@ -192,80 +200,79 @@ export default function HomePage() {
               </button>
             );
           })}
-
         </div>
 
-        {/* LOADING */}
         {loading && (
-          <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-white/10 bg-white/[0.025]">
-            <RefreshCw size={30} className="animate-spin text-violet-400" />
-            <p className="text-sm text-gray-400">
-              Loading movie collection...
+          <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#0d1922]">
+            <RefreshCw
+              size={28}
+              className="animate-spin text-emerald-400"
+            />
+            <p className="text-sm text-slate-400">
+              Loading ChitroBari library...
             </p>
           </div>
         )}
 
-        {/* ERROR */}
         {!loading && error && (
-          <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-7 text-center">
+          <div className="rounded-2xl border border-red-400/20 bg-red-400/[0.05] p-6 text-center">
             <p className="text-sm text-red-300">{error}</p>
             <button
+              type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 rounded-lg bg-violet-600 px-5 py-3 text-xs font-bold"
+              className="mt-4 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-bold text-[#06130f]"
             >
               TRY AGAIN
             </button>
           </div>
         )}
 
-        {/* MOVIE GRID */}
         {!loading && !error && (
-          <div className="relative">
-
-            <div className="pointer-events-none absolute -inset-5 -z-10 rounded-3xl bg-violet-600/[0.035] blur-2xl" />
-
-            <MediaGrid
-              items={items}
-              emptyMessage="No movies or web series are available in the catalogue yet."
-            />
-
-          </div>
+          <MediaGrid
+            items={items}
+            emptyMessage="No movies or series are currently available."
+          />
         )}
 
-        {/* PAGINATION */}
-        {!loading && !error && totalPages > 0 && (
-          <div className="mx-auto mt-12 grid w-full max-w-md grid-cols-3 items-center gap-2">
-
-            {/* BACK - LEFT */}
+        {/* Pagination */}
+        {!loading && !error && totalPages > 1 && (
+          <div className="mx-auto mt-9 grid max-w-sm grid-cols-3 items-center gap-2">
             <button
-              disabled={page <= 1}
-              onClick={goToPreviousPage}
-              className="flex min-w-0 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-[11px] font-bold transition hover:border-violet-400/40 hover:bg-violet-500/10 disabled:cursor-not-allowed disabled:opacity-30 sm:gap-2 sm:px-4 sm:text-xs"
+              type="button"
+              disabled={!hasPreviousPage}
+              onClick={() => changePage(page - 1)}
+              className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-3 text-xs font-bold text-slate-200 hover:border-emerald-300/30 disabled:opacity-30"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={15} />
               BACK
             </button>
 
-            {/* PAGE NUMBER - CENTER */}
-            <div className="flex min-w-0 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-500/10 px-1 py-3 text-[10px] font-black text-violet-200 sm:px-3 sm:text-xs">
-              PAGE {page} / {totalPages}
-            </div>
+            <span className="text-center text-xs font-bold text-emerald-300">
+              {page} / {totalPages}
+            </span>
 
-            {/* NEXT - RIGHT */}
             <button
+              type="button"
               disabled={!hasNextPage}
-              onClick={goToNextPage}
-              className="flex min-w-0 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2 py-3 text-[11px] font-bold transition hover:border-violet-400/40 hover:bg-violet-500/10 disabled:cursor-not-allowed disabled:opacity-30 sm:gap-2 sm:px-4 sm:text-xs"
+              onClick={() => changePage(page + 1)}
+              className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-3 text-xs font-bold text-slate-200 hover:border-emerald-300/30 disabled:opacity-30"
             >
               NEXT
-              <ChevronRight size={16} />
+              <ChevronRight size={15} />
             </button>
-
           </div>
         )}
-
       </section>
 
+      <footer className="border-t border-white/[0.07] bg-[#071018] px-4 py-6 text-center">
+        <div className="flex items-center justify-center gap-2 text-xs font-black tracking-[0.16em] text-slate-400">
+          <Film size={15} className="text-emerald-400" />
+          CHITROBARI
+        </div>
+        <p className="mt-2 text-[10px] text-slate-600">
+          Your entertainment library
+        </p>
+      </footer>
     </main>
   );
 }
