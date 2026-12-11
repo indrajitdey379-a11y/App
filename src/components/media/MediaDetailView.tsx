@@ -1,26 +1,24 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Calendar,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
+  CalendarDays,
   Clapperboard,
-  Code2,
+  Download,
   Film,
   HardDrive,
   Info,
-  Languages,
+  Loader2,
   MonitorPlay,
+  Play,
   RefreshCw,
   ShieldCheck,
   Tv,
   Video,
-  Wifi,
+  AlertCircle,
 } from "lucide-react";
 
 interface MediaVariant {
@@ -68,6 +66,18 @@ interface DetailResponse {
   data?: DetailData;
 }
 
+interface DeliveryResponse {
+  success: boolean;
+  message?: string;
+  data?: {
+    ticketId: string;
+    mediaId: string;
+    mode: "stream" | "download";
+    deliveryUrl: string;
+    expiresAt: string;
+  };
+}
+
 function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
     return "Size unavailable";
@@ -85,26 +95,30 @@ function formatFileSize(bytes: number): string {
   return `${size.toFixed(index >= 2 ? 2 : 1)} ${units[index]}`;
 }
 
-function getQualityLabel(variant: MediaVariant): string {
-  if (variant.quality) return variant.quality.toUpperCase();
-  if (variant.resolution) return variant.resolution.toUpperCase();
-  return "QUALITY N/A";
-}
-
-function getQualityNumber(variant: MediaVariant): number {
+function qualityNumber(variant: MediaVariant): number {
   const value = variant.quality || variant.resolution || "";
   const match = value.match(/(\d{3,4})/);
   return match ? Number(match[1]) : 0;
 }
 
-function sortVariants(variants: MediaVariant[]): MediaVariant[] {
+function sortVariants(variants: MediaVariant[]) {
   return [...variants].sort(
-    (a, b) => getQualityNumber(b) - getQualityNumber(a)
+    (a, b) => qualityNumber(b) - qualityNumber(a)
   );
 }
 
-function getTotalVariants(data: DetailData): number {
-  if (data.type === "movie") return data.variants.length;
+function qualityLabel(variant: MediaVariant): string {
+  return (
+    variant.quality?.toUpperCase() ||
+    variant.resolution?.toUpperCase() ||
+    "QUALITY N/A"
+  );
+}
+
+function totalVariants(data: DetailData): number {
+  if (data.type === "movie") {
+    return data.variants.length;
+  }
 
   return data.seasons.reduce(
     (total, season) =>
@@ -118,30 +132,20 @@ function getTotalVariants(data: DetailData): number {
   );
 }
 
-function getTotalEpisodes(data: SeriesData): number {
-  return data.seasons.reduce(
-    (total, season) => total + season.episodes.length,
-    0
-  );
-}
-
 function LoadingScreen() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#090910] px-4 text-white">
-      <div className="flex flex-col items-center gap-5 text-center">
-        <div className="relative flex h-20 w-20 items-center justify-center">
-          <div className="absolute inset-0 animate-spin rounded-full border-2 border-violet-500/20 border-t-violet-500" />
-          <Film className="text-violet-400" size={30} />
-        </div>
-        <div>
-          <h2 className="text-xl font-bold">Loading Media</h2>
-          <p className="mt-2 text-sm text-gray-400">
-            Preparing media information...
-          </p>
-        </div>
-        <div className="h-1.5 w-52 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full w-1/2 animate-pulse rounded-full bg-violet-500" />
-        </div>
+    <main className="flex min-h-[75vh] items-center justify-center bg-[#071018] px-4 text-white">
+      <div className="text-center">
+        <Loader2
+          size={38}
+          className="mx-auto animate-spin text-emerald-400"
+        />
+        <h2 className="mt-4 text-lg font-bold">
+          Loading Details
+        </h2>
+        <p className="mt-2 text-sm text-slate-400">
+          Preparing your media information...
+        </p>
       </div>
     </main>
   );
@@ -155,32 +159,32 @@ function ErrorScreen({
   onRetry: () => void;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#090910] px-4 py-16 text-white">
-      <div className="w-full max-w-md rounded-3xl border border-red-500/20 bg-[#15131d] p-7 text-center shadow-2xl">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/10 text-red-400">
-          <Info size={30} />
+    <main className="flex min-h-[75vh] items-center justify-center bg-[#071018] px-4 py-10 text-white">
+      <div className="w-full max-w-md rounded-2xl border border-red-400/20 bg-[#101b24] p-6 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-red-400/10 text-red-400">
+          <AlertCircle size={27} />
         </div>
 
-        <h2 className="mt-5 text-xl font-bold">
+        <h2 className="mt-4 text-xl font-extrabold">
           Unable to Load Media
         </h2>
 
-        <p className="mt-3 break-words text-sm leading-6 text-gray-400">
+        <p className="mt-2 break-words text-sm leading-6 text-slate-400">
           {message}
         </p>
 
         <button
           type="button"
           onClick={onRetry}
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-violet-500 active:scale-95"
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-bold text-[#06130f] hover:bg-emerald-400"
         >
-          <RefreshCw size={16} />
+          <RefreshCw size={15} />
           Try Again
         </button>
 
         <Link
-          href="/"
-          className="mt-4 block text-sm text-gray-400 transition hover:text-white"
+          href="/home"
+          className="mt-4 block text-sm text-slate-400 hover:text-white"
         >
           Return to Home
         </Link>
@@ -189,131 +193,270 @@ function ErrorScreen({
   );
 }
 
+/* Stream and Download */
+
+function DeliveryActions({
+  mediaId,
+}: {
+  mediaId: string;
+}) {
+  const [busy, setBusy] = useState<
+    "stream" | "download" | null
+  >(null);
+
+  const [error, setError] = useState("");
+
+  async function startDelivery(
+    mode: "stream" | "download"
+  ) {
+    if (busy || !mediaId) return;
+
+    setError("");
+
+    // Open a tab immediately from the user's click.
+    const popup = window.open("about:blank", "_blank");
+
+    if (!popup) {
+      setError("Allow pop-ups in your browser and try again.");
+      return;
+    }
+
+    try {
+      popup.document.title = "CHITROBARI";
+      popup.document.body.innerHTML =
+        "<p style='font-family:Arial;padding:24px;background:#071018;color:white'>Preparing media...</p>";
+    } catch {
+      // The popup may restrict document access.
+    }
+
+    setBusy(mode);
+
+    try {
+      const response = await fetch("/api/telegram/delivery", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          mediaId,
+          mode,
+        }),
+        cache: "no-store",
+      });
+
+      const result =
+        (await response.json()) as DeliveryResponse;
+
+      if (
+        !response.ok ||
+        !result.success ||
+        !result.data?.deliveryUrl
+      ) {
+        throw new Error(
+          result.message || "Unable to prepare this media."
+        );
+      }
+
+      const ticket = result.data;
+
+      if (
+        ticket.mediaId !== mediaId ||
+        ticket.mode !== mode
+      ) {
+        throw new Error("Invalid delivery ticket.");
+      }
+
+      const expiry = Date.parse(ticket.expiresAt);
+
+      if (!Number.isFinite(expiry) || expiry <= Date.now()) {
+        throw new Error("The delivery ticket has expired.");
+      }
+
+      const target = new URL(ticket.deliveryUrl);
+
+      if (
+        target.protocol !== "https:" &&
+        target.protocol !== "http:"
+      ) {
+        throw new Error("Invalid delivery URL.");
+      }
+
+      if (popup.closed) {
+        throw new Error(
+          "The delivery tab was closed. Please try again."
+        );
+      }
+
+      popup.location.href = target.toString();
+    } catch (err) {
+      if (popup && !popup.closed) {
+        popup.close();
+      }
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Delivery request failed."
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="mt-3">
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() => startDelivery("stream")}
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-500 px-3 py-2.5 text-xs font-extrabold text-[#06130f] transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {busy === "stream" ? (
+            <Loader2 size={15} className="animate-spin" />
+          ) : (
+            <Play size={15} fill="currentColor" />
+          )}
+          {busy === "stream" ? "Preparing..." : "Stream"}
+        </button>
+
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() => startDelivery("download")}
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.07] px-3 py-2.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-300/[0.14] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {busy === "download" ? (
+            <Loader2 size={15} className="animate-spin" />
+          ) : (
+            <Download size={15} />
+          )}
+          {busy === "download" ? "Preparing..." : "Download"}
+        </button>
+      </div>
+
+      {error && (
+        <p className="mt-2 break-words text-xs leading-5 text-red-400">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* One quality option */
+
+function QualityCard({
+  variant,
+}: {
+  variant: MediaVariant;
+}) {
+  return (
+    <article className="min-w-0 rounded-xl border border-white/[0.08] bg-[#101d26] p-3 transition hover:border-emerald-300/25">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-300">
+            <MonitorPlay size={18} />
+          </div>
+
+          <div className="min-w-0">
+            <h4 className="truncate text-sm font-extrabold text-white">
+              {qualityLabel(variant)}
+            </h4>
+            <p className="text-[10px] text-slate-500">
+              Available quality
+            </p>
+          </div>
+        </div>
+
+        <ShieldCheck
+          size={16}
+          className="shrink-0 text-emerald-400"
+        />
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-lg bg-black/20 p-2">
+          <div className="flex items-center gap-1 text-[10px] text-slate-500">
+            <HardDrive size={11} />
+            File Size
+          </div>
+          <p className="mt-1 truncate text-xs font-semibold text-slate-200">
+            {formatFileSize(variant.fileSize)}
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-black/20 p-2">
+          <div className="flex items-center gap-1 text-[10px] text-slate-500">
+            <Video size={11} />
+            Print
+          </div>
+          <p className="mt-1 truncate text-xs font-semibold text-slate-200">
+            {variant.source || "Not specified"}
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-black/20 p-2">
+          <p className="text-[10px] text-slate-500">Codec</p>
+          <p className="mt-1 truncate text-xs font-semibold text-slate-200">
+            {variant.codec || "N/A"}
+          </p>
+        </div>
+
+        <div className="rounded-lg bg-black/20 p-2">
+          <p className="text-[10px] text-slate-500">Language</p>
+          <p className="mt-1 truncate text-xs font-semibold text-slate-200">
+            {variant.language || variant.audio || "N/A"}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {variant.resolution && (
+          <span className="rounded-md bg-white/[0.05] px-2 py-1 text-[10px] text-slate-400">
+            {variant.resolution}
+          </span>
+        )}
+
+        {variant.audio && (
+          <span className="rounded-md bg-white/[0.05] px-2 py-1 text-[10px] text-slate-400">
+            {variant.audio}
+          </span>
+        )}
+      </div>
+
+      <DeliveryActions mediaId={variant.id} />
+    </article>
+  );
+}
+
 function EmptyVariants() {
   return (
-    <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-7 text-center">
-      <Video className="mx-auto text-gray-500" size={32} />
-      <h3 className="mt-3 font-semibold text-white">
-        No Quality Information
-      </h3>
-      <p className="mt-2 text-sm text-gray-500">
-        No matching video variants were found in the catalogue.
+    <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-6 text-center">
+      <Video size={28} className="mx-auto text-slate-500" />
+      <p className="mt-3 text-sm font-semibold text-slate-300">
+        No quality information found
+      </p>
+      <p className="mt-1 text-xs text-slate-500">
+        No matching video file is available in this group.
       </p>
     </div>
   );
 }
 
-function QualityCard({
-  variant,
-  index,
+export default function MediaDetailView({
+  id,
 }: {
-  variant: MediaVariant;
-  index: number;
+  id: string;
 }) {
-  return (
-    <article
-      className="group relative min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#151522] p-4 transition duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:bg-[#1b192b] hover:shadow-xl hover:shadow-violet-950/20"
-      style={{ animationDelay: `${index * 60}ms` }}
-    >
-      <div className="absolute right-0 top-0 h-24 w-24 rounded-full bg-violet-500/10 blur-3xl transition group-hover:bg-violet-500/20" />
-
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
-            <MonitorPlay size={23} />
-          </div>
-
-          <div className="min-w-0">
-            <h4 className="break-words text-lg font-black tracking-wide text-white">
-              {getQualityLabel(variant)}
-            </h4>
-            <p className="mt-1 text-xs text-gray-500">
-              Video quality
-            </p>
-          </div>
-        </div>
-
-        <span className="shrink-0 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold uppercase text-emerald-400">
-          Indexed
-        </span>
-      </div>
-
-      <div className="relative mt-5 grid grid-cols-2 gap-3">
-        <div className="min-w-0 rounded-xl bg-black/20 p-3">
-          <div className="flex items-center gap-2 text-gray-500">
-            <HardDrive size={13} />
-            <span className="text-[10px] uppercase">File Size</span>
-          </div>
-          <p className="mt-1 break-words text-sm font-semibold text-gray-200">
-            {formatFileSize(variant.fileSize)}
-          </p>
-        </div>
-
-        <div className="min-w-0 rounded-xl bg-black/20 p-3">
-          <div className="flex items-center gap-2 text-gray-500">
-            <Wifi size={13} />
-            <span className="text-[10px] uppercase">Source</span>
-          </div>
-          <p className="mt-1 truncate text-sm font-semibold text-gray-200">
-            {variant.source || "Not specified"}
-          </p>
-        </div>
-
-        <div className="min-w-0 rounded-xl bg-black/20 p-3">
-          <div className="flex items-center gap-2 text-gray-500">
-            <Code2 size={13} />
-            <span className="text-[10px] uppercase">Codec</span>
-          </div>
-          <p className="mt-1 truncate text-sm font-semibold text-gray-200">
-            {variant.codec || "Not specified"}
-          </p>
-        </div>
-
-        <div className="min-w-0 rounded-xl bg-black/20 p-3">
-          <div className="flex items-center gap-2 text-gray-500">
-            <Languages size={13} />
-            <span className="text-[10px] uppercase">Audio</span>
-          </div>
-          <p className="mt-1 truncate text-sm font-semibold text-gray-200">
-            {variant.language || variant.audio || "Not specified"}
-          </p>
-        </div>
-      </div>
-
-      <div className="relative mt-4 flex flex-wrap gap-2">
-        {variant.resolution && (
-          <span className="rounded-md bg-white/5 px-2 py-1 text-[10px] font-semibold text-gray-400">
-            {variant.resolution}
-          </span>
-        )}
-        {variant.audio && (
-          <span className="rounded-md bg-white/5 px-2 py-1 text-[10px] font-semibold text-gray-400">
-            {variant.audio}
-          </span>
-        )}
-        {variant.language && (
-          <span className="rounded-md bg-white/5 px-2 py-1 text-[10px] font-semibold text-gray-400">
-            {variant.language}
-          </span>
-        )}
-      </div>
-
-      <div className="relative mt-4 flex items-center gap-2 border-t border-white/5 pt-3 text-xs text-gray-500">
-        <ShieldCheck size={14} className="text-emerald-400" />
-        Catalogue entry available
-      </div>
-    </article>
-  );
-}
-
-export default function MediaDetailView({ id }: { id: string }) {
   const [data, setData] = useState<DetailData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedSeason, setSelectedSeason] = useState<number | null>(null);
-  const [expandedEpisodes, setExpandedEpisodes] = useState<Set<string>>(
-    new Set()
-  );
+  const [error, setError] = useState("");
+
+  const [selectedSeason, setSelectedSeason] = useState<
+    number | null
+  >(null);
 
   const loadDetails = useCallback(async () => {
     if (!id || !id.trim()) {
@@ -323,19 +466,22 @@ export default function MediaDetailView({ id }: { id: string }) {
     }
 
     setLoading(true);
-    setError(null);
+    setError("");
 
     try {
       const response = await fetch(
         `/api/telegram/media/${encodeURIComponent(id)}`,
         {
           method: "GET",
+          headers: {
+            Accept: "application/json",
+          },
           cache: "no-store",
-          headers: { Accept: "application/json" },
         }
       );
 
-      const result: DetailResponse = await response.json();
+      const result =
+        (await response.json()) as DetailResponse;
 
       if (!response.ok || !result.success || !result.data) {
         throw new Error(
@@ -346,30 +492,18 @@ export default function MediaDetailView({ id }: { id: string }) {
       setData(result.data);
 
       if (result.data.type === "series") {
-        const firstSeason = result.data.seasons[0]?.seasonNumber;
-        setSelectedSeason(firstSeason ?? null);
-
-        const expandedKeys = new Set<string>();
-
-        for (const season of result.data.seasons) {
-          for (const episode of season.episodes) {
-            expandedKeys.add(
-              `${season.seasonNumber}-${episode.episodeNumber}`
-            );
-          }
-        }
-
-        setExpandedEpisodes(expandedKeys);
+        setSelectedSeason(
+          result.data.seasons[0]?.seasonNumber ?? null
+        );
       } else {
         setSelectedSeason(null);
-        setExpandedEpisodes(new Set());
       }
     } catch (err) {
       setData(null);
       setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong while loading media."
+          : "Unable to load media details."
       );
     } finally {
       setLoading(false);
@@ -380,36 +514,9 @@ export default function MediaDetailView({ id }: { id: string }) {
     loadDetails();
   }, [loadDetails]);
 
-  const totalVariants = useMemo(
-    () => (data ? getTotalVariants(data) : 0),
-    [data]
-  );
-
-  const activeSeason = useMemo(() => {
-    if (!data || data.type !== "series") return null;
-
-    return (
-      data.seasons.find(
-        (season) => season.seasonNumber === selectedSeason
-      ) || null
-    );
-  }, [data, selectedSeason]);
-
-  function toggleEpisode(key: string) {
-    setExpandedEpisodes((previous) => {
-      const next = new Set(previous);
-
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-
-      return next;
-    });
+  if (loading) {
+    return <LoadingScreen />;
   }
-
-  if (loading) return <LoadingScreen />;
 
   if (error || !data) {
     return (
@@ -422,351 +529,264 @@ export default function MediaDetailView({ id }: { id: string }) {
 
   const isSeries = data.type === "series";
 
+  const seasons = isSeries ? data.seasons : [];
+
+  const activeSeason =
+    isSeries
+      ? seasons.find(
+          (season) => season.seasonNumber === selectedSeason
+        ) || null
+      : null;
+
+  const episodeCount = isSeries
+    ? seasons.reduce(
+        (count, season) => count + season.episodes.length,
+        0
+      )
+    : 0;
+
+  const variantsCount = totalVariants(data);
+
   return (
-    <main className="min-h-screen overflow-hidden bg-[#090910] text-white">
+    <main className="min-h-screen bg-[#071018] text-white">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-40 top-20 h-96 w-96 rounded-full bg-violet-700/10 blur-[120px]" />
-        <div className="absolute -right-40 top-96 h-96 w-96 rounded-full bg-indigo-600/10 blur-[120px]" />
+        <div className="absolute -left-40 top-10 h-80 w-80 rounded-full bg-emerald-500/[0.07] blur-[120px]" />
+        <div className="absolute -right-40 top-80 h-80 w-80 rounded-full bg-cyan-500/[0.06] blur-[120px]" />
       </div>
 
-      <header className="relative z-10 border-b border-white/5 bg-[#090910]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+      {/* Header */}
+      <header className="relative z-10 border-b border-white/[0.07] bg-[#08131b]/90 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
-            href="/"
-            className="flex items-center gap-2 text-lg font-black tracking-tight"
+            href="/home"
+            className="flex items-center gap-2 text-base font-black"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500 text-[#06130f]">
               <Clapperboard size={19} />
             </span>
             <span>
-              Chitro<span className="text-violet-400">Bari</span>
+              CHITRO<span className="text-emerald-400">BARI</span>
             </span>
           </Link>
 
           <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-gray-300 transition hover:border-violet-500/50 hover:text-white sm:px-4 sm:text-sm"
+            href="/home"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-bold text-slate-300 hover:border-emerald-300/30 hover:text-white"
           >
-            <ArrowLeft size={15} />
-            <span>Back Home</span>
+            <ArrowLeft size={14} />
+            Back
           </Link>
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#211a35] via-[#151421] to-[#101018] p-6 shadow-2xl shadow-black/30 sm:p-9 lg:p-12">
-          <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-violet-600/15 blur-3xl" />
+      <div className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9">
+        {/* Title Panel */}
+        <section className="overflow-hidden rounded-2xl border border-emerald-300/10 bg-gradient-to-br from-[#123039] via-[#10212a] to-[#0c1821] p-5 sm:p-7">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-200">
+              {isSeries ? <Tv size={12} /> : <Film size={12} />}
+              {isSeries ? "Web Series" : "Movie"}
+            </span>
 
-          <div className="relative grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-violet-300">
-                  {isSeries ? <Tv size={13} /> : <Film size={13} />}
-                  {isSeries ? "TV Series" : "Movie"}
-                </span>
-
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-300">
-                  <CheckCircle2 size={12} />
-                  Catalogue Found
-                </span>
-              </div>
-
-              <h1 className="mt-6 max-w-4xl break-words text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-6xl">
-                {data.title}
-              </h1>
-
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-gray-400">
-                {!isSeries && data.year && (
-                  <span className="flex items-center gap-2">
-                    <Calendar size={15} />
-                    {data.year}
-                  </span>
-                )}
-
-                {isSeries && (
-                  <span className="flex items-center gap-2">
-                    <Tv size={15} />
-                    {data.seasons.length} Seasons
-                  </span>
-                )}
-
-                {isSeries && (
-                  <span className="flex items-center gap-2">
-                    <Clapperboard size={15} />
-                    {getTotalEpisodes(data)} Episodes
-                  </span>
-                )}
-
-                <span className="flex items-center gap-2">
-                  <Video size={15} />
-                  {totalVariants} Quality Variants
-                </span>
-              </div>
-
-              <p className="mt-6 max-w-2xl text-sm leading-7 text-gray-400 sm:text-base">
-                {isSeries
-                  ? "Explore the available seasons, episodes and video quality information in one place."
-                  : "Explore the available video quality options and technical information for this title."}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 lg:min-w-[230px] lg:grid-cols-1">
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-lg">
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  <Video size={15} />
-                  Available Variants
-                </div>
-                <p className="mt-2 text-3xl font-black text-white">
-                  {totalVariants}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-4 backdrop-blur-lg">
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  <ShieldCheck size={15} />
-                  Database
-                </div>
-                <p className="mt-2 text-lg font-bold text-emerald-400">
-                  Connected
-                </p>
-              </div>
-            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-[10px] font-bold text-slate-300">
+              <ShieldCheck size={12} />
+              Catalogue
+            </span>
           </div>
+
+          <h1 className="mt-4 break-words text-2xl font-black leading-tight sm:text-4xl">
+            {data.title}
+          </h1>
+
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-300">
+            {!isSeries && data.year && (
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays size={14} />
+                {data.year}
+              </span>
+            )}
+
+            {isSeries && (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <Tv size={14} />
+                  {seasons.length} Seasons
+                </span>
+
+                <span className="inline-flex items-center gap-1.5">
+                  <Clapperboard size={14} />
+                  {episodeCount} Episodes
+                </span>
+              </>
+            )}
+
+            <span className="inline-flex items-center gap-1.5">
+              <Video size={14} />
+              {variantsCount} Quality Files
+            </span>
+          </div>
+
+          <p className="mt-4 max-w-2xl text-xs leading-6 text-slate-400 sm:text-sm">
+            {isSeries
+              ? "Choose a season and episode, then select the available quality."
+              : "Select your preferred quality to stream or download."}
+          </p>
         </section>
 
-        <section className="mt-10">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-violet-400">
-                <MonitorPlay size={15} />
-                Media Library
+        {/* Movie qualities */}
+        {!isSeries && (
+          <section className="mt-7">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-extrabold tracking-[0.18em] text-emerald-400">
+                  AVAILABLE PRINTS
+                </p>
+                <h2 className="mt-1 text-lg font-extrabold">
+                  Select Quality
+                </h2>
               </div>
 
-              <h2 className="mt-2 text-2xl font-black sm:text-3xl">
-                {isSeries ? "Seasons & Episodes" : "Available Qualities"}
-              </h2>
+              <span className="rounded-lg bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-200">
+                {data.variants.length} Options
+              </span>
+            </div>
 
-              <p className="mt-2 text-sm text-gray-500">
-                {isSeries
-                  ? "Choose a season to view its episodes and quality information."
-                  : "All matching video versions are grouped below."}
+            {data.variants.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {sortVariants(data.variants).map((variant) => (
+                  <QualityCard
+                    key={variant.id}
+                    variant={variant}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyVariants />
+            )}
+          </section>
+        )}
+
+        {/* Series */}
+        {isSeries && (
+          <section className="mt-7">
+            <div className="mb-4">
+              <p className="text-[10px] font-extrabold tracking-[0.18em] text-emerald-400">
+                SERIES LIBRARY
               </p>
+              <h2 className="mt-1 text-lg font-extrabold">
+                Seasons & Episodes
+              </h2>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs text-gray-400">
-              {totalVariants} entries found
-            </div>
-          </div>
+            {seasons.length === 0 ? (
+              <EmptyVariants />
+            ) : (
+              <>
+                <div className="flex gap-2 overflow-x-auto pb-3">
+                  {seasons.map((season) => {
+                    const active =
+                      selectedSeason === season.seasonNumber;
 
-          {!isSeries && (
-            <div>
-              {data.variants.length > 0 ? (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {sortVariants(data.variants).map((variant, index) => (
-                    <QualityCard
-                      key={variant.id}
-                      variant={variant}
-                      index={index}
-                    />
-                  ))}
+                    return (
+                      <button
+                        key={season.seasonNumber}
+                        type="button"
+                        onClick={() =>
+                          setSelectedSeason(season.seasonNumber)
+                        }
+                        aria-pressed={active}
+                        className={`shrink-0 rounded-lg border px-4 py-2.5 text-xs font-bold transition ${
+                          active
+                            ? "border-emerald-400/40 bg-emerald-500 text-[#06130f]"
+                            : "border-white/10 bg-white/[0.04] text-slate-300 hover:border-emerald-300/30"
+                        }`}
+                      >
+                        Season {season.seasonNumber}
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : (
-                <EmptyVariants />
-              )}
-            </div>
-          )}
 
-          {isSeries && (
-            <div>
-              {data.seasons.length === 0 ? (
-                <EmptyVariants />
-              ) : (
-                <>
-                  <div className="mb-6 flex flex-wrap gap-2">
-                    {data.seasons.map((season) => {
-                      const active =
-                        selectedSeason === season.seasonNumber;
+                {activeSeason && (
+                  <div className="mt-3 space-y-3">
+                    {activeSeason.episodes.map((episode) => (
+                      <article
+                        key={episode.episodeNumber}
+                        className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0d1a23]"
+                      >
+                        <div className="flex items-center justify-between gap-3 px-4 py-3">
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                              Episode {String(episode.episodeNumber).padStart(2, "0")}
+                            </p>
 
-                      return (
-                        <button
-                          key={season.seasonNumber}
-                          type="button"
-                          onClick={() =>
-                            setSelectedSeason(season.seasonNumber)
-                          }
-                          className={`rounded-xl border px-4 py-3 text-sm font-bold transition duration-200 active:scale-95 ${
-                            active
-                              ? "border-violet-500 bg-violet-600 text-white shadow-lg shadow-violet-950/30"
-                              : "border-white/10 bg-white/5 text-gray-400 hover:border-violet-500/40 hover:text-white"
-                          }`}
-                        >
-                          Season {season.seasonNumber}
-                        </button>
-                      );
-                    })}
-                  </div>
+                            <h3 className="mt-1 truncate text-sm font-bold text-white">
+                              {episode.title}
+                            </h3>
+                          </div>
 
-                  {activeSeason && (
-                    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#11111b]">
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 bg-white/[0.03] p-4 sm:p-5">
-                        <div>
-                          <h3 className="text-lg font-bold">
-                            Season {activeSeason.seasonNumber}
-                          </h3>
-                          <p className="mt-1 text-xs text-gray-500">
-                            {activeSeason.episodes.length} Episodes
-                          </p>
+                          <span className="shrink-0 rounded-md bg-white/[0.05] px-2 py-1 text-[10px] font-bold text-slate-400">
+                            {episode.variants.length} Quality
+                          </span>
                         </div>
 
-                        <span className="rounded-lg bg-violet-500/10 px-3 py-2 text-xs font-bold text-violet-300">
-                          {activeSeason.episodes.reduce(
-                            (total, episode) =>
-                              total + episode.variants.length,
-                            0
-                          )}{" "}
-                          Variants
-                        </span>
-                      </div>
+                        <div className="border-t border-white/[0.06] p-3">
+                          {episode.variants.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              {sortVariants(episode.variants).map(
+                                (variant) => (
+                                  <QualityCard
+                                    key={variant.id}
+                                    variant={variant}
+                                  />
+                                )
+                              )}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-slate-500">
+                              No quality available for this episode.
+                            </p>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
 
-                      <div className="divide-y divide-white/5">
-                        {[...activeSeason.episodes]
-                          .sort(
-                            (a, b) =>
-                              a.episodeNumber - b.episodeNumber
-                          )
-                          .map((episode) => {
-                            const episodeKey =
-                              `${activeSeason.seasonNumber}-${episode.episodeNumber}`;
-
-                            const expanded =
-                              expandedEpisodes.has(episodeKey);
-
-                            return (
-                              <div key={episodeKey}>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    toggleEpisode(episodeKey)
-                                  }
-                                  className="flex w-full items-center justify-between gap-4 p-4 text-left transition hover:bg-white/[0.03] sm:p-5"
-                                >
-                                  <div className="flex min-w-0 items-center gap-3">
-                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-sm font-black text-violet-300">
-                                      {String(
-                                        episode.episodeNumber
-                                      ).padStart(2, "0")}
-                                    </div>
-
-                                    <div className="min-w-0">
-                                      <h4 className="text-sm font-bold text-white sm:text-base">
-                                        Episode {String(
-                                          episode.episodeNumber
-                                        ).padStart(2, "0")}
-                                      </h4>
-
-                                      <p className="mt-1 truncate text-xs text-gray-400">
-                                        {episode.title !==
-                                        `Episode ${episode.episodeNumber}`
-                                          ? episode.title
-                                          : `${episode.variants.length} Quality Options`}
-                                      </p>
-
-                                      <p className="mt-1 text-[11px] text-gray-500">
-                                        {episode.variants.length} Quality Options
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex shrink-0 items-center gap-3">
-                                    <span className="hidden rounded-lg bg-white/5 px-2 py-1 text-[10px] font-bold text-gray-400 sm:block">
-                                      {episode.variants.length} FILES
-                                    </span>
-
-                                    {expanded ? (
-                                      <ChevronUp
-                                        size={19}
-                                        className="text-violet-300"
-                                      />
-                                    ) : (
-                                      <ChevronDown
-                                        size={19}
-                                        className="text-gray-500"
-                                      />
-                                    )}
-                                  </div>
-                                </button>
-
-                                {expanded && (
-                                  <div className="border-t border-white/5 bg-black/10 p-4 sm:p-5">
-                                    {episode.variants.length > 0 ? (
-                                      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                                        {sortVariants(
-                                          episode.variants
-                                        ).map((variant, index) => (
-                                          <QualityCard
-                                            key={variant.id}
-                                            variant={variant}
-                                            index={index}
-                                          />
-                                        ))}
-                                      </div>
-                                    ) : (
-                                      <EmptyVariants />
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </section>
-
-        <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.025] p-5 sm:p-6">
+        {/* Information */}
+        <section className="mt-8 rounded-xl border border-white/[0.07] bg-[#0d1922] p-4">
           <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-blue-500/10 p-2 text-blue-300">
-              <Info size={19} />
-            </div>
+            <Info
+              size={18}
+              className="mt-0.5 shrink-0 text-emerald-300"
+            />
 
             <div>
-              <h3 className="font-bold text-white">
-                About this catalogue
+              <h3 className="text-sm font-bold text-white">
+                About this media
               </h3>
-
-              <p className="mt-2 text-sm leading-6 text-gray-500">
-                The information on this page is collected from the
-                connected media index. Quality, codec, language and
-                file-size information may be incomplete when the
-                original file record does not contain those details.
-              </p>
-
-              <p className="mt-3 text-xs leading-5 text-gray-600">
-                This page displays catalogue information only.
-                Playback and file delivery require a separately
-                configured service and appropriate distribution
-                permissions.
+              <p className="mt-1 text-xs leading-6 text-slate-400">
+                Quality, source, codec, language and file-size
+                information is shown from the available media
+                records. Some information may not be available
+                for every file.
               </p>
             </div>
           </div>
         </section>
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/5 pt-6">
+        <div className="mt-7 border-t border-white/[0.07] pt-5">
           <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-400 transition hover:text-white"
+            href="/home"
+            className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-bold text-slate-300 hover:border-emerald-300/30 hover:text-white"
           >
-            <ArrowLeft size={16} />
-            Back to Home
+            <ArrowLeft size={14} />
+            Back to Library
           </Link>
-
-          <span className="text-xs text-gray-600">
-            ChitroBari Media Catalogue
-          </span>
         </div>
       </div>
     </main>
