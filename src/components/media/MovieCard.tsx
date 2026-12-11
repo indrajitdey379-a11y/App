@@ -11,6 +11,9 @@ import {
   Clapperboard,
   ArrowUpRight,
   Sparkles,
+  Layers,
+  MonitorPlay,
+  HardDrive,
 } from "lucide-react";
 
 import type { Media } from "@/types/media";
@@ -78,9 +81,11 @@ function getTMDBPoster(
         `/api/tmdb/poster?${params.toString()}`,
         {
           method: "GET",
+
           headers: {
             Accept: "application/json",
           },
+
           signal: AbortSignal.timeout(14000),
           cache: "no-store",
         }
@@ -113,25 +118,49 @@ function getTMDBPoster(
     }
   })();
 
-  // প্রথমে request cache-এ রাখা হচ্ছে,
-  // যাতে একই সময়ে একাধিক request না যায়।
   posterCache.set(cacheKey, request);
 
-  // ব্যর্থ হলে cache থেকে মুছে দেওয়া হবে।
-  // পরেরবার আবার TMDB-তে চেষ্টা করা যাবে।
-  request.then((data) => {
-    if (!data || (!data.poster && !data.backdrop)) {
+  request
+    .then((data) => {
+      if (!data || (!data.poster && !data.backdrop)) {
+        if (posterCache.get(cacheKey) === request) {
+          posterCache.delete(cacheKey);
+        }
+      }
+    })
+    .catch(() => {
       if (posterCache.get(cacheKey) === request) {
         posterCache.delete(cacheKey);
       }
-    }
-  }).catch(() => {
-    if (posterCache.get(cacheKey) === request) {
-      posterCache.delete(cacheKey);
-    }
-  });
+    });
 
   return request;
+}
+
+function MetadataRow({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-2">
+      <span className="mt-0.5 shrink-0 text-violet-300/80">
+        {icon}
+      </span>
+
+      <span className="w-[58px] shrink-0 text-[10px] font-medium text-gray-500 sm:w-[64px] sm:text-[11px]">
+        {label}
+      </span>
+
+      <span className="min-w-0 flex-1 break-words text-[10px] font-semibold leading-relaxed text-gray-200 sm:text-[11px]">
+        {children}
+      </span>
+    </div>
+  );
 }
 
 export default function MovieCard({
@@ -206,6 +235,18 @@ export default function MovieCard({
     media.releaseYear,
   ]);
 
+  const qualities =
+    media.qualities?.length
+      ? media.qualities
+      : media.quality
+        ? media.quality.split(/\s*[,/]\s*/)
+        : [];
+
+  const episodes =
+    isSeries && media.episodes?.length
+      ? media.episodes
+      : [];
+
   const cardContent = (
     <>
       {/* POSTER AREA */}
@@ -259,14 +300,14 @@ export default function MovieCard({
 
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-violet-500/0 via-transparent to-fuchsia-500/0 transition-all duration-500 group-hover:from-violet-500/10 group-hover:to-fuchsia-500/10" />
 
-        {/* QUALITY */}
-        {media.quality && (
+        {/* QUALITY BADGE */}
+        {qualities.length > 0 && (
           <span className="absolute left-2 top-2 z-10 max-w-[75%] truncate rounded-md border border-violet-300/20 bg-violet-600/90 px-2 py-1 text-[9px] font-bold text-white shadow-lg backdrop-blur sm:text-[10px]">
-            {media.quality}
+            {qualities.join(" / ")}
           </span>
         )}
 
-        {/* TYPE */}
+        {/* TYPE BADGE */}
         <span className="absolute bottom-2 right-2 z-10 rounded-md border border-white/10 bg-black/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur sm:text-[10px]">
           {isSeries ? "SERIES" : "MOVIE"}
         </span>
@@ -282,13 +323,15 @@ export default function MovieCard({
 
       </div>
 
-      {/* DETAILS */}
-      <div className="space-y-2 p-2.5 sm:p-3">
+      {/* CARD DETAILS */}
+      <div className="space-y-2.5 p-2.5 sm:p-3">
 
+        {/* TITLE */}
         <h3 className="line-clamp-2 min-h-9 break-words text-xs font-bold leading-5 text-white transition-colors duration-300 group-hover:text-violet-300 sm:min-h-10 sm:text-sm">
           {media.title}
         </h3>
 
+        {/* YEAR AND RATING */}
         <div className="flex min-w-0 items-center justify-between gap-2 text-[10px] text-gray-400 sm:text-xs">
 
           {year ? (
@@ -297,7 +340,10 @@ export default function MovieCard({
               <span>{year}</span>
             </span>
           ) : (
-            <span>Year N/A</span>
+            <span className="flex items-center gap-1">
+              <Calendar size={12} />
+              Year N/A
+            </span>
           )}
 
           {typeof rating === "number" && (
@@ -306,6 +352,54 @@ export default function MovieCard({
               {rating.toFixed(1)}
             </span>
           )}
+
+        </div>
+
+        {/* METADATA PANEL */}
+        <div className="space-y-2 rounded-lg border border-violet-400/10 bg-gradient-to-br from-[#211b32] to-[#171722] p-2.5">
+
+          {/* PRINT */}
+          {media.print && (
+            <MetadataRow
+              icon={<Layers size={12} />}
+              label="Print"
+            >
+              <span className="text-violet-300">
+                {media.print}
+              </span>
+            </MetadataRow>
+          )}
+
+          {/* SERIES EPISODES */}
+          {isSeries && episodes.length > 0 && (
+            <MetadataRow
+              icon={<MonitorPlay size={12} />}
+              label="Episodes"
+            >
+              {episodes.join(", ")}
+            </MetadataRow>
+          )}
+
+          {/* QUALITY */}
+          {qualities.length > 0 && (
+            <MetadataRow
+              icon={<MonitorPlay size={12} />}
+              label="Quality"
+            >
+              {qualities.join(", ")}
+            </MetadataRow>
+          )}
+
+          {/* FILE COUNT */}
+          {typeof media.fileCount === "number" &&
+            media.fileCount > 0 && (
+              <MetadataRow
+                icon={<HardDrive size={12} />}
+                label="Files"
+              >
+                {media.fileCount}
+              </MetadataRow>
+            )}
 
         </div>
 
