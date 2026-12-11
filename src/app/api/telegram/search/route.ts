@@ -95,6 +95,9 @@ export async function GET(request: NextRequest) {
       }
     );
   } catch (error) {
+    const errorMessage =
+      error instanceof Error ? error.message : String(error);
+
     console.error(
       "[ChitroBari] Catalogue API error:",
       error
@@ -104,6 +107,7 @@ export async function GET(request: NextRequest) {
       {
         success: false,
         message: "Unable to load the media catalogue.",
+        debug: errorMessage,
         data: [],
       },
       { status: 500 }
