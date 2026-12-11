@@ -3,43 +3,33 @@
 
 import { useEffect, useState } from "react";
 import {
-  Film,
-  Tv,
   Search,
   Loader2,
   AlertCircle,
-  CalendarDays,
-  HardDrive,
-  Clapperboard,
+  ChevronLeft,
+  ChevronRight,
+  Film,
 } from "lucide-react";
 
-interface SearchMedia {
+import MediaGrid from "@/components/media/MediaGrid";
+import type { Media } from "@/types/media";
+
+interface CatalogItem {
   id: string;
   title: string;
-  originalFileName: string;
-  type: "movie" | "series" | "unknown";
+  type: "movie" | "series";
   year: number | null;
-  season: number | null;
-  episode: number | null;
-  episodeTitle: string | null;
   quality: string | null;
-  resolution: string | null;
-  source: string | null;
-  codec: string | null;
-  audio: string | null;
   language: string | null;
-  fileSize: number;
-  fileType: string;
-  mimeType: string | null;
-  extension: string | null;
   hasCover: boolean;
+  totalSeasons?: number;
+  totalEpisodes?: number;
 }
 
 interface SearchResponse {
   success: boolean;
   message?: string;
-  query?: string;
-  data: SearchMedia[];
+  data?: CatalogItem[];
   pagination?: {
     page: number;
     limit: number;
@@ -48,159 +38,93 @@ interface SearchResponse {
     hasNextPage: boolean;
     hasPreviousPage: boolean;
   };
-  summary?: {
-    total: number;
-    movies: number;
-    seriesEpisodes: number;
-    unknown: number;
-  };
 }
 
 interface SearchResultsProps {
   query: string;
 }
 
-function formatFileSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) {
-    return "Unknown size";
-  }
+function mapCatalogItem(item: CatalogItem): Media {
+  return {
+    _id: item.id,
+    slug: item.id,
+    title: item.title,
+    type: item.type,
 
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  const index = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1
-  );
+    releaseYear:
+      typeof item.year === "number" && item.year > 0
+        ? item.year
+        : undefined,
 
-  return `${(bytes / Math.pow(1024, index)).toFixed(
-    index >= 3 ? 2 : 1
-  )} ${units[index]}`;
-}
+    quality: item.quality || undefined,
+    languages: item.language ? [item.language] : [],
 
-function MediaCard({ item }: { item: SearchMedia }) {
-  const isSeries = item.type === "series";
+    totalSeasons: item.totalSeasons || 0,
+    totalEpisodes: item.totalEpisodes || 0,
 
-  return (
-    <article className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#151522] transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-950/30">
-      <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br from-violet-950/60 via-[#171729] to-[#10101a]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(139,92,246,0.16),transparent_70%)]" />
-
-        <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-violet-300 transition-transform duration-500 group-hover:scale-110">
-          {isSeries ? (
-            <Tv size={32} />
-          ) : (
-            <Film size={32} />
-          )}
-        </div>
-
-        <span className="absolute left-3 top-3 rounded-full border border-white/10 bg-black/50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-300 backdrop-blur-md">
-          {item.type === "unknown"
-            ? "MEDIA"
-            : item.type}
-        </span>
-
-        {item.quality && (
-          <span className="absolute right-3 top-3 rounded-lg bg-violet-600 px-2.5 py-1 text-[10px] font-extrabold text-white shadow-lg">
-            {item.quality}
-          </span>
-        )}
-      </div>
-
-      <div className="p-4">
-        <h3 className="line-clamp-2 min-h-12 text-base font-bold text-white transition-colors group-hover:text-violet-300">
-          {item.title}
-        </h3>
-
-        {isSeries && item.season !== null && item.episode !== null && (
-          <p className="mt-2 text-xs font-semibold text-violet-300">
-            Season {item.season} · Episode {item.episode}
-          </p>
-        )}
-
-        {item.episodeTitle && (
-          <p className="mt-1 line-clamp-1 text-xs text-gray-400">
-            {item.episodeTitle}
-          </p>
-        )}
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {item.year && (
-            <span className="flex items-center gap-1 rounded-lg bg-white/5 px-2 py-1 text-[11px] text-gray-300">
-              <CalendarDays size={12} />
-              {item.year}
-            </span>
-          )}
-
-          {item.resolution && (
-            <span className="rounded-lg bg-white/5 px-2 py-1 text-[11px] text-gray-300">
-              {item.resolution}
-            </span>
-          )}
-
-          {item.language && (
-            <span className="rounded-lg bg-white/5 px-2 py-1 text-[11px] text-gray-300">
-              {item.language}
-            </span>
-          )}
-        </div>
-
-        <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
-          <span className="flex items-center gap-1.5 text-xs text-gray-400">
-            <HardDrive size={13} />
-            {formatFileSize(item.fileSize)}
-          </span>
-
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-            Indexed
-          </span>
-        </div>
-      </div>
-    </article>
-  );
+    poster: undefined,
+    backdrop: undefined,
+    description: undefined,
+    rating: undefined,
+    genres: [],
+  };
 }
 
 export default function SearchResults({
   query,
 }: SearchResultsProps) {
-  const [results, setResults] = useState<SearchMedia[]>([]);
+  const [items, setItems] = useState<Media[]>([]);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [hasPreviousPage, setHasPreviousPage] = useState(false);
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const normalizedQuery = query.trim();
+    const cleanQuery = query.trim();
 
-    setPage(1);
-    setResults([]);
+    setItems([]);
     setTotal(0);
+    setPage(1);
     setTotalPages(0);
+    setHasNextPage(false);
+    setHasPreviousPage(false);
     setError("");
 
-    if (normalizedQuery.length < 2) {
+    if (cleanQuery.length < 2) {
       setLoading(false);
       return;
     }
 
     const controller = new AbortController();
 
-    const timer = setTimeout(async () => {
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+
       try {
-        setLoading(true);
+        const params = new URLSearchParams({
+          q: cleanQuery,
+          page: "1",
+          limit: "20",
+        });
 
         const response = await fetch(
-          `/api/telegram/search?q=${encodeURIComponent(
-            normalizedQuery
-          )}&page=1&limit=20`,
+          `/api/telegram/search?${params.toString()}`,
           {
             method: "GET",
-            signal: controller.signal,
+            headers: {
+              Accept: "application/json",
+            },
             cache: "no-store",
+            signal: controller.signal,
           }
         );
 
-        const result: SearchResponse =
-          await response.json();
+        const result =
+          (await response.json()) as SearchResponse;
 
         if (!response.ok || !result.success) {
           throw new Error(
@@ -208,10 +132,26 @@ export default function SearchResults({
           );
         }
 
-        setResults(result.data || []);
+        const validItems = Array.isArray(result.data)
+          ? result.data.filter(
+              (item) =>
+                typeof item.id === "string" &&
+                item.id.length > 0 &&
+                typeof item.title === "string" &&
+                (item.type === "movie" || item.type === "series")
+            )
+          : [];
+
+        if (controller.signal.aborted) return;
+
+        setItems(validItems.map(mapCatalogItem));
         setTotal(result.pagination?.total || 0);
-        setTotalPages(
-          result.pagination?.totalPages || 0
+        setTotalPages(result.pagination?.totalPages || 0);
+        setHasNextPage(
+          result.pagination?.hasNextPage === true
+        );
+        setHasPreviousPage(
+          result.pagination?.hasPreviousPage === true
         );
       } catch (err) {
         if (
@@ -225,36 +165,46 @@ export default function SearchResults({
           setLoading(false);
         }
       }
-    }, 350);
+    }, 300);
 
     return () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       controller.abort();
     };
   }, [query]);
 
   async function loadPage(nextPage: number) {
     if (
+      loading ||
       nextPage < 1 ||
-      nextPage > totalPages ||
-      loading
+      nextPage > totalPages
     ) {
       return;
     }
 
+    setLoading(true);
+    setError("");
+
     try {
-      setLoading(true);
-      setError("");
+      const params = new URLSearchParams({
+        q: query.trim(),
+        page: String(nextPage),
+        limit: "20",
+      });
 
       const response = await fetch(
-        `/api/telegram/search?q=${encodeURIComponent(
-          query
-        )}&page=${nextPage}&limit=20`,
-        { cache: "no-store" }
+        `/api/telegram/search?${params.toString()}`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+          },
+          cache: "no-store",
+        }
       );
 
-      const result: SearchResponse =
-        await response.json();
+      const result =
+        (await response.json()) as SearchResponse;
 
       if (!response.ok || !result.success) {
         throw new Error(
@@ -262,11 +212,24 @@ export default function SearchResults({
         );
       }
 
-      setResults(result.data || []);
+      const validItems = Array.isArray(result.data)
+        ? result.data.filter(
+            (item) =>
+              typeof item.id === "string" &&
+              typeof item.title === "string" &&
+              (item.type === "movie" || item.type === "series")
+          )
+        : [];
+
+      setItems(validItems.map(mapCatalogItem));
       setPage(nextPage);
       setTotal(result.pagination?.total || 0);
-      setTotalPages(
-        result.pagination?.totalPages || 0
+      setTotalPages(result.pagination?.totalPages || 0);
+      setHasNextPage(
+        result.pagination?.hasNextPage === true
+      );
+      setHasPreviousPage(
+        result.pagination?.hasPreviousPage === true
       );
 
       window.scrollTo({
@@ -277,7 +240,7 @@ export default function SearchResults({
       setError(
         err instanceof Error
           ? err.message
-          : "Something went wrong."
+          : "Unable to load search results."
       );
     } finally {
       setLoading(false);
@@ -286,12 +249,9 @@ export default function SearchResults({
 
   if (query.trim().length < 2) {
     return (
-      <div className="mt-10 rounded-2xl border border-white/10 bg-[#14141f] px-6 py-12 text-center">
-        <Search
-          size={38}
-          className="mx-auto mb-4 text-violet-400"
-        />
-        <p className="text-sm text-gray-400">
+      <div className="mt-8 rounded-2xl border border-white/10 bg-[#111c24] p-8 text-center">
+        <Search className="mx-auto text-emerald-400" size={32} />
+        <p className="mt-3 text-sm text-slate-400">
           Enter at least 2 characters to search.
         </p>
       </div>
@@ -299,117 +259,118 @@ export default function SearchResults({
   }
 
   return (
-    <section className="mt-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <section className="mt-8">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-white">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">
+            CHITROBARI SEARCH
+          </p>
+
+          <h2 className="mt-1 text-xl font-extrabold text-white">
             Search Results
           </h2>
 
-          <p className="mt-1 text-sm text-gray-400">
+          <p className="mt-1 text-xs text-slate-400">
             Results for{" "}
-            <span className="font-semibold text-violet-300">
-              "{query}"
+            <span className="font-semibold text-emerald-300">
+              “{query}”
             </span>
           </p>
         </div>
 
         {!loading && !error && (
-          <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-1.5 text-xs font-bold text-violet-300">
-            {total} files found
+          <span className="rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-300">
+            {total.toLocaleString()} titles
           </span>
         )}
       </div>
 
       {loading && (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div
-              key={index}
-              className="animate-pulse overflow-hidden rounded-2xl border border-white/10 bg-[#151522]"
-            >
-              <div className="aspect-[16/10] bg-white/5" />
-              <div className="space-y-3 p-4">
-                <div className="h-4 w-3/4 rounded bg-white/10" />
-                <div className="h-3 w-1/2 rounded bg-white/10" />
-                <div className="h-3 w-full rounded bg-white/10" />
-              </div>
-            </div>
-          ))}
+        <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#101a22]">
+          <Loader2
+            size={30}
+            className="animate-spin text-emerald-400"
+          />
+          <p className="text-sm text-slate-400">
+            Searching ChitroBari library...
+          </p>
         </div>
       )}
 
       {error && !loading && (
-        <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-7 text-center">
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-6 text-center">
           <AlertCircle
-            size={32}
-            className="mx-auto mb-3 text-red-400"
+            size={30}
+            className="mx-auto text-red-400"
           />
-          <p className="font-semibold text-white">
+          <h3 className="mt-3 font-bold text-white">
             Search failed
-          </p>
-          <p className="mt-2 text-sm text-gray-400">
+          </h3>
+          <p className="mt-2 break-words text-sm text-slate-400">
             {error}
           </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-500"
+          >
+            TRY AGAIN
+          </button>
         </div>
       )}
 
-      {!loading && !error && results.length === 0 && (
-        <div className="rounded-2xl border border-white/10 bg-[#14141f] px-6 py-12 text-center">
-          <Clapperboard
-            size={42}
-            className="mx-auto mb-4 text-gray-500"
+      {!loading && !error && items.length === 0 && (
+        <div className="rounded-2xl border border-white/10 bg-[#101a22] px-6 py-12 text-center">
+          <Film
+            size={38}
+            className="mx-auto text-slate-500"
           />
-          <h3 className="text-lg font-bold text-white">
-            No matching files found
+          <h3 className="mt-4 text-lg font-bold text-white">
+            No matching titles found
           </h3>
-          <p className="mt-2 text-sm text-gray-400">
+          <p className="mt-2 text-sm text-slate-400">
             Try another movie or series name.
           </p>
         </div>
       )}
 
-      {!loading && !error && results.length > 0 && (
+      {!loading && !error && items.length > 0 && (
         <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {results.map((item) => (
-              <MediaCard key={item.id} item={item} />
-            ))}
-          </div>
+          {/* Same two-column card grid as the home page.
+              MovieCard provides the clickable details link. */}
+          <MediaGrid
+            items={items}
+            emptyMessage="No matching titles found."
+          />
 
           {totalPages > 1 && (
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mx-auto mt-8 grid max-w-sm grid-cols-3 items-center gap-2">
               <button
                 type="button"
-                disabled={page <= 1 || loading}
+                disabled={!hasPreviousPage || loading}
                 onClick={() => loadPage(page - 1)}
-                className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-3 text-xs font-bold text-slate-200 hover:border-emerald-400/40 hover:bg-emerald-500/10 disabled:opacity-30"
               >
-                Previous
+                <ChevronLeft size={15} />
+                BACK
               </button>
 
-              <span className="rounded-xl bg-violet-600/10 px-4 py-2.5 text-sm font-bold text-violet-300">
+              <span className="text-center text-xs font-bold text-emerald-300">
                 {page} / {totalPages}
               </span>
 
               <button
                 type="button"
-                disabled={page >= totalPages || loading}
+                disabled={!hasNextPage || loading}
                 onClick={() => loadPage(page + 1)}
-                className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-3 text-xs font-bold text-slate-200 hover:border-emerald-400/40 hover:bg-emerald-500/10 disabled:opacity-30"
               >
-                Next
+                NEXT
+                <ChevronRight size={15} />
               </button>
             </div>
           )}
         </>
-      )}
-
-      {loading && (
-        <div className="mt-5 flex items-center justify-center gap-2 text-xs text-violet-300">
-          <Loader2 size={15} className="animate-spin" />
-          Loading results...
-        </div>
       )}
     </section>
   );
