@@ -1412,3 +1412,79 @@ button {
     background-size: 82vw;
   }
 }
+/* ==========================================
+   CHITROBARI - ACTUAL FIRE BACKGROUND
+   Static image - No animation
+========================================== */
+
+.cb-cinematic-page {
+  position: relative !important;
+  isolation: isolate;
+  background-color: #050303 !important;
+
+  /* Fire image directly on main page */
+  background-image:
+    linear-gradient(
+      rgba(0, 0, 0, 0.32),
+      rgba(0, 0, 0, 0.48)
+    ),
+    url("/chitrobari-fire-bg.png") !important;
+
+  background-position: center top;
+  background-size: 100% auto;
+  background-repeat: repeat-y;
+  background-attachment: scroll;
+}
+
+/* Disable old pseudo background */
+.cb-cinematic-page::before {
+  display: none !important;
+}
+
+/* Logo watermark */
+.cb-cinematic-page::after {
+  content: "";
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image: url("/chitrobari-logo.png");
+  background-position: center 35%;
+  background-repeat: no-repeat;
+  background-size: min(78vw, 480px);
+
+  opacity: 0.055;
+}
+
+/* Main content above watermark */
+.cb-cinematic-page > .relative {
+  position: relative;
+  z-index: 2;
+}
+
+/* Remove old light effects */
+.cb-cinematic-page > .pointer-events-none.fixed {
+  display: none !important;
+}
+
+/* Dark transparent cards */
+.cb-cinematic-card {
+  background: rgba(8, 5, 5, 0.84) !important;
+  border-color: rgba(255, 65, 35, 0.30) !important;
+}
+
+/* No animation or zoom */
+.cb-fire-frame {
+  animation: none !important;
+  transform: none !important;
+}
+
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: none !important;
+}
+
+.cb-placeholder-orb {
+  animation: none !important;
+}
