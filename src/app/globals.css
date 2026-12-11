@@ -1115,3 +1115,98 @@ button {
     transition: none !important;
   }
 }
+
+/* =========================================
+   CHITROBARI - SUBTLE MOBILE FIRE THEME
+   Lightweight: no rotation, no moving background
+========================================= */
+
+.cb-cinematic-page {
+  position: relative;
+  isolation: isolate;
+  background: #080608 !important;
+}
+
+/* Bottom and side fire glow */
+.cb-cinematic-page::before {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  height: 210px;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(ellipse at 5% 100%,
+      rgba(255, 35, 10, 0.30), transparent 55%),
+    radial-gradient(ellipse at 35% 100%,
+      rgba(180, 15, 10, 0.22), transparent 60%),
+    radial-gradient(ellipse at 70% 100%,
+      rgba(255, 45, 5, 0.25), transparent 58%),
+    radial-gradient(ellipse at 100% 100%,
+      rgba(200, 20, 10, 0.30), transparent 55%);
+
+  opacity: 0.65;
+  animation: cbSoftFireGlow 7s ease-in-out infinite alternate;
+}
+
+/* Remove the old moving purple background */
+.cb-cinematic-page::after {
+  display: none !important;
+}
+
+/* Keep page content above the fire */
+.cb-cinematic-page > .relative {
+  position: relative;
+  z-index: 1;
+}
+
+/* Very slow brightness change only */
+@keyframes cbSoftFireGlow {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.75;
+  }
+}
+
+/* Poster border stays static */
+.cb-fire-frame {
+  animation: none !important;
+  transform: none !important;
+  filter: blur(3px) !important;
+  opacity: 0.28 !important;
+  background: linear-gradient(
+    135deg,
+    rgba(150, 15, 10, 0.35),
+    rgba(255, 55, 20, 0.55),
+    rgba(120, 10, 10, 0.30)
+  ) !important;
+}
+
+/* No extra fire on hover */
+.cb-cinematic-card:hover .cb-fire-frame {
+  opacity: 0.32 !important;
+  filter: blur(3px) !important;
+}
+
+/* No poster zoom animation */
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: none !important;
+}
+
+/* Disable unnecessary floating effects */
+.cb-placeholder-orb {
+  animation: none !important;
+}
+
+/* Accessibility: stop animation when requested */
+@media (prefers-reduced-motion: reduce) {
+  .cb-cinematic-page::before {
+    animation: none !important;
+  }
+}
