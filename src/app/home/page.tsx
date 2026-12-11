@@ -13,6 +13,7 @@ import {
   Search,
   Bell,
   Sparkles,
+  Play,
 } from "lucide-react";
 
 import { useMedia } from "@/hooks/useMedia";
@@ -40,6 +41,11 @@ export default function HomePage() {
     page,
     limit: ITEMS_PER_PAGE,
   });
+
+  // Featured media from current catalogue page
+  const featuredMedia = items?.find(
+    (item) => item.backdrop || item.poster
+  );
 
   function changeFilter(value: FilterType) {
     setFilter(value);
@@ -71,6 +77,69 @@ export default function HomePage() {
 
       {/* MAIN HOME CONTENT */}
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+
+        {/* CINEMATIC HERO BANNER */}
+        {!loading && featuredMedia && (
+          <section className="pt-5 sm:pt-7">
+            <div className="relative isolate min-h-[280px] overflow-hidden rounded-2xl border border-red-500/20 bg-[#120808] shadow-xl shadow-red-950/20 sm:min-h-[390px]">
+
+              {/* Featured image */}
+              <img
+                src={
+                  featuredMedia.backdrop ||
+                  featuredMedia.poster ||
+                  ""
+                }
+                alt={featuredMedia.title}
+                loading="eager"
+                decoding="async"
+                className="absolute inset-0 z-0 h-full w-full object-cover object-center"
+              />
+
+              {/* Dark image overlay */}
+              <div className="absolute inset-0 z-10 bg-gradient-to-r from-black via-black/75 to-black/10" />
+
+              <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/90 via-transparent to-black/10" />
+
+              {/* Hero content */}
+              <div className="relative z-20 flex min-h-[280px] max-w-xl flex-col justify-end p-5 sm:min-h-[390px] sm:p-9">
+
+                <span className="mb-3 flex items-center gap-2 text-[10px] font-black tracking-[0.22em] text-red-400 sm:text-xs">
+                  <span className="h-2 w-2 rounded-full bg-red-500" />
+                  FEATURED ON CHITROBARI
+                </span>
+
+                <h1 className="line-clamp-2 text-3xl font-black leading-tight text-white drop-shadow-lg sm:text-5xl">
+                  {featuredMedia.title}
+                </h1>
+
+                <p className="mt-2 line-clamp-3 max-w-md text-xs leading-6 text-gray-200 sm:text-sm">
+                  {featuredMedia.description ||
+                    "Explore movies and web series on ChitroBari."}
+                </p>
+
+                <div className="mt-5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      document
+                        .getElementById("cb-collection")
+                        ?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        })
+                    }
+                    className="inline-flex items-center gap-2 rounded-full border border-red-500/60 bg-red-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-red-950/40 transition-colors hover:bg-red-500"
+                  >
+                    <Play size={16} fill="currentColor" />
+                    EXPLORE COLLECTION
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* NOTICE BOX */}
         <section className="pt-7 sm:pt-9">
@@ -117,7 +186,10 @@ export default function HomePage() {
         </section>
 
         {/* LATEST COLLECTION HEADING */}
-        <section className="pt-10 sm:pt-12">
+        <section
+          id="cb-collection"
+          className="scroll-mt-5 pt-10 sm:pt-12"
+        >
 
           <div className="flex items-end justify-between gap-3">
 
@@ -130,9 +202,9 @@ export default function HomePage() {
                 </span>
               </div>
 
-              <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
+              <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
                 Latest <span className="text-red-500">Releases</span>
-              </h1>
+              </h2>
 
               <p className="mt-2 text-xs text-gray-400 sm:text-sm">
                 Choose a title to view available details.
@@ -185,7 +257,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* SMALL COLLECTION LABEL */}
+        {/* COLLECTION LABEL */}
         <div className="flex items-center justify-between border-b border-white/10 py-3">
 
           <div className="flex items-center gap-2">
