@@ -711,3 +711,119 @@ button {
     will-change: auto;
   }
 }
+
+
+/* =========================================
+   CHITROBARI - HDHUB4U STYLE HEADER
+========================================= */
+
+.cb-site-header {
+  background: #000000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.35);
+}
+
+.cb-header-inner {
+  position: relative;
+}
+
+.cb-menu-button {
+  border-radius: 5px;
+  border-color: #eeeeee;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.cb-menu-button:hover {
+  background: #1b1b1b;
+  border-color: #f4c542;
+}
+
+/* Centered Logo */
+
+.cb-header-brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(55%, 230px);
+}
+
+.cb-logo-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 230px;
+  line-height: 0;
+  animation: cb-logo-soft-glow 4s ease-in-out infinite;
+}
+
+.cb-logo-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 53px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.cb-logo-compact {
+  width: 165px;
+  max-width: 165px;
+}
+
+.cb-logo-compact .cb-logo-image {
+  max-height: 43px;
+}
+
+/* Very subtle logo glow */
+
+@keyframes cb-logo-soft-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 1px rgba(255, 40, 40, 0.12));
+  }
+
+  50% {
+    filter:
+      drop-shadow(0 0 4px rgba(255, 40, 40, 0.28))
+      drop-shadow(0 0 3px rgba(255, 205, 40, 0.18));
+  }
+}
+
+/* Mobile Header */
+
+@media (max-width: 640px) {
+  .cb-header-inner {
+    height: 62px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .cb-header-brand {
+    width: min(56%, 185px);
+  }
+
+  .cb-logo-link {
+    max-width: 185px;
+  }
+
+  .cb-logo-image {
+    max-height: 43px;
+  }
+
+  .cb-menu-button {
+    width: 39px;
+    height: 39px;
+  }
+}
+
+/* Respect reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-logo-link {
+    animation: none;
+  }
+}
