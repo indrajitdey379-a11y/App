@@ -1210,3 +1210,128 @@ button {
     animation: none !important;
   }
 }
+/* ==========================================
+   CHITROBARI FIRE CINEMATIC THEME
+   Static fire - Mobile friendly
+========================================== */
+
+.cb-cinematic-page {
+  position: relative;
+  isolation: isolate;
+  background: #050303 !important;
+  color: #ffffff;
+}
+
+/* REAL FIRE BACKGROUND IMAGE */
+.cb-cinematic-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.12),
+      rgba(0, 0, 0, 0.18)
+    ),
+    url("/chitrobari-fire-bg.png");
+
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* CHITROBARI LOGO WATERMARK */
+.cb-cinematic-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image: url("/chitrobari-logo.png");
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: min(78vw, 480px);
+
+  opacity: 0.055;
+}
+
+/* KEEP CONTENT ABOVE BACKGROUND */
+.cb-cinematic-page > .relative {
+  position: relative;
+  z-index: 2;
+}
+
+/* REMOVE OLD PURPLE LIGHT EFFECTS */
+.cb-cinematic-page > .pointer-events-none.fixed {
+  display: none !important;
+}
+
+/* CINEMATIC CARDS */
+.cb-cinematic-card {
+  background: rgba(10, 5, 5, 0.90) !important;
+  border-color: rgba(255, 55, 35, 0.35) !important;
+  box-shadow:
+    0 8px 25px rgba(0, 0, 0, 0.65),
+    0 0 12px rgba(255, 30, 10, 0.12) !important;
+}
+
+/* RED POSTER BORDER - STATIC */
+.cb-fire-frame {
+  animation: none !important;
+  transform: none !important;
+  filter: blur(4px) !important;
+  opacity: 0.55 !important;
+
+  background: linear-gradient(
+    135deg,
+    rgba(255, 35, 15, 0.65),
+    rgba(130, 0, 0, 0.25),
+    rgba(255, 85, 20, 0.55)
+  ) !important;
+}
+
+.cb-cinematic-card:hover .cb-fire-frame {
+  opacity: 0.60 !important;
+}
+
+/* NO POSTER ZOOM */
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: none !important;
+}
+
+/* DARK NOTICE AND SEARCH PANELS */
+.cb-cinematic-page .bg-\[\#151111\],
+.cb-cinematic-page .bg-\[\#111111\] {
+  background-color: rgba(8, 5, 5, 0.92) !important;
+}
+
+/* MOBILE OPTIMIZATION */
+@media (max-width: 640px) {
+  .cb-cinematic-page::before {
+    background-position: center center;
+    background-size: cover;
+  }
+
+  .cb-cinematic-page::after {
+    background-size: 82vw;
+    opacity: 0.045;
+  }
+
+  .cb-fire-frame {
+    filter: blur(3px) !important;
+  }
+}
+
+/* REDUCE MOTION */
+@media (prefers-reduced-motion: reduce) {
+  .cb-cinematic-page *,
+  .cb-cinematic-page *::before,
+  .cb-cinematic-page *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
