@@ -1,47 +1,39 @@
 
 import "server-only";
-import { parseBotFileName } from "@/lib/telegram/file-parser";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
-const PAGE_SIZE = 100;
-const CACHE_TTL = 5 * 60 * 1000;
-
-interface BotFile {
-  file_id: string;
-  file_name: string;
-  file_size: number;
-  file_type?: string | null;
-  mime_type?: string | null;
-  cover?: string | null;
-}
 
 export interface CatalogMedia {
   id: string;
   title: string;
   originalFileName: string;
+  tmdbQuery?: string;
+
   type: "movie" | "series";
   year: number | null;
+
   season: number | null;
   episode: number | null;
   episodeTitle: string | null;
+
   quality: string | null;
+  qualities?: string[];
+
   resolution: string | null;
   source: string | null;
   codec: string | null;
   audio: string | null;
+
   language: string | null;
+  languages?: string[];
+
   fileSize: number;
+  fileCount?: number;
   hasCover: boolean;
+
   totalSeasons?: number;
   totalEpisodes?: number;
-}
-
-interface Group {
-  item: CatalogMedia;
-  qualities: Set<string>;
-  seasons: Set<number>;
-  episodes: Set<string>;
 }
 
 export interface CatalogOptions {
@@ -54,6 +46,7 @@ export interface CatalogOptions {
 export interface CatalogResult {
   items: CatalogMedia[];
   query: string;
+
   pagination: {
     page: number;
     limit: number;
@@ -62,6 +55,7 @@ export interface CatalogResult {
     hasNextPage: boolean;
     hasPreviousPage: boolean;
   };
+
   summary: {
     total: number;
     movies: number;
@@ -69,33 +63,67 @@ export interface CatalogResult {
   };
 }
 
-const fileCache = new Map<
-  string,
-  { files: BotFile[]; expires: number }
->();
+interface RailwayCatalogItem {
+  id?: string;
+  title?: string;
+  tmdbQuery?: string;
+  originalFileName?: string;
 
-const pendingFetches = new Map<string, Promise<BotFile[]>>();
+  type?: "movie" | "series";
+  year?: number | null;
 
-function normalize(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
+  quality?: string | null;
+  qualities?: string[];
+
+  language?: string | null;
+  languages?: string[];
+
+  hasCover?: boolean;
+  totalSeasons?: number;
+  totalEpisodes?: number;
+
+  fileCount?: number;
+  fileSize?: number;
 }
 
-/**
- * Fetch only matching files from Railway.
- * Never download the entire MongoDB collection.
- */
-async function fetchBotFiles(query: string): Promise<BotFile[]> {
+interface RailwayCatalogResponse {
+  success?: boolean;
+  message?: string;
+  error?: string;
+
+  items?: RailwayCatalogItem[];
+
+  query?: string;
+
+  pagination?: {
+    page?: number;
+    limit?: number;
+    total?: number;
+    totalPages?: number;
+    hasNextPage?: boolean;
+    hasPreviousPage?: boolean;
+  };
+
+  summary?: {
+    total?: number;
+    movies?: number;
+    series?: number;
+  };
+}
+
+function getApiConfiguration(): {
+  baseUrl: URL;
+  apiKey: string;
+} {
   const rawBaseUrl = process.env.BOT_API_URL?.trim();
   const apiKey = process.env.WEBSITE_API_KEY?.trim();
 
-  if (!rawBaseUrl || !apiKey) {
-    throw new Error(
-      "BOT_API_URL or WEBSITE_API_KEY is missing."
-    );
+  if (!rawBaseUrl) {
+    throw new Error("BOT_API_URL is missing.");
+  }
+
+  if (!apiKey) {
+    throw new Error("WEBSITE_API_KEY is missing.");
   }
 
   let baseUrl: URL;
@@ -104,241 +132,130 @@ async function fetchBotFiles(query: string): Promise<BotFile[]> {
     baseUrl = new URL(rawBaseUrl);
   } catch {
     throw new Error(
-      "BOT_API_URL is not a valid absolute URL."
+      "BOT_API_URL must be a valid absolute URL."
     );
   }
 
-  const url = new URL(
-    "/api/website/catalog",
-    baseUrl.origin
-  );
-
-  url.searchParams.set("limit", String(PAGE_SIZE));
-
-  if (query) {
-    url.searchParams.set("q", query);
+  if (
+    baseUrl.protocol !== "https:" &&
+    baseUrl.protocol !== "http:"
+  ) {
+    throw new Error("BOT_API_URL must use HTTP or HTTPS.");
   }
 
-  const response = await fetch(url.toString(), {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "X-API-Key": apiKey,
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(25000),
-  });
+  return {
+    baseUrl,
+    apiKey,
+  };
+}
 
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(
-      data?.error || `Railway API returned ${response.status}`
-    );
+function normalizeItem(
+  raw: RailwayCatalogItem
+): CatalogMedia | null {
+  if (!raw || !raw.id || !raw.title) {
+    return null;
   }
 
-  if (!data?.success || !Array.isArray(data.files)) {
-    throw new Error(
-      data?.error || "Invalid response from Railway API."
-    );
-  }
+  const type =
+    raw.type === "series" ? "series" : "movie";
 
-  return data.files as BotFile[];
+  const qualities = Array.isArray(raw.qualities)
+    ? raw.qualities.filter(
+        (value): value is string =>
+          typeof value === "string" && value.length > 0
+      )
+    : [];
+
+  const languages = Array.isArray(raw.languages)
+    ? raw.languages.filter(
+        (value): value is string =>
+          typeof value === "string" && value.length > 0
+      )
+    : [];
+
+  return {
+    id: String(raw.id),
+    title: String(raw.title),
+
+    originalFileName:
+      typeof raw.originalFileName === "string"
+        ? raw.originalFileName
+        : "",
+
+    tmdbQuery:
+      typeof raw.tmdbQuery === "string"
+        ? raw.tmdbQuery
+        : String(raw.title),
+
+    type,
+    year:
+      typeof raw.year === "number"
+        ? raw.year
+        : null,
+
+    // Catalogue entries represent grouped movies/series.
+    // Individual episode information is not fabricated here.
+    season: null,
+    episode: null,
+    episodeTitle: null,
+
+    quality:
+      typeof raw.quality === "string"
+        ? raw.quality
+        : qualities.join(" / ") || null,
+
+    qualities,
+
+    resolution: null,
+    source: null,
+    codec: null,
+    audio: null,
+
+    language:
+      typeof raw.language === "string"
+        ? raw.language
+        : languages[0] || null,
+
+    languages,
+
+    fileSize:
+      typeof raw.fileSize === "number"
+        ? raw.fileSize
+        : 0,
+
+    fileCount:
+      typeof raw.fileCount === "number"
+        ? raw.fileCount
+        : 0,
+
+    hasCover: Boolean(raw.hasCover),
+
+    totalSeasons:
+      typeof raw.totalSeasons === "number"
+        ? raw.totalSeasons
+        : 0,
+
+    totalEpisodes:
+      typeof raw.totalEpisodes === "number"
+        ? raw.totalEpisodes
+        : 0,
+  };
 }
 
 /**
- * Cache is separated by search query.
+ * Fetch an already grouped and paginated catalogue from Railway.
+ *
+ * Important:
+ * - No direct MongoDB access from this file.
+ * - No raw Telegram file download.
+ * - No local Movie/Series grouping.
+ * - No local pagination.
  */
-async function getBotFiles(query: string): Promise<BotFile[]> {
-  const cacheKey = normalize(query);
-  const cached = fileCache.get(cacheKey);
-
-  if (cached && Date.now() < cached.expires) {
-    return cached.files;
-  }
-
-  let pending = pendingFetches.get(cacheKey);
-
-  if (!pending) {
-    pending = fetchBotFiles(query)
-      .then((files) => {
-        fileCache.set(cacheKey, {
-          files,
-          expires: Date.now() + CACHE_TTL,
-        });
-
-        return files;
-      })
-      .finally(() => {
-        pendingFetches.delete(cacheKey);
-      });
-
-    pendingFetches.set(cacheKey, pending);
-  }
-
-  return pending;
-}
-
-/**
- * Convert raw Telegram files into Movie and Series entries.
- */
-function buildItems(
-  files: BotFile[],
-  query: string,
-  type?: "movie" | "series"
-): CatalogMedia[] {
-  const groups = new Map<string, Group>();
-  const search = normalize(query);
-
-  for (const file of files) {
-    const name = file.file_name || "";
-
-    const isVideo =
-      /^video$/i.test(file.file_type || "") ||
-      /^video\//i.test(file.mime_type || "") ||
-      /\.(mkv|mp4|avi|mov|m4v|webm|ts|mpeg|mpg|wmv|flv)$/i.test(name);
-
-    if (!isVideo) continue;
-
-    const parsed = parseBotFileName(name);
-
-    if (parsed.type !== "movie" && parsed.type !== "series") {
-      continue;
-    }
-
-    if (type && parsed.type !== type) continue;
-
-    const title = (parsed.title || "")
-      .replace(/https?:\/\/\S+/gi, "")
-      .replace(/@\w+/g, "")
-      .replace(/[._]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    const normalized = normalize(title);
-
-    if (!title || !normalized) continue;
-
-    if (search && !normalized.includes(search)) {
-      continue;
-    }
-
-    const year = parsed.year || null;
-
-    const key =
-      parsed.type === "series"
-        ? `series:${normalized}`
-        : `movie:${normalized}:${year || "unknown"}`;
-
-    const existing = groups.get(key);
-
-    if (existing) {
-      if (parsed.quality) {
-        existing.qualities.add(parsed.quality);
-      }
-
-      if (!existing.item.year && year) {
-        existing.item.year = year;
-      }
-
-      if (!existing.item.language && parsed.language) {
-        existing.item.language = parsed.language;
-      }
-
-      if (!existing.item.hasCover && file.cover) {
-        existing.item.hasCover = true;
-      }
-
-      if (parsed.type === "series" && parsed.season != null) {
-        existing.seasons.add(parsed.season);
-      }
-
-      if (
-        parsed.type === "series" &&
-        parsed.season != null &&
-        parsed.episode != null
-      ) {
-        existing.episodes.add(
-          `${parsed.season}:${parsed.episode}`
-        );
-      }
-
-      continue;
-    }
-
-    const item: CatalogMedia = {
-      id: String(file.file_id),
-      title,
-      originalFileName: name,
-      type: parsed.type,
-      year,
-      season: parsed.season ?? null,
-      episode: parsed.episode ?? null,
-      episodeTitle: parsed.episodeTitle ?? null,
-      quality: parsed.quality ?? null,
-      resolution: parsed.resolution ?? null,
-      source: parsed.source ?? null,
-      codec: parsed.codec ?? null,
-      audio: parsed.audio ?? null,
-      language: parsed.language ?? null,
-      fileSize: Number(file.file_size) || 0,
-      hasCover: Boolean(file.cover),
-    };
-
-    const seasons = new Set<number>();
-    const episodes = new Set<string>();
-
-    if (parsed.type === "series" && parsed.season != null) {
-      seasons.add(parsed.season);
-    }
-
-    if (
-      parsed.type === "series" &&
-      parsed.season != null &&
-      parsed.episode != null
-    ) {
-      episodes.add(`${parsed.season}:${parsed.episode}`);
-    }
-
-    groups.set(key, {
-      item,
-      qualities: new Set(
-        parsed.quality ? [parsed.quality] : []
-      ),
-      seasons,
-      episodes,
-    });
-  }
-
-  return Array.from(groups.values())
-    .map(({ item, qualities, seasons, episodes }) => ({
-      ...item,
-
-      quality:
-        Array.from(qualities)
-          .sort(
-            (a, b) =>
-              (parseInt(b, 10) || 0) -
-              (parseInt(a, 10) || 0)
-          )
-          .join(" / ") || null,
-
-      ...(item.type === "series"
-        ? {
-            totalSeasons: seasons.size,
-            totalEpisodes: episodes.size,
-          }
-        : {}),
-    }))
-    .sort((a, b) => a.title.localeCompare(b.title));
-}
-
-/**
- * Main catalogue function.
- */
-export async function getMediaCatalog(
-  options: CatalogOptions = {}
+async function fetchRailwayCatalog(
+  options: CatalogOptions
 ): Promise<CatalogResult> {
+  const { baseUrl, apiKey } = getApiConfiguration();
+
   const query = (options.query || "")
     .trim()
     .replace(/\s+/g, " ")
@@ -357,39 +274,127 @@ export async function getMediaCatalog(
     )
   );
 
-  const files = await getBotFiles(query);
+  const url = new URL(
+    "/api/website/catalog",
+    baseUrl.origin
+  );
 
-  const allItems =
-    query.length === 1
-      ? []
-      : buildItems(files, query, options.type);
+  url.searchParams.set("page", String(page));
+  url.searchParams.set("limit", String(limit));
 
-  const total = allItems.length;
-  const totalPages = Math.ceil(total / limit);
-  const start = (page - 1) * limit;
+  if (query) {
+    url.searchParams.set("q", query);
+  }
+
+  if (options.type) {
+    url.searchParams.set("type", options.type);
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(url.toString(), {
+      method: "GET",
+
+      headers: {
+        Accept: "application/json",
+        "X-API-Key": apiKey,
+      },
+
+      cache: "no-store",
+      signal: AbortSignal.timeout(25000),
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Unknown network error";
+
+    throw new Error(
+      `Unable to connect to Railway Bot API: ${message}`
+    );
+  }
+
+  const data =
+    (await response.json().catch(() => null)) as
+      | RailwayCatalogResponse
+      | null;
+
+  if (!response.ok) {
+    throw new Error(
+      data?.message ||
+        data?.error ||
+        `Railway API returned HTTP ${response.status}.`
+    );
+  }
+
+  if (!data || data.success !== true) {
+    throw new Error(
+      data?.message ||
+        data?.error ||
+        "Railway returned an invalid catalogue response."
+    );
+  }
+
+  if (!Array.isArray(data.items)) {
+    throw new Error(
+      "Railway catalogue response is missing the items array."
+    );
+  }
+
+  const items = data.items
+    .map(normalizeItem)
+    .filter(
+      (item): item is CatalogMedia => item !== null
+    );
+
+  const remotePagination = data.pagination || {};
+  const remoteSummary = data.summary || {};
+
+  const total = Number(remotePagination.total) || 0;
+  const totalPages =
+    Number(remotePagination.totalPages) ||
+    Math.ceil(total / limit);
 
   return {
-    items: allItems.slice(start, start + limit),
-
+    items,
     query,
 
     pagination: {
-      page,
-      limit,
+      page:
+        Number(remotePagination.page) || page,
+
+      limit:
+        Number(remotePagination.limit) || limit,
+
       total,
       totalPages,
-      hasNextPage: page < totalPages,
-      hasPreviousPage: page > 1 && total > 0,
+
+      hasNextPage:
+        Boolean(remotePagination.hasNextPage),
+
+      hasPreviousPage:
+        Boolean(remotePagination.hasPreviousPage),
     },
 
     summary: {
-      total,
-      movies: allItems.filter(
-        (item) => item.type === "movie"
-      ).length,
-      series: allItems.filter(
-        (item) => item.type === "series"
-      ).length,
+      total:
+        Number(remoteSummary.total) || total,
+
+      movies:
+        Number(remoteSummary.movies) || 0,
+
+      series:
+        Number(remoteSummary.series) || 0,
     },
   };
+}
+
+/**
+ * Public function used by the Website search API route.
+ */
+export async function getMediaCatalog(
+  options: CatalogOptions = {}
+): Promise<CatalogResult> {
+  return fetchRailwayCatalog(options);
 }
