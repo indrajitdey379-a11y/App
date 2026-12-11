@@ -61,7 +61,7 @@ export default function HomePage() {
   ];
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#080808] text-white">
+    <main className="cb-cinematic-page min-h-screen overflow-hidden text-white">
 
       {/* BACKGROUND LIGHT EFFECTS */}
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
@@ -74,11 +74,9 @@ export default function HomePage() {
 
         {/* NOTICE BOX */}
         <section className="pt-7 sm:pt-9">
-
           <div className="overflow-hidden rounded-lg border border-red-900/50 bg-gradient-to-r from-[#210d0d] via-[#160d0d] to-[#120d0d] shadow-lg shadow-red-950/10">
 
             <div className="flex items-center gap-2 border-b border-red-900/40 px-4 py-3">
-
               <Bell size={17} className="shrink-0 text-yellow-400" />
 
               <h2 className="text-xs font-black tracking-[0.16em] text-red-300 sm:text-sm">
@@ -86,42 +84,34 @@ export default function HomePage() {
               </h2>
 
               <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-red-500" />
-
             </div>
 
             <div className="px-4 py-4 sm:px-5">
-
               <p className="text-sm leading-7 text-gray-200 sm:text-base">
                 Welcome to CHITROBARI. Explore our movie and web series
                 collection and check the available qualities.
               </p>
-
             </div>
 
           </div>
-
         </section>
 
         {/* SEARCH SECTION */}
         <section className="pt-7 sm:pt-9">
 
           <div className="mb-3 flex items-center gap-2">
-
             <Search size={17} className="text-red-500" />
 
             <h2 className="text-xs font-black tracking-[0.13em] text-gray-200 sm:text-sm">
               SEARCH YOUR FAVOURITE TITLE
             </h2>
-
           </div>
 
           <div className="rounded-xl border border-red-900/30 bg-[#151111] p-2 shadow-lg shadow-black/30 transition duration-300 focus-within:border-red-600/60">
-
             <SearchBar
               placeholder="Search movies and web series..."
               className="[&_form]:max-w-none [&_form]:rounded-lg [&_form]:border-0 [&_form]:bg-transparent [&_form]:p-1 [&_form_button]:rounded-lg [&_form_button]:bg-red-600 [&_form_button]:text-white [&_form_button]:hover:bg-red-500"
             />
-
           </div>
 
         </section>
@@ -132,15 +122,12 @@ export default function HomePage() {
           <div className="flex items-end justify-between gap-3">
 
             <div>
-
               <div className="mb-2 flex items-center gap-2 text-red-400">
-
                 <Clapperboard size={17} />
 
                 <span className="text-[10px] font-black tracking-[0.2em] sm:text-xs">
                   LATEST COLLECTION
                 </span>
-
               </div>
 
               <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
@@ -150,7 +137,6 @@ export default function HomePage() {
               <p className="mt-2 text-xs text-gray-400 sm:text-sm">
                 Choose a title to view available details.
               </p>
-
             </div>
 
             {/* TOTAL TITLES */}
@@ -167,7 +153,6 @@ export default function HomePage() {
             </div>
 
           </div>
-
         </section>
 
         {/* FILTER BUTTONS */}
@@ -176,7 +161,6 @@ export default function HomePage() {
           <div className="flex gap-2 overflow-x-auto pb-2">
 
             {filters.map((option) => {
-
               const Icon = option.icon;
               const active = filter === option.value;
 
@@ -192,31 +176,24 @@ export default function HomePage() {
                       : "border-white/10 bg-[#151515] text-gray-300 hover:border-red-500/50 hover:bg-red-950/20 hover:text-white"
                   }`}
                 >
-
                   <Icon size={17} />
-
                   {option.label}
-
                 </button>
               );
-
             })}
 
           </div>
-
         </section>
 
         {/* SMALL COLLECTION LABEL */}
         <div className="flex items-center justify-between border-b border-white/10 py-3">
 
           <div className="flex items-center gap-2">
-
             <Sparkles size={14} className="text-yellow-400" />
 
             <span className="text-[10px] font-bold tracking-wider text-gray-400">
               CHITROBARI COLLECTION
             </span>
-
           </div>
 
           <span className="text-[10px] font-semibold text-gray-500">
@@ -231,7 +208,6 @@ export default function HomePage() {
 
         {/* LOADING STATE */}
         {loading && (
-
           <div className="mt-6 flex min-h-64 flex-col items-center justify-center gap-4 rounded-xl border border-white/10 bg-[#111111]">
 
             <RefreshCw
@@ -244,12 +220,10 @@ export default function HomePage() {
             </p>
 
           </div>
-
         )}
 
         {/* ERROR STATE */}
         {!loading && error && (
-
           <div className="mt-6 rounded-xl border border-red-500/30 bg-red-950/20 p-6 text-center">
 
             <h2 className="text-lg font-black text-red-300">
@@ -270,26 +244,20 @@ export default function HomePage() {
             </button>
 
           </div>
-
         )}
 
         {/* MEDIA GRID */}
         {!loading && !error && (
-
           <section className="pb-8 pt-5">
-
             <MediaGrid
               items={items}
               emptyMessage="No movies or web series are currently available."
             />
-
           </section>
-
         )}
 
         {/* PAGINATION */}
         {!loading && !error && totalPages > 1 && (
-
           <section className="mx-auto flex max-w-sm items-center justify-between gap-3 pb-12 pt-5">
 
             <button
@@ -298,14 +266,11 @@ export default function HomePage() {
               onClick={() => changePage(page - 1)}
               className="group inline-flex items-center gap-2 rounded-lg border border-red-900/40 bg-[#171010] px-4 py-3 text-xs font-black text-gray-200 transition duration-300 hover:-translate-x-1 hover:border-red-500 hover:bg-red-950/30 disabled:cursor-not-allowed disabled:opacity-30"
             >
-
               <ChevronLeft
                 size={17}
                 className="transition-transform duration-300 group-hover:-translate-x-1"
               />
-
               BACK
-
             </button>
 
             <span className="min-w-16 text-center text-xs font-black text-yellow-400">
@@ -318,22 +283,18 @@ export default function HomePage() {
               onClick={() => changePage(page + 1)}
               className="group inline-flex items-center gap-2 rounded-lg border border-red-900/40 bg-[#171010] px-4 py-3 text-xs font-black text-gray-200 transition duration-300 hover:translate-x-1 hover:border-red-500 hover:bg-red-950/30 disabled:cursor-not-allowed disabled:opacity-30"
             >
-
               NEXT
 
               <ChevronRight
                 size={17}
                 className="transition-transform duration-300 group-hover:translate-x-1"
               />
-
             </button>
 
           </section>
-
         )}
 
       </div>
-
     </main>
   );
 }
