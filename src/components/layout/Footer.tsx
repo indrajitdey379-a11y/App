@@ -1,15 +1,15 @@
 
+import Image from "next/image";
 import Link from "next/link";
 import {
-  Film,
   Send,
   Github,
   House,
   Search,
+  Film,
   Clapperboard,
-  ChevronRight,
   ArrowUp,
-  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 const footerLinks = [
@@ -21,153 +21,128 @@ const footerLinks = [
 
 export default function Footer() {
   return (
-    <footer className="relative mt-20 overflow-hidden border-t border-white/10 bg-[#090912] text-white">
+    <footer className="relative mt-16 overflow-hidden border-t border-red-900/40 bg-black text-white">
 
-      {/* Background Decoration */}
-      <div className="pointer-events-none absolute -left-32 top-0 h-72 w-72 rounded-full bg-violet-600/10 blur-[100px]" />
-      <div className="pointer-events-none absolute -right-32 bottom-0 h-72 w-72 rounded-full bg-purple-600/10 blur-[100px]" />
+      {/* Subtle red background glow */}
+      <div className="pointer-events-none absolute -left-32 top-20 h-72 w-72 rounded-full bg-red-700/10 blur-[110px]" />
+      <div className="pointer-events-none absolute -right-32 bottom-20 h-72 w-72 rounded-full bg-red-700/10 blur-[110px]" />
 
-      <div className="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10">
+      <div className="relative mx-auto max-w-6xl px-3 py-8 sm:px-6">
 
-        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
+        {/* ORIGINAL FOOTER IMAGE */}
+        <div className="relative mx-auto w-full max-w-[760px] overflow-hidden rounded-lg bg-black">
 
-          {/* Brand Section */}
-          <div className="lg:col-span-2">
+          <Image
+            src="/chitrobari-footer.png"
+            alt="CHITROBARI - Your World of Entertainment"
+            width={1024}
+            height={1536}
+            sizes="(max-width: 640px) 100vw, 760px"
+            className="block h-auto w-full"
+            priority={false}
+          />
 
-            <Link
-              href="/home"
-              className="mb-6 inline-flex items-center gap-3"
-            >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-purple-700 shadow-lg shadow-violet-600/20">
-                <Film size={29} className="text-white" />
-              </span>
+          {/* Transparent clickable area over Founder name */}
+          <a
+            href="https://t.me/INDRA99999"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open INDRAJIT DEY Telegram profile"
+            title="Telegram: @INDRA99999"
+            className="absolute left-[21.5%] top-[33.1%] z-10 h-[3.5%] w-[27%] rounded-sm outline-none transition hover:bg-red-500/10 focus-visible:ring-2 focus-visible:ring-red-500"
+          />
+        </div>
 
-              <span className="text-3xl font-black tracking-tight">
-                CHITRO
-                <span className="text-violet-400">BARI</span>
-              </span>
-            </Link>
+        {/* ANIMATED BRAND MESSAGE */}
+        <div className="mx-auto mt-7 max-w-3xl text-center">
 
-            <p className="max-w-md text-sm leading-7 text-gray-400">
-              Welcome to ChitroBari — your entertainment destination.
-              Explore movies and web series together in one place.
-              Discover new titles and enjoy a simple browsing experience.
-            </p>
+          <div className="flex items-center justify-center gap-3">
+            <span className="h-px flex-1 bg-gradient-to-r from-transparent to-red-600" />
 
-            <div className="mt-7 inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-4 py-2">
-              <span className="h-2 w-2 rounded-full bg-green-400" />
-              <span className="text-xs font-semibold text-violet-300">
-                CHITROBARI OFFICIAL
-              </span>
-            </div>
+            <Sparkles className="h-5 w-5 animate-pulse text-yellow-400" />
 
+            <span className="h-px flex-1 bg-gradient-to-l from-transparent to-red-600" />
           </div>
 
-          {/* Navigation */}
-          <div>
-            <h3 className="mb-6 text-lg font-bold">
-              Explore
-            </h3>
+          <h2 className="mt-5 text-xl font-black tracking-[0.12em] text-red-500 drop-shadow-[0_0_9px_rgba(239,35,35,0.35)] sm:text-2xl">
+            CHITROBARI
+          </h2>
 
-            <div className="space-y-4">
-              {footerLinks.map((link) => {
-                const Icon = link.icon;
+          <p className="mt-2 animate-pulse text-sm font-bold tracking-[0.13em] text-white sm:text-base">
+            WHERE EVERY STORY COMES ALIVE
+          </p>
 
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="group flex w-fit items-center gap-3 text-sm text-gray-400 transition hover:translate-x-1 hover:text-violet-400"
-                  >
-                    <Icon
-                      size={17}
-                      className="text-violet-400"
-                    />
+          <p className="mt-3 text-xs font-semibold tracking-[0.16em] text-red-300/90 sm:text-sm">
+            MOVIES <span className="px-1 text-yellow-400">•</span>
+            WEB SERIES <span className="px-1 text-yellow-400">•</span>
+            ENTERTAINMENT
+          </p>
 
-                    <span>{link.label}</span>
+          <div className="mx-auto mt-5 h-px w-3/4 bg-gradient-to-r from-transparent via-red-600/80 to-transparent" />
+        </div>
 
-                    <ChevronRight
-                      size={14}
-                      className="opacity-0 transition group-hover:opacity-100"
-                    />
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
+        {/* FOOTER NAVIGATION */}
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-4">
+          {footerLinks.map((item) => {
+            const Icon = item.icon;
 
-          {/* Connect */}
-          <div>
-            <h3 className="mb-6 text-lg font-bold">
-              Connect With Us
-            </h3>
-
-            <p className="mb-5 text-sm leading-6 text-gray-400">
-              Follow ChitroBari for official updates and announcements.
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-
-              <a
-                href="https://t.me/ChitroBari_Official"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="ChitroBari Telegram"
-                className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-300 transition hover:border-violet-500 hover:bg-violet-600 hover:text-white"
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group inline-flex items-center gap-2 text-sm font-semibold text-gray-400 transition duration-300 hover:-translate-y-0.5 hover:text-red-400"
               >
-                <Send size={20} />
-              </a>
+                <Icon
+                  size={16}
+                  className="text-red-500 transition group-hover:scale-110"
+                />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
 
-              <a
-                href="https://github.com/indrajitdey379-a11y/App"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub Repository"
-                className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-300 transition hover:border-violet-500 hover:bg-violet-600 hover:text-white"
-              >
-                <Github size={20} />
-              </a>
+        {/* SOCIAL LINKS */}
+        <div className="mt-7 flex items-center justify-center gap-4">
 
-            </div>
+          <a
+            href="https://t.me/ChitroBari_Official"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="ChitroBari Official Telegram"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-red-900/60 bg-red-950/30 text-red-300 transition duration-300 hover:scale-110 hover:border-red-500 hover:bg-red-900/40"
+          >
+            <Send size={18} />
+          </a>
 
-            <div className="mt-6 flex items-center gap-2 text-xs text-gray-500">
-              <ShieldCheck size={15} className="text-violet-400" />
-              Official ChitroBari Community
-            </div>
-          </div>
+          <a
+            href="https://github.com/indrajitdey379-a11y/App"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="ChitroBari GitHub"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-red-900/60 bg-red-950/30 text-red-300 transition duration-300 hover:scale-110 hover:border-red-500 hover:bg-red-900/40"
+          >
+            <Github size={18} />
+          </a>
 
         </div>
 
-        {/* Divider */}
-        <div className="my-10 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        {/* COPYRIGHT */}
+        <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-5 text-center sm:flex-row">
 
-        {/* Bottom Section */}
-        <div className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
-
-          <div>
-            <p className="text-sm font-semibold text-gray-300">
-              © {new Date().getFullYear()} ChitroBari
-            </p>
-
-            <p className="mt-1 text-xs text-gray-500">
-              All rights reserved.
-            </p>
-          </div>
-
-          <p className="text-xs text-gray-500">
-            Made with care for entertainment lovers.
+          <p className="text-[11px] tracking-wide text-gray-500">
+            © {new Date().getFullYear()} CHITROBARI. ALL RIGHTS RESERVED.
           </p>
 
           <Link
             href="/home"
             aria-label="Back to Home"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-300 transition hover:border-violet-500 hover:bg-violet-600 hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-900/50 bg-red-950/30 text-red-300 transition duration-300 hover:-translate-y-1 hover:border-red-500 hover:bg-red-900/50"
           >
-            <ArrowUp size={19} />
+            <ArrowUp size={18} />
           </Link>
 
         </div>
-
       </div>
     </footer>
   );
