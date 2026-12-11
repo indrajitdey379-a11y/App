@@ -14,8 +14,11 @@ export const auth = betterAuth({
     }
   ),
 
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: "https://app-zeta-ebon.vercel.app",
 
+trustedOrigins: [
+  "https://app-zeta-ebon.vercel.app",
+],
   secret: process.env.BETTER_AUTH_SECRET,
 
   emailAndPassword: {
