@@ -21,28 +21,31 @@ const options = {
   connectTimeoutMS: 10000,
 };
 
-declare global {
-  // eslint-disable-next-line no-var
-  var _mongoClientPromise:
-    Promise<MongoClient> | undefined;
-}
-
-const globalForMongo = globalThis as typeof globalThis & {
-  _mongoClientPromise?: Promise<MongoClient>;
+type MongoGlobal = typeof globalThis & {
+  _chitroBariMongoClient?: MongoClient;
+  _chitroBariMongoClientPromise?: Promise<MongoClient>;
 };
 
+const globalForMongo = globalThis as MongoGlobal;
+
+export const mongoClient =
+  globalForMongo._chitroBariMongoClient ??
+  (globalForMongo._chitroBariMongoClient =
+    new MongoClient(uri, options));
+
 const clientPromise =
-  globalForMongo._mongoClientPromise ??
-  (globalForMongo._mongoClientPromise =
-    new MongoClient(uri, options).connect());
+  globalForMongo._chitroBariMongoClientPromise ??
+  (globalForMongo._chitroBariMongoClientPromise =
+    mongoClient.connect());
 
 export async function getMongoClient(): Promise<MongoClient> {
-  return clientPromise;
+  await clientPromise;
+  return mongoClient;
 }
 
 export async function getDatabase(): Promise<Db> {
-  const client = await getMongoClient();
-  return client.db(dbName);
+  await clientPromise;
+  return mongoClient.db(dbName);
 }
 
 export async function checkMongoConnection(): Promise<boolean> {
