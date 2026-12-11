@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -31,7 +31,7 @@ function ChitroBariLogo({ compact = false }: { compact?: boolean }) {
     <Link
       href="/home"
       aria-label="CHITROBARI Home"
-      className={`cb-logo-link ${compact ? "cb-logo-compact" : ""}`}
+      className={`block shrink-0 ${compact ? "w-[175px]" : "w-[210px] sm:w-[260px]"}`}
     >
       <Image
         src="/chitrobari-logo.png"
@@ -39,8 +39,8 @@ function ChitroBariLogo({ compact = false }: { compact?: boolean }) {
         width={1536}
         height={432}
         priority
-        sizes={compact ? "165px" : "(max-width: 640px) 185px, 230px"}
-        className="cb-logo-image"
+        sizes={compact ? "175px" : "(max-width: 640px) 210px, 260px"}
+        className="!block !h-auto !w-full object-contain"
       />
     </Link>
   );
@@ -49,6 +49,40 @@ function ChitroBariLogo({ compact = false }: { compact?: boolean }) {
 export default function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [headerVisible, setHeaderVisible] = useState(true);
+
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+
+    const handleScroll = () => {
+      const currentScrollY = Math.max(0, window.scrollY);
+      const previousScrollY = lastScrollY.current;
+      const difference = currentScrollY - previousScrollY;
+
+      // Keep header visible near the top.
+      if (currentScrollY < 100) {
+        setHeaderVisible(true);
+      } else if (drawerOpen || profileOpen) {
+        setHeaderVisible(true);
+      } else if (difference > 5) {
+        // Scrolling down: hide header.
+        setHeaderVisible(false);
+      } else if (difference < -5) {
+        // Scrolling up: show header.
+        setHeaderVisible(true);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [drawerOpen, profileOpen]);
 
   const closeMenus = () => {
     setDrawerOpen(false);
@@ -58,8 +92,14 @@ export default function Header() {
   return (
     <>
       {/* MAIN HEADER */}
-      <header className="cb-site-header sticky top-0 z-50 text-white">
-        <div className="cb-header-inner mx-auto flex h-[68px] max-w-7xl items-center justify-between px-3 sm:px-6">
+      <header
+        className={`cb-site-header fixed left-0 right-0 top-0 z-50 text-white transition-transform duration-300 ease-in-out ${
+          headerVisible || drawerOpen || profileOpen
+            ? "translate-y-0"
+            : "-translate-y-full"
+        }`}
+      >
+        <div className="cb-header-inner mx-auto flex h-[76px] max-w-7xl items-center justify-between px-3 sm:h-[84px] sm:px-6">
 
           {/* LEFT MENU BUTTON */}
           <button
@@ -67,36 +107,38 @@ export default function Header() {
             onClick={() => {
               setDrawerOpen(true);
               setProfileOpen(false);
+              setHeaderVisible(true);
             }}
             aria-label="Open navigation menu"
             aria-expanded={drawerOpen}
-            className="cb-menu-button flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/80 bg-black text-white"
+            className="cb-menu-button flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/80 bg-black text-white transition hover:border-red-500 hover:bg-red-950/30 sm:h-12 sm:w-12"
           >
-            <Menu size={25} strokeWidth={2.2} />
+            <Menu size={27} strokeWidth={2.2} />
           </button>
 
           {/* CENTER CHITROBARI LOGO */}
-          <div className="cb-header-brand">
+          <div className="cb-header-brand flex min-w-0 flex-1 items-center justify-center px-2">
             <ChitroBariLogo />
           </div>
 
           {/* RIGHT PROFILE BUTTON */}
-          <div className="relative z-[80]">
+          <div className="relative z-[80] shrink-0">
             <button
               type="button"
               onClick={() => {
                 setProfileOpen((value) => !value);
                 setDrawerOpen(false);
+                setHeaderVisible(true);
               }}
               aria-label="Open profile menu"
               aria-expanded={profileOpen}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/[0.04] text-white transition hover:bg-white/10"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/[0.04] text-white transition hover:border-red-500 hover:bg-red-950/30 sm:h-12 sm:w-12"
             >
-              <UserRound size={21} />
+              <UserRound size={23} />
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 top-12 z-[90] w-56 overflow-hidden rounded-xl border border-white/15 bg-[#111111] p-2 shadow-2xl">
+              <div className="absolute right-0 top-14 z-[90] w-56 overflow-hidden rounded-xl border border-red-900/50 bg-[#111111] p-2 shadow-2xl">
                 <div className="border-b border-white/10 px-3 py-3">
                   <p className="text-sm font-bold text-white">
                     ChitroBari Account
@@ -109,7 +151,7 @@ export default function Header() {
                 <Link
                   href="/"
                   onClick={closeMenus}
-                  className="mt-2 flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-200 hover:bg-white/5"
+                  className="mt-2 flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-200 transition hover:bg-red-500/10"
                 >
                   <ShieldCheck size={17} className="text-yellow-400" />
                   Admin Access
@@ -118,7 +160,7 @@ export default function Header() {
                 <Link
                   href="/"
                   onClick={closeMenus}
-                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-200 hover:bg-white/5"
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-200 transition hover:bg-red-500/10"
                 >
                   <LogIn size={17} className="text-red-400" />
                   Login / Change Account
@@ -128,6 +170,9 @@ export default function Header() {
           </div>
         </div>
       </header>
+
+      {/* HEADER SPACING */}
+      <div aria-hidden="true" className="h-[76px] sm:h-[84px]" />
 
       {/* DRAWER BACKDROP */}
       {drawerOpen && (
@@ -141,27 +186,27 @@ export default function Header() {
 
       {/* SIDE DRAWER */}
       <aside
-        className={`fixed inset-y-0 left-0 z-[70] flex w-[82%] max-w-[340px] flex-col border-r border-white/10 bg-[#090909] shadow-2xl transition-transform duration-300 ${
+        className={`fixed inset-y-0 left-0 z-[70] flex w-[82%] max-w-[340px] flex-col border-r border-red-950/50 bg-[#090909] shadow-2xl transition-transform duration-300 ${
           drawerOpen ? "translate-x-0" : "-translate-x-full"
         }`}
         aria-hidden={!drawerOpen}
       >
         {/* DRAWER HEADER */}
-        <div className="flex h-[68px] items-center justify-between border-b border-white/10 px-4">
+        <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-4">
           <ChitroBariLogo compact />
 
           <button
             type="button"
             onClick={() => setDrawerOpen(false)}
             aria-label="Close menu"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-200 hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-200 transition hover:border-red-500 hover:bg-red-950/30"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* DRAWER INTRO */}
-        <div className="border-b border-white/10 bg-white/[0.03] px-5 py-5">
+        <div className="border-b border-white/10 bg-red-950/10 px-5 py-5">
           <p className="text-[10px] font-bold tracking-[0.2em] text-red-400">
             ENTERTAINMENT
           </p>
