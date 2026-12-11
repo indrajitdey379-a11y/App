@@ -18,22 +18,26 @@ export interface CatalogMedia {
   episodeTitle: string | null;
 
   quality: string | null;
-  qualities?: string[];
+  qualities: string[];
 
-  resolution: string | null;
+  print: string | null;
   source: string | null;
   codec: string | null;
   audio: string | null;
 
+  resolution: string | null;
+
   language: string | null;
-  languages?: string[];
+  languages: string[];
+
+  episodes: string[];
 
   fileSize: number;
-  fileCount?: number;
+  fileCount: number;
   hasCover: boolean;
 
-  totalSeasons?: number;
-  totalEpisodes?: number;
+  totalSeasons: number;
+  totalEpisodes: number;
 }
 
 export interface CatalogOptions {
@@ -75,8 +79,14 @@ interface RailwayCatalogItem {
   quality?: string | null;
   qualities?: string[];
 
+  print?: string | null;
+  source?: string | null;
+  codec?: string | null;
+
   language?: string | null;
   languages?: string[];
+
+  episodes?: string[];
 
   hasCover?: boolean;
   totalSeasons?: number;
@@ -149,6 +159,18 @@ function getApiConfiguration(): {
   };
 }
 
+function cleanStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.filter(
+    (item): item is string =>
+      typeof item === "string" &&
+      item.trim().length > 0
+  );
+}
+
 function normalizeItem(
   raw: RailwayCatalogItem
 ): CatalogMedia | null {
@@ -159,19 +181,9 @@ function normalizeItem(
   const type =
     raw.type === "series" ? "series" : "movie";
 
-  const qualities = Array.isArray(raw.qualities)
-    ? raw.qualities.filter(
-        (value): value is string =>
-          typeof value === "string" && value.length > 0
-      )
-    : [];
-
-  const languages = Array.isArray(raw.languages)
-    ? raw.languages.filter(
-        (value): value is string =>
-          typeof value === "string" && value.length > 0
-      )
-    : [];
+  const qualities = cleanStringArray(raw.qualities);
+  const languages = cleanStringArray(raw.languages);
+  const episodes = cleanStringArray(raw.episodes);
 
   return {
     id: String(raw.id),
@@ -188,13 +200,12 @@ function normalizeItem(
         : String(raw.title),
 
     type,
+
     year:
       typeof raw.year === "number"
         ? raw.year
         : null,
 
-    // Catalogue entries represent grouped movies/series.
-    // Individual episode information is not fabricated here.
     season: null,
     episode: null,
     episodeTitle: null,
@@ -202,13 +213,26 @@ function normalizeItem(
     quality:
       typeof raw.quality === "string"
         ? raw.quality
-        : qualities.join(" / ") || null,
+        : qualities.join(", ") || null,
 
     qualities,
 
+    print:
+      typeof raw.print === "string"
+        ? raw.print
+        : null,
+
+    source:
+      typeof raw.source === "string"
+        ? raw.source
+        : null,
+
+    codec:
+      typeof raw.codec === "string"
+        ? raw.codec
+        : null,
+
     resolution: null,
-    source: null,
-    codec: null,
     audio: null,
 
     language:
@@ -217,6 +241,9 @@ function normalizeItem(
         : languages[0] || null,
 
     languages,
+
+    episodes:
+      type === "series" ? episodes : [],
 
     fileSize:
       typeof raw.fileSize === "number"
@@ -243,13 +270,11 @@ function normalizeItem(
 }
 
 /**
- * Fetch an already grouped and paginated catalogue from Railway.
+ * Fetch grouped catalogue from Railway.
  *
- * Important:
- * - No direct MongoDB access from this file.
- * - No raw Telegram file download.
- * - No local Movie/Series grouping.
- * - No local pagination.
+ * No direct MongoDB access.
+ * No local grouping.
+ * No local pagination.
  */
 async function fetchRailwayCatalog(
   options: CatalogOptions
@@ -352,6 +377,7 @@ async function fetchRailwayCatalog(
   const remoteSummary = data.summary || {};
 
   const total = Number(remotePagination.total) || 0;
+
   const totalPages =
     Number(remotePagination.totalPages) ||
     Math.ceil(total / limit);
@@ -390,9 +416,6 @@ async function fetchRailwayCatalog(
   };
 }
 
-/**
- * Public function used by the Website search API route.
- */
 export async function getMediaCatalog(
   options: CatalogOptions = {}
 ): Promise<CatalogResult> {
