@@ -1335,3 +1335,80 @@ button {
     scroll-behavior: auto !important;
   }
 }
+/* CHITROBARI - FINAL STATIC FIRE BACKGROUND */
+
+.cb-cinematic-page {
+  position: relative !important;
+  isolation: isolate;
+  background: #050303 !important;
+}
+
+/* Fire image */
+.cb-cinematic-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(
+      rgba(0, 0, 0, 0.12),
+      rgba(0, 0, 0, 0.12)
+    ),
+    url("/chitrobari-fire-bg.png");
+
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* Faint ChitroBari watermark */
+.cb-cinematic-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+
+  background-image: url("/chitrobari-logo.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: min(78vw, 480px);
+  opacity: 0.055;
+}
+
+/* Content stays above background */
+.cb-cinematic-page > .relative {
+  position: relative;
+  z-index: 2;
+}
+
+/* Remove old purple effects */
+.cb-cinematic-page > .pointer-events-none.fixed {
+  display: none !important;
+}
+
+/* Static red poster glow */
+.cb-fire-frame {
+  animation: none !important;
+  transform: none !important;
+  opacity: 0.55 !important;
+}
+
+/* No poster zoom */
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: none !important;
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .cb-cinematic-page::before {
+    background-position: center;
+    background-size: cover;
+  }
+
+  .cb-cinematic-page::after {
+    background-size: 82vw;
+  }
+}
