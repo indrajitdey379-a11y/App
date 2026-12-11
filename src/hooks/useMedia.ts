@@ -9,17 +9,33 @@ interface CatalogItem {
   title: string;
   type: "movie" | "series";
   year: number | null;
+
   quality: string | null;
+  qualities?: string[];
+
+  print?: string | null;
+  source?: string | null;
+  codec?: string | null;
+
+  episodes?: string[];
+
   language: string | null;
+  languages?: string[];
+
   hasCover: boolean;
+
   totalSeasons?: number;
   totalEpisodes?: number;
+
+  fileCount?: number;
+  fileSize?: number;
 }
 
 interface SearchResponse {
   success: boolean;
   message?: string;
   data?: CatalogItem[];
+
   pagination?: {
     page: number;
     limit: number;
@@ -40,10 +56,13 @@ interface UseMediaOptions {
 interface UseMediaResult {
   media: Media[];
   items: Media[];
+
   loading: boolean;
   error: string | null;
+
   total: number;
   totalPages: number;
+
   hasNextPage: boolean;
   hasPreviousPage: boolean;
 }
@@ -66,11 +85,25 @@ function safeNumber(
   value: unknown,
   fallback = 0
 ): number {
-  return typeof value === "number" &&
+  return (
+    typeof value === "number" &&
     Number.isFinite(value) &&
     value >= 0
+  )
     ? value
     : fallback;
+}
+
+function cleanStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.filter(
+    (item): item is string =>
+      typeof item === "string" &&
+      item.trim().length > 0
+  );
 }
 
 export function useMedia(
@@ -121,7 +154,10 @@ export function useMedia(
 
         const safeLimit = Math.min(
           50,
-          Math.max(1, Math.floor(safeNumber(limit, 20)))
+          Math.max(
+            1,
+            Math.floor(safeNumber(limit, 20))
+          )
         );
 
         params.set("page", String(safePage));
@@ -131,9 +167,11 @@ export function useMedia(
           `/api/telegram/search?${params.toString()}`,
           {
             method: "GET",
+
             headers: {
               Accept: "application/json",
             },
+
             signal: controller.signal,
             cache: "no-store",
           }
@@ -142,7 +180,8 @@ export function useMedia(
         let result: SearchResponse;
 
         try {
-          result = (await response.json()) as SearchResponse;
+          result =
+            (await response.json()) as SearchResponse;
         } catch {
           throw new Error(
             "The server returned an invalid response."
@@ -177,18 +216,34 @@ export function useMedia(
 
             quality: item.quality || undefined,
 
+            qualities: cleanStringArray(item.qualities),
+
+            print: item.print || undefined,
+            source: item.source || undefined,
+            codec: item.codec || undefined,
+
+            episodes:
+              item.type === "series"
+                ? cleanStringArray(item.episodes)
+                : [],
+
             poster: undefined,
             description: undefined,
             rating: undefined,
 
             genres: [],
 
-            languages: item.language
-              ? [item.language]
-              : [],
+            languages: cleanStringArray(item.languages).length
+              ? cleanStringArray(item.languages)
+              : item.language
+                ? [item.language]
+                : [],
 
-            totalSeasons: item.totalSeasons,
-            totalEpisodes: item.totalEpisodes,
+            fileCount: safeNumber(item.fileCount),
+            fileSize: safeNumber(item.fileSize),
+
+            totalSeasons: safeNumber(item.totalSeasons),
+            totalEpisodes: safeNumber(item.totalEpisodes),
           })
         );
 
@@ -242,10 +297,13 @@ export function useMedia(
   return {
     media,
     items: media,
+
     loading,
     error,
+
     total,
     totalPages,
+
     hasNextPage,
     hasPreviousPage,
   };
