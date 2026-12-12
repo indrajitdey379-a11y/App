@@ -13,6 +13,12 @@ const COOKIE_NAME = "cb_admin_session";
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 
+interface AdminLoginAttempt {
+  _id: string;
+  attempts: number;
+  expiresAt: Date;
+}
+
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -72,7 +78,11 @@ export async function POST(request: NextRequest) {
 
     const db = await getDatabase();
 
-    const attempts = db.collection("admin_login_attempts");
+    // Explicitly define _id as string.
+    const attempts = db.collection<AdminLoginAttempt>(
+      "admin_login_attempts"
+    );
+
     const sessions = db.collection("admin_sessions");
 
     // Automatically delete expired rate-limit records.
