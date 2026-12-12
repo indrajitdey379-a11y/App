@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 
 import { useMedia } from "@/hooks/useMedia";
-import { useFeaturedArtwork } from "@/hooks/useFeaturedArtwork";
 import MediaGrid from "@/components/media/MediaGrid";
 import SearchBar from "@/components/common/SearchBar";
 
@@ -43,9 +42,9 @@ export default function HomePage() {
     limit: ITEMS_PER_PAGE,
   });
 
-  // Featured media with TMDB artwork
-  const featuredMedia = useFeaturedArtwork(items?.[0]);
-
+  const featuredMedia = items?.find(
+  (item) => item.backdrop || item.poster
+);
   function changeFilter(value: FilterType) {
     setFilter(value);
     setPage(1);
