@@ -1,67 +1,124 @@
 
 import { NextRequest, NextResponse } from "next/server";
-
 import { getMediaCatalog } from "@/lib/telegram/catalog";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+const MAX_QUERY_LENGTH = 150;
+const MAX_PAGE = 10000;
+const MAX_LIMIT = 50;
+const DEFAULT_LIMIT = 20;
+
 function parsePositiveInteger(
   value: string | null,
   fallback: number,
   maximum: number
 ): number {
-  if (!value) return fallback;
+  if (!value) {
+    return fallback;
+  }
 
   const parsed = Number(value);
 
-  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+  if (
+    !Number.isSafeInteger(parsed) ||
+    parsed < 1
+  ) {
     return fallback;
   }
 
   return Math.min(parsed, maximum);
 }
 
+function normalizeQuery(value: string): string {
+  return value
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, MAX_QUERY_LENGTH);
+}
+
+function getMediaType(
+  value: string | null
+): "movie" | "series" | undefined | null {
+  if (!value || value === "all") {
+    return undefined;
+  }
+
+  if (value === "movie" || value === "series") {
+    return value;
+  }
+
+  return null;
+}
+
+function jsonResponse(
+  data: Record<string, unknown>,
+  status = 200
+) {
+  return NextResponse.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "private, no-store, max-age=0",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 export async function GET(request: NextRequest) {
   try {
+    // 1. Read request parameters.
     const params = request.nextUrl.searchParams;
 
-    const query = (params.get("q") || "")
-      .trim()
-      .replace(/\s+/g, " ")
-      .slice(0, 150);
+    // 2. Normalize search query.
+    const query = normalizeQuery(
+      params.get("q") || ""
+    );
 
-    const requestedType = params.get("type");
+    // 3. Validate media type.
+    const type = getMediaType(
+      params.get("type")
+    );
 
-    const type =
-      requestedType === "movie" || requestedType === "series"
-        ? requestedType
-        : undefined;
+    if (type === null) {
+      return jsonResponse(
+        {
+          success: false,
+          message: "Invalid media type.",
+          data: [],
+        },
+        400
+      );
+    }
 
+    // 4. Validate pagination.
     const page = parsePositiveInteger(
       params.get("page"),
       1,
-      10000
+      MAX_PAGE
     );
 
     const limit = parsePositiveInteger(
       params.get("limit"),
-      20,
-      50
+      DEFAULT_LIMIT,
+      MAX_LIMIT
     );
 
+    // 5. Validate query length.
     if (query.length === 1) {
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
-          message: "Please enter at least 2 characters to search.",
+          message:
+            "Please enter at least 2 characters to search.",
           data: [],
         },
-        { status: 400 }
+        400
       );
     }
 
+    // 6. Load media catalogue.
     const result = await getMediaCatalog({
       query,
       type,
@@ -69,48 +126,49 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        mode: query ? "search" : "browse",
-        message: query
-          ? result.items.length
-            ? "Search completed successfully."
-            : "No matching media found."
-          : result.items.length
-            ? "Homepage catalogue loaded successfully."
-            : "No media found in the catalogue.",
-        query: result.query,
-        type: type || "all",
-        data: result.items,
-        pagination: result.pagination,
-        summary: result.summary,
-        timestamp: new Date().toISOString(),
-      },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "private, no-store, max-age=0",
-        },
-      }
-    );
-  } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : String(error);
+    // 7. Prepare response message.
+    const hasResults = result.items.length > 0;
 
+    let message: string;
+
+    if (query) {
+      message = hasResults
+        ? "Search completed successfully."
+        : "No matching media found.";
+    } else {
+      message = hasResults
+        ? "Homepage catalogue loaded successfully."
+        : "No media found in the catalogue.";
+    }
+
+    // 8. Return successful response.
+    return jsonResponse({
+      success: true,
+      mode: query ? "search" : "browse",
+      message,
+      query: result.query,
+      type: type || "all",
+      data: result.items,
+      pagination: result.pagination,
+      summary: result.summary,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    // 9. Keep detailed error only in server logs.
     console.error(
       "[ChitroBari] Catalogue API error:",
       error
     );
 
-    return NextResponse.json(
+    // 10. Never expose internal server errors publicly.
+    return jsonResponse(
       {
         success: false,
-        message: "Unable to load the media catalogue.",
-        debug: errorMessage,
+        message:
+          "Unable to load the media catalogue. Please try again later.",
         data: [],
       },
-      { status: 500 }
+      500
     );
   }
 }
