@@ -1,50 +1,35 @@
 
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import {
-  checkBotDatabase,
-  getBotCollectionInfo,
-} from "@/lib/telegram/bot-database";
+import { checkBotDatabase } from "@/lib/telegram/bot-database";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET() {
   let databaseConnected = false;
-  let botCollectionAccessible = false;
+  let botDatabaseAccessible = false;
 
   try {
     const db = await getDb();
     await db.command({ ping: 1 });
     databaseConnected = true;
   } catch (error) {
-    console.error("[ChitroBari] MongoDB check failed:", error);
+    console.error("[ChitroBari] Database health check failed:", error);
   }
 
   if (databaseConnected) {
-    botCollectionAccessible = await checkBotDatabase();
+    botDatabaseAccessible = await checkBotDatabase();
   }
 
-  const botInfo = getBotCollectionInfo();
-  const healthy = databaseConnected && botCollectionAccessible;
+  const healthy =
+    databaseConnected && botDatabaseAccessible;
 
   return NextResponse.json(
     {
       success: healthy,
       application: "ChitroBari",
       status: healthy ? "healthy" : "degraded",
-      database: {
-        connected: databaseConnected,
-        name: databaseConnected ? botInfo.database : null,
-      },
-      telegramBotIndex: {
-        accessible: botCollectionAccessible,
-        collection: botInfo.collection,
-        access: "read-only",
-      },
-      deliveryService: {
-        status: "not_configured",
-      },
       timestamp: new Date().toISOString(),
     },
     {
