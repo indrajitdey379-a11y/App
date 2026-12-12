@@ -34,6 +34,16 @@ export default function RegisterPage() {
     event.preventDefault();
     setError("");
 
+    if (!name.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    if (!email.trim()) {
+      setError("Please enter your email address.");
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -44,6 +54,11 @@ export default function RegisterPage() {
       return;
     }
 
+    if (password.length > 128) {
+      setError("Password cannot exceed 128 characters.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -51,7 +66,7 @@ export default function RegisterPage() {
         name: name.trim(),
         email: email.trim(),
         password,
-        callbackURL: "/",
+        callbackURL: "/home",
       });
 
       if (result.error) {
@@ -59,9 +74,11 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push("/");
+      router.push("/home");
       router.refresh();
     } catch (err) {
+      console.error("Registration error:", err);
+
       setError(
         err instanceof Error
           ? err.message
@@ -79,19 +96,24 @@ export default function RegisterPage() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL: "/home",
       });
 
       if (result.error) {
-        setError(result.error.message || "Google registration failed.");
+        setError(
+          result.error.message || "Google registration failed."
+        );
         setGoogleLoading(false);
       }
     } catch (err) {
+      console.error("Google registration error:", err);
+
       setError(
         err instanceof Error
           ? err.message
           : "Google registration could not start."
       );
+
       setGoogleLoading(false);
     }
   }
@@ -113,7 +135,7 @@ export default function RegisterPage() {
         <div className="relative z-10">
 
           <Link
-            href="/login"
+            href="/"
             className="mb-5 inline-flex items-center gap-2 text-xs font-bold text-gray-300 transition hover:text-white"
           >
             <ArrowLeft size={15} />
@@ -160,9 +182,11 @@ export default function RegisterPage() {
 
           <div className="mb-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-white/15" />
+
             <span className="text-[10px] font-bold text-gray-400">
               OR REGISTER WITH EMAIL
             </span>
+
             <div className="h-px flex-1 bg-white/15" />
           </div>
 
@@ -170,7 +194,10 @@ export default function RegisterPage() {
 
             {/* NAME */}
             <div>
-              <label htmlFor="name" className="mb-1.5 block text-xs font-bold text-gray-100">
+              <label
+                htmlFor="name"
+                className="mb-1.5 block text-xs font-bold text-gray-100"
+              >
                 Full Name
               </label>
 
@@ -184,7 +211,10 @@ export default function RegisterPage() {
                   required
                   maxLength={80}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setError("");
+                  }}
                   placeholder="Enter your full name"
                   className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white outline-none placeholder:text-gray-400"
                 />
@@ -193,7 +223,10 @@ export default function RegisterPage() {
 
             {/* EMAIL */}
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs font-bold text-gray-100">
+              <label
+                htmlFor="email"
+                className="mb-1.5 block text-xs font-bold text-gray-100"
+              >
                 Email Address
               </label>
 
@@ -206,7 +239,10 @@ export default function RegisterPage() {
                   autoComplete="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError("");
+                  }}
                   placeholder="Enter your email"
                   className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white outline-none placeholder:text-gray-400"
                 />
@@ -215,7 +251,10 @@ export default function RegisterPage() {
 
             {/* PASSWORD */}
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-xs font-bold text-gray-100">
+              <label
+                htmlFor="password"
+                className="mb-1.5 block text-xs font-bold text-gray-100"
+              >
                 Password
               </label>
 
@@ -230,7 +269,10 @@ export default function RegisterPage() {
                   minLength={8}
                   maxLength={128}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError("");
+                  }}
                   placeholder="At least 8 characters"
                   className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white outline-none placeholder:text-gray-400"
                 />
@@ -241,14 +283,21 @@ export default function RegisterPage() {
                   aria-label="Toggle password visibility"
                   className="text-gray-300 hover:text-white"
                 >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  {showPassword ? (
+                    <EyeOff size={17} />
+                  ) : (
+                    <Eye size={17} />
+                  )}
                 </button>
               </div>
             </div>
 
             {/* CONFIRM PASSWORD */}
             <div>
-              <label htmlFor="confirmPassword" className="mb-1.5 block text-xs font-bold text-gray-100">
+              <label
+                htmlFor="confirmPassword"
+                className="mb-1.5 block text-xs font-bold text-gray-100"
+              >
                 Confirm Password
               </label>
 
@@ -263,7 +312,10 @@ export default function RegisterPage() {
                   minLength={8}
                   maxLength={128}
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    setError("");
+                  }}
                   placeholder="Enter password again"
                   className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white outline-none placeholder:text-gray-400"
                 />
@@ -274,7 +326,11 @@ export default function RegisterPage() {
                   aria-label="Toggle confirm password visibility"
                   className="text-gray-300 hover:text-white"
                 >
-                  {showConfirm ? <EyeOff size={17} /> : <Eye size={17} />}
+                  {showConfirm ? (
+                    <EyeOff size={17} />
+                  ) : (
+                    <Eye size={17} />
+                  )}
                 </button>
               </div>
             </div>
@@ -298,6 +354,7 @@ export default function RegisterPage() {
               ) : (
                 <UserPlus size={18} />
               )}
+
               {loading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
             </button>
           </form>
@@ -305,7 +362,7 @@ export default function RegisterPage() {
           <p className="mt-6 text-center text-xs text-gray-300">
             Already have an account?{" "}
             <Link
-              href="/login"
+              href="/"
               className="font-black text-violet-200 hover:text-white"
             >
               Login
@@ -337,7 +394,12 @@ export default function RegisterPage() {
           position: fixed;
           inset: 0;
           z-index: -2;
-          background: linear-gradient(120deg, rgba(5,3,12,.82), rgba(15,5,28,.60), rgba(4,3,10,.85));
+          background: linear-gradient(
+            120deg,
+            rgba(5,3,12,.82),
+            rgba(15,5,28,.60),
+            rgba(4,3,10,.85)
+          );
         }
 
         .cb-register-stars {
@@ -379,8 +441,11 @@ export default function RegisterPage() {
         }
 
         .cb-register-card {
-          background: linear-gradient(145deg, rgba(24,13,42,.88), rgba(8,7,17,.91));
-          animation: registerEnter .75s ease-out both;
+          background: linear-gradient(
+            145deg,
+            rgba(24,13,42,.88),
+            rgba(8,7,17,.91)
+          );
         }
 
         .cb-register-card-glow {
@@ -397,13 +462,23 @@ export default function RegisterPage() {
 
         .cb-register-icon {
           border: 1px solid rgba(221,214,254,.35);
-          background: linear-gradient(145deg, rgba(139,92,246,.35), rgba(40,20,70,.65));
+          background: linear-gradient(
+            145deg,
+            rgba(139,92,246,.35),
+            rgba(40,20,70,.65)
+          );
           box-shadow: 0 0 35px rgba(139,92,246,.35);
           animation: registerIconFloat 4s ease-in-out infinite;
         }
 
         .cb-register-title {
-          background: linear-gradient(100deg,#ddd6fe,#e879f9,#818cf8,#c4b5fd);
+          background: linear-gradient(
+            100deg,
+            #ddd6fe,
+            #e879f9,
+            #818cf8,
+            #c4b5fd
+          );
           background-size: 250% auto;
           background-clip: text;
           -webkit-background-clip: text;
@@ -418,11 +493,6 @@ export default function RegisterPage() {
         .cb-register-submit:hover:not(:disabled) {
           transform: translateY(-2px);
           filter: brightness(1.12);
-        }
-
-        @keyframes registerEnter {
-          from { opacity: 0; transform: translateY(18px); }
-          to { opacity: 1; transform: translateY(0); }
         }
 
         @keyframes registerBgMove {
