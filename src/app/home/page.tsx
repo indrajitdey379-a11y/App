@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { useMedia } from "@/hooks/useMedia";
+import { useFeaturedArtwork } from "@/hooks/useFeaturedArtwork";
 import MediaGrid from "@/components/media/MediaGrid";
 import SearchBar from "@/components/common/SearchBar";
 
@@ -42,10 +43,8 @@ export default function HomePage() {
     limit: ITEMS_PER_PAGE,
   });
 
-  // Featured media from current catalogue page
-  const featuredMedia = items?.find(
-    (item) => item.backdrop || item.poster
-  );
+  // Featured media with TMDB artwork
+  const featuredMedia = useFeaturedArtwork(items?.[0]);
 
   function changeFilter(value: FilterType) {
     setFilter(value);
@@ -84,17 +83,22 @@ export default function HomePage() {
             <div className="relative isolate min-h-[280px] overflow-hidden rounded-2xl border border-red-500/20 bg-[#120808] shadow-xl shadow-red-950/20 sm:min-h-[390px]">
 
               {/* Featured image */}
-              <img
-                src={
-                  featuredMedia.backdrop ||
-                  featuredMedia.poster ||
-                  ""
-                }
-                alt={featuredMedia.title}
-                loading="eager"
-                decoding="async"
-                className="absolute inset-0 z-0 h-full w-full object-cover object-center"
-              />
+              {(
+                featuredMedia.backdrop ||
+                featuredMedia.poster
+              ) && (
+                <img
+                  src={
+                    featuredMedia.backdrop ||
+                    featuredMedia.poster ||
+                    ""
+                  }
+                  alt={featuredMedia.title}
+                  loading="eager"
+                  decoding="async"
+                  className="absolute inset-0 z-0 h-full w-full object-cover object-center"
+                />
+              )}
 
               {/* Dark image overlay */}
               <div className="absolute inset-0 z-10 bg-gradient-to-r from-black via-black/75 to-black/10" />
