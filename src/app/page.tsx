@@ -16,18 +16,15 @@ import {
   ShieldCheck,
   UserRound,
   LoaderCircle,
-  Clapperboard,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
-type LoginMode = "choose" | "guest" | "admin" | "email";
+type LoginMode = "choose" | "admin" | "email";
 
 export default function LoginPage() {
   const router = useRouter();
 
   const [mode, setMode] = useState<LoginMode>("choose");
-
-  const [name, setName] = useState("");
   const [adminId, setAdminId] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,7 +38,6 @@ export default function LoginPage() {
     setMode("choose");
     setError("");
     setPassword("");
-    setName("");
     setAdminId("");
     setEmail("");
     setShowPassword(false);
@@ -54,7 +50,7 @@ export default function LoginPage() {
     try {
       const result = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL: "/home",
       });
 
       if (result.error) {
@@ -84,62 +80,19 @@ export default function LoginPage() {
       const result = await authClient.signIn.email({
         email: email.trim(),
         password,
-        callbackURL: "/",
+        callbackURL: "/home",
       });
 
       if (result.error) {
         setError(
-          result.error.message || "Login failed. Check your details."
+          result.error.message ||
+            "Login failed. Check your details."
         );
         return;
       }
 
-      router.replace("/");
-      router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleGuestLogin(
-    e: FormEvent<HTMLFormElement>
-  ) {
-    e.preventDefault();
-    setError("");
-
-    if (name.trim().length < 2) {
-      setError("Please enter a valid name.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const res = await fetch("/api/account/guest", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(
-          data.error || "Guest login failed."
-        );
-      }
-
       router.replace("/home");
+      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error
@@ -158,7 +111,9 @@ export default function LoginPage() {
     setError("");
 
     if (!adminId.trim() || !password) {
-      setError("Please enter your Admin ID and Password.");
+      setError(
+        "Please enter your Admin ID and Password."
+      );
       return;
     }
 
@@ -185,6 +140,7 @@ export default function LoginPage() {
       }
 
       router.replace("/admin");
+      router.refresh();
     } catch (err) {
       setError(
         err instanceof Error
@@ -199,22 +155,18 @@ export default function LoginPage() {
   return (
     <main className="cb-login relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 py-7 text-white">
 
-      {/* FIRE BACKGROUND */}
       <div className="cb-fire-background" />
-
       <div className="cb-fire-overlay" />
 
-      {/* MAIN CONTENT */}
       <div className="relative z-10 mx-auto w-full max-w-[410px]">
 
-        {/* CHITROBARI HEADER */}
+        {/* CHITROBARI LOGO */}
         <header className="mb-7 text-center">
-
-          <div className="cb-brand-logo mx-auto mb-3 flex h-[72px] w-[72px] items-center justify-center rounded-2xl">
-            <Clapperboard
-              size={34}
-              strokeWidth={1.6}
-              className="text-orange-100"
+          <div className="mx-auto mb-3 flex h-[100px] w-[100px] items-center justify-center">
+            <img
+              src="/chitrobari-logo.png"
+              alt="ChitroBari Logo"
+              className="h-full w-full object-contain drop-shadow-[0_0_18px_rgba(255,100,40,0.3)]"
             />
           </div>
 
@@ -222,6 +174,9 @@ export default function LoginPage() {
             CHITRO<span className="text-orange-400">BARI</span>
           </h1>
 
+          <p className="mt-1 text-[9px] font-bold tracking-[0.25em] text-orange-200">
+            ENTERTAINMENT • MOVIES • WEB SERIES
+          </p>
         </header>
 
         {/* LOGIN PANEL */}
@@ -229,14 +184,10 @@ export default function LoginPage() {
 
           <div className="cb-panel-light" />
 
-          {/* HEADING */}
           <div className="relative mb-6 text-center">
-
             <p className="text-[9px] font-bold tracking-[0.25em] text-orange-300">
               {mode === "admin"
                 ? "SECURE ADMIN AREA"
-                : mode === "guest"
-                ? "PERSONAL ACCESS"
                 : mode === "email"
                 ? "REGISTERED USER"
                 : "WELCOME TO CHITROBARI"}
@@ -244,9 +195,7 @@ export default function LoginPage() {
 
             <h2 className="mt-2 text-[22px] font-extrabold">
               {mode === "choose"
-                ? "Choose Your Access"
-                : mode === "guest"
-                ? "Guest Account"
+                ? "Welcome to ChitroBari"
                 : mode === "admin"
                 ? "Admin Access"
                 : "Welcome Back"}
@@ -254,14 +203,11 @@ export default function LoginPage() {
 
             <p className="mt-1 text-[10px] text-gray-300">
               {mode === "choose"
-                ? "Select how you want to continue"
-                : mode === "guest"
-                ? "Continue with your name"
+                ? "Choose how you want to continue"
                 : mode === "admin"
                 ? "Sign in with administrator credentials"
                 : "Login with your registered account"}
             </p>
-
           </div>
 
           {/* MAIN OPTIONS */}
@@ -347,35 +293,10 @@ export default function LoginPage() {
               <div className="my-4 flex items-center gap-3">
                 <div className="h-px flex-1 bg-white/10" />
                 <span className="text-[9px] font-bold tracking-widest text-gray-400">
-                  OR
+                  ADMINISTRATION
                 </span>
                 <div className="h-px flex-1 bg-white/10" />
               </div>
-
-              {/* GUEST ACCOUNT */}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("guest");
-                  setError("");
-                }}
-                className="cb-option flex w-full items-center gap-3 rounded-xl border border-violet-300/25 bg-violet-500/[0.10] p-3.5 text-left"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-violet-200">
-                  <UserRound size={21} />
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-extrabold">
-                    Guest Account
-                  </span>
-                  <span className="mt-1 block text-[9px] text-gray-300">
-                    Explore without registration
-                  </span>
-                </span>
-
-                <ArrowRight size={17} />
-              </button>
 
               {/* ADMIN ACCESS */}
               <button
@@ -383,6 +304,7 @@ export default function LoginPage() {
                 onClick={() => {
                   setMode("admin");
                   setError("");
+                  setPassword("");
                 }}
                 className="cb-option flex w-full items-center gap-3 rounded-xl border border-amber-300/20 bg-amber-500/[0.07] p-3.5 text-left"
               >
@@ -401,7 +323,6 @@ export default function LoginPage() {
 
                 <ArrowRight size={17} />
               </button>
-
             </div>
           )}
 
@@ -411,7 +332,6 @@ export default function LoginPage() {
               onSubmit={handleEmailLogin}
               className="relative space-y-4"
             >
-
               <label className="block">
                 <span className="mb-2 block text-[10px] font-bold text-gray-200">
                   EMAIL ADDRESS
@@ -514,60 +434,12 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* GUEST FORM */}
-          {mode === "guest" && (
-            <form
-              onSubmit={handleGuestLogin}
-              className="relative space-y-4"
-            >
-
-              <label className="block">
-                <span className="mb-2 block text-[10px] font-bold text-gray-200">
-                  YOUR NAME
-                </span>
-
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter your name"
-                  autoComplete="name"
-                  maxLength={40}
-                  required
-                  className="cb-input w-full rounded-lg border px-3.5 py-3 text-xs outline-none"
-                />
-              </label>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="cb-submit flex w-full items-center justify-center gap-2 rounded-lg py-3 text-[11px] font-extrabold disabled:opacity-50"
-              >
-                {loading ? (
-                  <LoaderCircle size={15} className="animate-spin" />
-                ) : (
-                  <Play size={14} fill="currentColor" />
-                )}
-                {loading ? "PLEASE WAIT..." : "CONTINUE AS GUEST"}
-              </button>
-
-              <button
-                type="button"
-                onClick={goBack}
-                className="mx-auto flex items-center gap-1.5 py-2 text-[10px] text-gray-300"
-              >
-                <ArrowLeft size={13} />
-                Back to Options
-              </button>
-            </form>
-          )}
-
-          {/* ADMIN FORM */}
+          {/* ADMIN LOGIN FORM */}
           {mode === "admin" && (
             <form
               onSubmit={handleAdminLogin}
               className="relative space-y-4"
             >
-
               <label className="block">
                 <span className="mb-2 block text-[10px] font-bold text-gray-200">
                   ADMIN ID
@@ -620,7 +492,10 @@ export default function LoginPage() {
                 className="cb-submit cb-admin-submit flex w-full items-center justify-center gap-2 rounded-lg py-3 text-[11px] font-extrabold disabled:opacity-50"
               >
                 {loading ? (
-                  <LoaderCircle size={15} className="animate-spin" />
+                  <LoaderCircle
+                    size={15}
+                    className="animate-spin"
+                  />
                 ) : (
                   <ShieldCheck size={15} />
                 )}
@@ -647,7 +522,6 @@ export default function LoginPage() {
               {error}
             </div>
           )}
-
         </section>
 
         {/* FOOTER */}
@@ -660,7 +534,6 @@ export default function LoginPage() {
             © {new Date().getFullYear()} ChitroBari. All rights reserved.
           </p>
         </footer>
-
       </div>
 
       {/* PAGE STYLES */}
@@ -688,24 +561,11 @@ export default function LoginPage() {
           inset: 0;
           z-index: -1;
           pointer-events: none;
-          background:
-            linear-gradient(
-              180deg,
-              rgba(0, 0, 0, 0.40),
-              rgba(0, 0, 0, 0.64)
-            );
-        }
-
-        .cb-brand-logo {
-          border: 1px solid rgba(255, 170, 100, 0.40);
-          background:
-            linear-gradient(rgba(0,0,0,.15), rgba(0,0,0,.25)),
-            url("/chitrobari-logo.png") center / contain no-repeat,
-            rgba(20, 8, 5, 0.8);
-          box-shadow:
-            0 0 25px rgba(255, 75, 25, 0.22),
-            inset 0 1px rgba(255,255,255,.15);
-          animation: cbLogoFloat 5s ease-in-out infinite;
+          background: linear-gradient(
+            180deg,
+            rgba(0, 0, 0, 0.40),
+            rgba(0, 0, 0, 0.64)
+          );
         }
 
         .cb-brand-title {
@@ -809,17 +669,6 @@ export default function LoginPage() {
           }
         }
 
-        @keyframes cbLogoFloat {
-          0%, 100% {
-            transform: translateY(0);
-            filter: drop-shadow(0 0 3px rgba(255,100,40,.15));
-          }
-          50% {
-            transform: translateY(-4px);
-            filter: drop-shadow(0 0 9px rgba(255,100,40,.35));
-          }
-        }
-
         @keyframes cbPanelEnter {
           from {
             opacity: 0;
@@ -839,7 +688,6 @@ export default function LoginPage() {
 
         @media (prefers-reduced-motion: reduce) {
           .cb-fire-background,
-          .cb-brand-logo,
           .cb-panel {
             animation: none !important;
           }
@@ -850,7 +698,6 @@ export default function LoginPage() {
           }
         }
       `}</style>
-
     </main>
   );
 }
