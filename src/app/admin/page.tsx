@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -11,6 +12,8 @@ import {
   ShieldCheck,
   ArrowRight,
 } from "lucide-react";
+
+import AdminLogoutButton from "./AdminLogoutButton";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard",
@@ -62,7 +65,11 @@ export default function AdminPage() {
       <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="mb-3 flex items-center gap-3">
-            <LayoutDashboard size={28} className="text-violet-400" />
+            <LayoutDashboard
+              size={28}
+              className="text-violet-400"
+            />
+
             <h1 className="text-3xl font-extrabold text-white">
               Admin Dashboard
             </h1>
@@ -73,9 +80,13 @@ export default function AdminPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-xs font-semibold text-violet-300">
-          <ShieldCheck size={17} />
-          Admin Area
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 rounded-lg border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-xs font-semibold text-violet-300">
+            <ShieldCheck size={17} />
+            Admin Area
+          </div>
+
+          <AdminLogoutButton />
         </div>
       </div>
 
