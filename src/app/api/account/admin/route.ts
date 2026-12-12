@@ -1,10 +1,17 @@
+
 import { NextRequest, NextResponse } from "next/server";
-import { randomBytes, createHash, timingSafeEqual } from "crypto";
+import {
+  randomBytes,
+  createHash,
+  timingSafeEqual,
+} from "crypto";
 import { getDatabase } from "@/lib/mongodb";
 
 export const runtime = "nodejs";
 
 const COOKIE_NAME = "cb_admin_session";
+const MAX_ATTEMPTS = 5;
+const WINDOW_MS = 15 * 60 * 1000;
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -22,8 +29,36 @@ function safeCompare(a: string, b: string) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { username, password } = body;
+    const body = await request.json().catch(() => null);
+
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { error: "Invalid request." },
+        { status: 400 }
+      );
+    }
+
+    const username =
+      typeof body.username === "string"
+        ? body.username.trim()
+        : "";
+
+    const password =
+      typeof body.password === "string"
+        ? body.password
+        : "";
+
+    if (
+      !username ||
+      !password ||
+      username.length > 100 ||
+      password.length > 256
+    ) {
+      return NextResponse.json(
+        { error: "Invalid Admin ID or Password." },
+        { status: 401 }
+      );
+    }
 
     const adminUsername = process.env.ADMIN_USERNAME;
     const adminPassword = process.env.ADMIN_PASSWORD;
@@ -35,20 +70,112 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (
-      typeof username !== "string" ||
-      typeof password !== "string" ||
-      !safeCompare(username.trim(), adminUsername.trim()) ||
-      !safeCompare(password, adminPassword)
-    ) {
+    const db = await getDatabase();
+
+    const attempts = db.collection("admin_login_attempts");
+    const sessions = db.collection("admin_sessions");
+
+    // Automatically delete expired rate-limit records.
+    await attempts.createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0 }
+    );
+
+    const forwardedFor =
+      request.headers.get("x-forwarded-for");
+
+    const ip =
+      forwardedFor?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "unknown";
+
+    const normalizedUsername = username.toLowerCase();
+
+    // Do not store the real IP or username in the rate-limit key.
+    const rateKey = createHash("sha256")
+      .update(`${ip}:${normalizedUsername}`)
+      .digest("hex");
+
+    const now = new Date();
+
+    const existing = await attempts.findOne({
+      _id: rateKey,
+      expiresAt: { $gt: now },
+    });
+
+    if (existing && existing.attempts >= MAX_ATTEMPTS) {
+      return NextResponse.json(
+        {
+          error: "Too many failed attempts. Try again after 15 minutes.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(WINDOW_MS / 1000),
+          },
+        }
+      );
+    }
+
+    const validCredentials =
+      safeCompare(username, adminUsername.trim()) &&
+      safeCompare(password, adminPassword);
+
+    if (!validCredentials) {
+      const expiresAt = new Date(Date.now() + WINDOW_MS);
+
+      const result = await attempts.findOneAndUpdate(
+        { _id: rateKey },
+        [
+          {
+            $set: {
+              attempts: {
+                $cond: [
+                  { $gt: ["$expiresAt", now] },
+                  { $add: [{ $ifNull: ["$attempts", 0] }, 1] },
+                  1,
+                ],
+              },
+              expiresAt: {
+                $cond: [
+                  { $gt: ["$expiresAt", now] },
+                  "$expiresAt",
+                  expiresAt,
+                ],
+              },
+            },
+          },
+        ],
+        {
+          upsert: true,
+          returnDocument: "after",
+        }
+      );
+
+      const failedCount = result.value?.attempts || 1;
+
+      if (failedCount >= MAX_ATTEMPTS) {
+        return NextResponse.json(
+          {
+            error: "Too many failed attempts. Try again after 15 minutes.",
+          },
+          {
+            status: 429,
+            headers: {
+              "Retry-After": String(WINDOW_MS / 1000),
+            },
+          }
+        );
+      }
+
       return NextResponse.json(
         { error: "Invalid Admin ID or Password." },
         { status: 401 }
       );
     }
 
-    const db = await getDatabase();
-    const sessions = db.collection("admin_sessions");
+    // Successful login clears the failed-attempt counter.
+    await attempts.deleteOne({ _id: rateKey });
 
     const token = randomBytes(32).toString("hex");
 
