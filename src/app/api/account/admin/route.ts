@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
         }
       );
 
-      const failedCount = result.value?.attempts || 1;
+      const failedCount = result?.value?.attempts ?? 1;
 
       if (failedCount >= MAX_ATTEMPTS) {
         return NextResponse.json(
