@@ -3,80 +3,65 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowRight,
-  Chrome,
+  ShieldCheck,
+  Mail,
+  Lock,
+  User,
   Eye,
   EyeOff,
-  LockKeyhole,
-  Mail,
-  Play,
-  ShieldCheck,
-  UserRound,
-  LoaderCircle,
+  Clapperboard,
+  Loader2,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
-type LoginMode = "choose" | "admin" | "email";
+type LoginMode = "choose" | "email" | "admin";
 
 export default function LoginPage() {
   const router = useRouter();
 
   const [mode, setMode] = useState<LoginMode>("choose");
-  const [adminId, setAdminId] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
+  const [adminUsername, setAdminUsername] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
-  function goBack() {
-    setMode("choose");
-    setError("");
-    setPassword("");
-    setAdminId("");
-    setEmail("");
-    setShowPassword(false);
-  }
+  const clearError = () => setError("");
 
   async function handleGoogleLogin() {
-    setError("");
-    setGoogleLoading(true);
-
     try {
-      const result = await authClient.signIn.social({
+      setLoading(true);
+      clearError();
+
+      await authClient.signIn.social({
         provider: "google",
         callbackURL: "/home",
       });
-
-      if (result.error) {
-        setError(
-          result.error.message || "Google login failed."
-        );
-        setGoogleLoading(false);
-      }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Google login could not start."
-      );
-      setGoogleLoading(false);
+      console.error("Google login error:", err);
+      setError("Google Login করা যাচ্ছে না। আবার চেষ্টা করুন।");
+      setLoading(false);
     }
   }
 
-  async function handleEmailLogin(
-    e: FormEvent<HTMLFormElement>
-  ) {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+  async function handleEmailLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!email.trim() || !password) {
+      setError("Email এবং Password দুটোই লিখুন।");
+      return;
+    }
 
     try {
+      setLoading(true);
+      clearError();
+
       const result = await authClient.signIn.email({
         email: email.trim(),
         password,
@@ -85,616 +70,894 @@ export default function LoginPage() {
 
       if (result.error) {
         setError(
-          result.error.message ||
-            "Login failed. Check your details."
+          result.error.message || "Email অথবা Password সঠিক নয়।"
         );
+        setLoading(false);
         return;
       }
 
-      router.replace("/home");
+      router.push("/home");
       router.refresh();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
-      );
-    } finally {
+      console.error("Email login error:", err);
+      setError("Login ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
       setLoading(false);
     }
   }
 
-  async function handleAdminLogin(
-    e: FormEvent<HTMLFormElement>
-  ) {
-    e.preventDefault();
-    setError("");
+  async function handleAdminLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-    if (!adminId.trim() || !password) {
-      setError(
-        "Please enter your Admin ID and Password."
-      );
+    if (!adminUsername.trim() || !adminPassword) {
+      setError("Admin Username এবং Password লিখুন।");
       return;
     }
 
-    setLoading(true);
-
     try {
-      const res = await fetch("/api/account/admin", {
+      setLoading(true);
+      clearError();
+
+      const response = await fetch("/api/account/admin", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          username: adminId.trim(),
-          password,
+          username: adminUsername.trim(),
+          password: adminPassword,
         }),
       });
 
-      const data = await res.json();
+      const data = await response.json();
 
-      if (!res.ok) {
-        throw new Error(
-          data.error || "Invalid Admin credentials."
-        );
+      if (!response.ok || !data.success) {
+        setError(data.error || "Admin Login ব্যর্থ হয়েছে।");
+        setLoading(false);
+        return;
       }
 
-      router.replace("/admin");
+      router.push("/admin");
       router.refresh();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
-      );
-    } finally {
+      console.error("Admin login error:", err);
+      setError("Server-এর সঙ্গে যোগাযোগ করা যাচ্ছে না।");
       setLoading(false);
     }
   }
 
+  function backToChoose() {
+    setMode("choose");
+    clearError();
+    setPassword("");
+    setAdminPassword("");
+  }
+
   return (
-    <main className="cb-login relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 py-7 text-white">
+    <main className="cb-login">
+      <div className="cb-background" />
+      <div className="cb-overlay" />
 
-      <div className="cb-fire-background" />
-      <div className="cb-fire-overlay" />
+      <div className="cb-stars">
+        {Array.from({ length: 35 }).map((_, index) => (
+          <span
+            key={index}
+            className="cb-star"
+            style={{
+              left: `${(index * 37) % 100}%`,
+              top: `${(index * 19) % 100}%`,
+              animationDelay: `${(index % 7) * 0.6}s`,
+            }}
+          />
+        ))}
+      </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-[410px]">
-
-        {/* CHITROBARI LOGO */}
-        <header className="mb-7 text-center">
-          <div className="mx-auto mb-3 flex h-[100px] w-[100px] items-center justify-center">
-            <img
+      <section className="cb-content">
+        <div className="cb-brand">
+          <div className="cb-logo">
+            <Image
               src="/chitrobari-logo.png"
               alt="ChitroBari Logo"
-              className="h-full w-full object-contain drop-shadow-[0_0_18px_rgba(255,100,40,0.3)]"
+              width={300}
+              height={120}
+              priority
+              className="cb-logo-image"
             />
           </div>
 
-          <h1 className="cb-brand-title text-[30px] font-black tracking-[0.13em]">
-            CHITRO<span className="text-orange-400">BARI</span>
-          </h1>
-
-          <p className="mt-1 text-[9px] font-bold tracking-[0.25em] text-orange-200">
-            ENTERTAINMENT • MOVIES • WEB SERIES
+          <p className="cb-tagline">
+            ENTER YOUR CINEMATIC UNIVERSE
           </p>
-        </header>
 
-        {/* LOGIN PANEL */}
-        <section className="cb-panel relative overflow-hidden rounded-[24px] border border-orange-300/20 p-5 sm:p-6">
-
-          <div className="cb-panel-light" />
-
-          <div className="relative mb-6 text-center">
-            <p className="text-[9px] font-bold tracking-[0.25em] text-orange-300">
-              {mode === "admin"
-                ? "SECURE ADMIN AREA"
-                : mode === "email"
-                ? "REGISTERED USER"
-                : "WELCOME TO CHITROBARI"}
-            </p>
-
-            <h2 className="mt-2 text-[22px] font-extrabold">
-              {mode === "choose"
-                ? "Welcome to ChitroBari"
-                : mode === "admin"
-                ? "Admin Access"
-                : "Welcome Back"}
-            </h2>
-
-            <p className="mt-1 text-[10px] text-gray-300">
-              {mode === "choose"
-                ? "Choose how you want to continue"
-                : mode === "admin"
-                ? "Sign in with administrator credentials"
-                : "Login with your registered account"}
-            </p>
+          <div className="cb-brand-line">
+            <span />
+            <Clapperboard size={15} />
+            <span />
           </div>
+        </div>
 
-          {/* MAIN OPTIONS */}
+        <div className="cb-panel">
           {mode === "choose" && (
-            <div className="relative space-y-3">
-
-              {/* GOOGLE LOGIN */}
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={googleLoading}
-                className="cb-option flex w-full items-center gap-3 rounded-xl border border-white/15 bg-white/[0.07] p-3.5 text-left disabled:opacity-60"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-gray-900">
-                  {googleLoading ? (
-                    <LoaderCircle
-                      size={21}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <Chrome size={22} />
-                  )}
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-extrabold">
-                    Continue with Google
-                  </span>
-                  <span className="mt-1 block text-[9px] text-gray-300">
-                    Sign in using your Google account
-                  </span>
-                </span>
-
-                <ArrowRight size={17} />
-              </button>
-
-              {/* EMAIL LOGIN */}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("email");
-                  setError("");
-                }}
-                className="cb-option flex w-full items-center gap-3 rounded-xl border border-white/15 bg-white/[0.05] p-3.5 text-left"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/20 text-blue-200">
-                  <Mail size={21} />
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-extrabold">
-                    Email & Password
-                  </span>
-                  <span className="mt-1 block text-[9px] text-gray-300">
-                    Login with your registered account
-                  </span>
-                </span>
-
-                <ArrowRight size={17} />
-              </button>
-
-              {/* CREATE ACCOUNT */}
-              <Link
-                href="/register"
-                className="cb-option flex w-full items-center gap-3 rounded-xl border border-orange-300/20 bg-orange-500/[0.07] p-3.5"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/15 text-orange-200">
-                  <UserRound size={21} />
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-extrabold">
-                    Create New Account
-                  </span>
-                  <span className="mt-1 block text-[9px] text-gray-300">
-                    Register with email or Google
-                  </span>
-                </span>
-
-                <ArrowRight size={17} />
-              </Link>
-
-              <div className="my-4 flex items-center gap-3">
-                <div className="h-px flex-1 bg-white/10" />
-                <span className="text-[9px] font-bold tracking-widest text-gray-400">
-                  ADMINISTRATION
-                </span>
-                <div className="h-px flex-1 bg-white/10" />
+            <>
+              <div className="cb-heading">
+                <h1>WELCOME TO CHITROBARI</h1>
+                <p>Choose how you want to continue</p>
               </div>
 
-              {/* ADMIN ACCESS */}
+              <div className="cb-options">
+                <button
+                  type="button"
+                  className="cb-google-button"
+                  onClick={handleGoogleLogin}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <Loader2 className="cb-spin" size={20} />
+                  ) : (
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 48 48"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="#EA4335"
+                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"
+                      />
+                      <path
+                        fill="#4285F4"
+                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.74 7.18l7.73 6C44.44 38.05 46.98 31.9 46.98 24.55Z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19Z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"
+                      />
+                    </svg>
+                  )}
+
+                  <span>Continue with Google</span>
+                  <ArrowRight size={18} />
+                </button>
+
+                <button
+                  type="button"
+                  className="cb-secondary-button"
+                  onClick={() => {
+                    setMode("email");
+                    clearError();
+                  }}
+                  disabled={loading}
+                >
+                  <Mail size={20} />
+                  <span>Email & Password</span>
+                  <ArrowRight size={18} />
+                </button>
+
+                <Link
+                  href="/register"
+                  className="cb-secondary-button"
+                >
+                  <User size={20} />
+                  <span>Create New Account</span>
+                  <ArrowRight size={18} />
+                </Link>
+              </div>
+
+              <div className="cb-divider">
+                <span />
+                <p>OR</p>
+                <span />
+              </div>
+
               <button
                 type="button"
+                className="cb-admin-button"
                 onClick={() => {
                   setMode("admin");
-                  setError("");
-                  setPassword("");
+                  clearError();
                 }}
-                className="cb-option flex w-full items-center gap-3 rounded-xl border border-amber-300/20 bg-amber-500/[0.07] p-3.5 text-left"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-200">
-                  <ShieldCheck size={21} />
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-extrabold">
-                    Admin Access
-                  </span>
-                  <span className="mt-1 block text-[9px] text-gray-300">
-                    Secure administrator login
-                  </span>
-                </span>
-
-                <ArrowRight size={17} />
+                <ShieldCheck size={19} />
+                <span>ADMIN ACCESS</span>
               </button>
-            </div>
+
+              <p className="cb-bottom-note">
+                Your entertainment journey starts here.
+              </p>
+            </>
           )}
 
-          {/* EMAIL LOGIN FORM */}
           {mode === "email" && (
-            <form
-              onSubmit={handleEmailLogin}
-              className="relative space-y-4"
-            >
-              <label className="block">
-                <span className="mb-2 block text-[10px] font-bold text-gray-200">
-                  EMAIL ADDRESS
-                </span>
+            <>
+              <div className="cb-heading">
+                <h1>EMAIL LOGIN</h1>
+                <p>Sign in to your ChitroBari account</p>
+              </div>
 
-                <div className="cb-input flex items-center gap-2 rounded-lg border px-3.5">
-                  <Mail size={16} className="text-orange-200" />
+              <form onSubmit={handleEmailLogin} className="cb-form">
+                <label htmlFor="login-email">Email Address</label>
 
+                <div className="cb-input-wrap">
+                  <Mail size={19} />
                   <input
+                    id="login-email"
                     type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
+                    value={email}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      clearError();
+                    }}
                     autoComplete="email"
                     required
-                    className="w-full min-w-0 bg-transparent py-3 text-xs outline-none"
                   />
                 </div>
-              </label>
 
-              <label className="block">
-                <span className="mb-2 block text-[10px] font-bold text-gray-200">
-                  PASSWORD
-                </span>
+                <label htmlFor="login-password">Password</label>
 
-                <div className="cb-input flex items-center rounded-lg border pr-3">
-                  <LockKeyhole
-                    size={16}
-                    className="ml-3 text-orange-200"
-                  />
-
+                <div className="cb-input-wrap">
+                  <Lock size={19} />
                   <input
+                    id="login-password"
                     type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
+                    value={password}
+                    onChange={(event) => {
+                      setPassword(event.target.value);
+                      clearError();
+                    }}
                     autoComplete="current-password"
                     required
-                    className="w-full min-w-0 bg-transparent px-3 py-3 text-xs outline-none"
                   />
 
                   <button
                     type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label="Toggle password visibility"
-                    className="text-gray-300"
+                    className="cb-eye"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                   >
                     {showPassword ? (
-                      <EyeOff size={16} />
+                      <EyeOff size={18} />
                     ) : (
-                      <Eye size={16} />
+                      <Eye size={18} />
                     )}
                   </button>
                 </div>
-              </label>
 
-              <div className="flex justify-end">
-                <Link
-                  href="/forgot-password"
-                  className="text-[10px] font-bold text-orange-200"
+                <div className="cb-forgot">
+                  <Link href="/forgot-password">
+                    Forgot Password?
+                  </Link>
+                </div>
+
+                {error && <p className="cb-error">{error}</p>}
+
+                <button
+                  type="submit"
+                  className="cb-submit-button"
+                  disabled={loading}
                 >
-                  Forgot Password?
-                </Link>
-              </div>
+                  {loading ? (
+                    <>
+                      <Loader2 className="cb-spin" size={19} />
+                      Signing in...
+                    </>
+                  ) : (
+                    <>
+                      SIGN IN
+                      <ArrowRight size={19} />
+                    </>
+                  )}
+                </button>
+              </form>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="cb-submit flex w-full items-center justify-center gap-2 rounded-lg py-3 text-[11px] font-extrabold disabled:opacity-50"
-              >
-                {loading ? (
-                  <LoaderCircle
-                    size={15}
-                    className="animate-spin"
-                  />
-                ) : (
-                  <Play size={14} fill="currentColor" />
-                )}
-                {loading ? "PLEASE WAIT..." : "LOGIN TO CHITROBARI"}
-              </button>
-
-              <p className="text-center text-[10px] text-gray-300">
-                New user?{" "}
-                <Link
-                  href="/register"
-                  className="font-bold text-orange-200"
-                >
-                  Create Account
-                </Link>
+              <p className="cb-register-note">
+                Don't have an account?{" "}
+                <Link href="/register">Create Account</Link>
               </p>
 
               <button
                 type="button"
-                onClick={goBack}
-                className="mx-auto flex items-center gap-1.5 py-2 text-[10px] text-gray-300"
+                className="cb-back-button"
+                onClick={backToChoose}
               >
-                <ArrowLeft size={13} />
-                Back to Options
+                ← Back to Login Options
               </button>
-            </form>
+            </>
           )}
 
-          {/* ADMIN LOGIN FORM */}
           {mode === "admin" && (
-            <form
-              onSubmit={handleAdminLogin}
-              className="relative space-y-4"
-            >
-              <label className="block">
-                <span className="mb-2 block text-[10px] font-bold text-gray-200">
-                  ADMIN ID
-                </span>
+            <>
+              <div className="cb-heading">
+                <div className="cb-admin-icon">
+                  <ShieldCheck size={30} />
+                </div>
+                <h1>ADMIN ACCESS</h1>
+                <p>Authorized administrators only</p>
+              </div>
 
-                <input
-                  value={adminId}
-                  onChange={(e) => setAdminId(e.target.value)}
-                  placeholder="Enter Admin ID"
-                  autoComplete="username"
-                  required
-                  className="cb-input w-full rounded-lg border px-3.5 py-3 text-xs outline-none"
-                />
-              </label>
+              <form onSubmit={handleAdminLogin} className="cb-form">
+                <label htmlFor="admin-username">Admin Username</label>
 
-              <label className="block">
-                <span className="mb-2 block text-[10px] font-bold text-gray-200">
-                  PASSWORD
-                </span>
-
-                <div className="cb-input flex items-center rounded-lg border pr-3">
+                <div className="cb-input-wrap">
+                  <User size={19} />
                   <input
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    id="admin-username"
+                    type="text"
+                    placeholder="Enter admin username"
+                    value={adminUsername}
+                    onChange={(event) => {
+                      setAdminUsername(event.target.value);
+                      clearError();
+                    }}
+                    autoComplete="username"
+                    required
+                  />
+                </div>
+
+                <label htmlFor="admin-password">Admin Password</label>
+
+                <div className="cb-input-wrap">
+                  <Lock size={19} />
+                  <input
+                    id="admin-password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter Password"
+                    placeholder="Enter admin password"
+                    value={adminPassword}
+                    onChange={(event) => {
+                      setAdminPassword(event.target.value);
+                      clearError();
+                    }}
                     autoComplete="current-password"
                     required
-                    className="w-full min-w-0 bg-transparent px-3.5 py-3 text-xs outline-none"
                   />
 
                   <button
                     type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label="Toggle password visibility"
-                    className="text-gray-300"
+                    className="cb-eye"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                   >
                     {showPassword ? (
-                      <EyeOff size={16} />
+                      <EyeOff size={18} />
                     ) : (
-                      <Eye size={16} />
+                      <Eye size={18} />
                     )}
                   </button>
                 </div>
-              </label>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="cb-submit cb-admin-submit flex w-full items-center justify-center gap-2 rounded-lg py-3 text-[11px] font-extrabold disabled:opacity-50"
-              >
-                {loading ? (
-                  <LoaderCircle
-                    size={15}
-                    className="animate-spin"
-                  />
-                ) : (
-                  <ShieldCheck size={15} />
-                )}
-                {loading ? "VERIFYING..." : "SECURE ADMIN LOGIN"}
-              </button>
+                {error && <p className="cb-error">{error}</p>}
+
+                <button
+                  type="submit"
+                  className="cb-submit-button cb-admin-submit"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="cb-spin" size={19} />
+                      Verifying...
+                    </>
+                  ) : (
+                    <>
+                      ADMIN SIGN IN
+                      <ArrowRight size={19} />
+                    </>
+                  )}
+                </button>
+              </form>
 
               <button
                 type="button"
-                onClick={goBack}
-                className="mx-auto flex items-center gap-1.5 py-2 text-[10px] text-gray-300"
+                className="cb-back-button"
+                onClick={backToChoose}
               >
-                <ArrowLeft size={13} />
-                Back to Options
+                ← Back to Login Options
               </button>
-            </form>
+            </>
           )}
+        </div>
 
-          {/* ERROR MESSAGE */}
-          {error && (
-            <div
-              role="alert"
-              className="mt-4 rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2.5 text-center text-[10px] leading-5 text-red-200"
-            >
-              {error}
-            </div>
-          )}
-        </section>
-
-        {/* FOOTER */}
-        <footer className="mt-6 text-center">
-          <p className="text-[9px] font-bold tracking-[0.2em] text-gray-300">
-            CHITROBARI ENTERTAINMENT
-          </p>
-
-          <p className="mt-2 text-[8px] text-gray-400">
-            © {new Date().getFullYear()} ChitroBari. All rights reserved.
-          </p>
+        <footer className="cb-footer">
+          <p>CHITROBARI</p>
+          <span>ENTERTAINMENT • MOVIES • WEB SERIES</span>
+          <small>© {new Date().getFullYear()} ChitroBari. All rights reserved.</small>
         </footer>
-      </div>
+      </section>
 
-      {/* PAGE STYLES */}
       <style jsx global>{`
-        .cb-login {
-          isolation: isolate;
-          background: #080403;
+        * {
+          box-sizing: border-box;
         }
 
-        .cb-fire-background {
+        body {
+          margin: 0;
+          background: #080611;
+        }
+
+        .cb-login {
+          position: relative;
+          min-height: 100vh;
+          min-height: 100svh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          padding: 35px 16px;
+          background: #080611;
+          color: #fff;
+          isolation: isolate;
+        }
+
+        .cb-background {
+          position: fixed;
+          inset: 0;
+          z-index: -3;
+          background-image:
+            linear-gradient(
+              110deg,
+              rgba(8, 5, 19, 0.91),
+              rgba(14, 5, 24, 0.73),
+              rgba(8, 5, 19, 0.94)
+            ),
+            url("/chitrobari-fire-bg.png");
+          background-size: cover;
+          background-position: center;
+          transform: scale(1.03);
+        }
+
+        .cb-overlay {
           position: fixed;
           inset: 0;
           z-index: -2;
-          pointer-events: none;
-          background-image: url("/chitrobari-fire-bg.png");
-          background-position: center;
-          background-size: cover;
-          background-repeat: no-repeat;
-          transform: scale(1.04);
-          animation: cbFireMove 24s ease-in-out infinite alternate;
+          background:
+            radial-gradient(
+              circle at 50% 30%,
+              rgba(142, 54, 190, 0.17),
+              transparent 45%
+            ),
+            linear-gradient(
+              180deg,
+              rgba(5, 3, 13, 0.12),
+              rgba(5, 3, 13, 0.76)
+            );
         }
 
-        .cb-fire-overlay {
+        .cb-stars {
           position: fixed;
           inset: 0;
           z-index: -1;
           pointer-events: none;
-          background: linear-gradient(
-            180deg,
-            rgba(0, 0, 0, 0.40),
-            rgba(0, 0, 0, 0.64)
-          );
         }
 
-        .cb-brand-title {
-          text-shadow:
-            0 0 18px rgba(255, 100, 40, 0.25),
-            0 2px 12px rgba(0,0,0,.8);
-        }
-
-        .cb-panel {
-          background: rgba(10, 6, 5, 0.88);
-          box-shadow:
-            0 24px 70px rgba(0,0,0,.65),
-            0 0 25px rgba(255,65,25,.10),
-            inset 0 1px rgba(255,255,255,.08);
-          backdrop-filter: blur(18px);
-          -webkit-backdrop-filter: blur(18px);
-          animation: cbPanelEnter 650ms ease both;
-        }
-
-        .cb-panel-light {
+        .cb-star {
           position: absolute;
-          top: 0;
-          left: 12%;
-          right: 12%;
+          width: 3px;
+          height: 3px;
+          border-radius: 50%;
+          background: #e9c8ff;
+          opacity: 0.35;
+          box-shadow: 0 0 9px #d28aff;
+          animation: cb-twinkle 3s ease-in-out infinite;
+        }
+
+        @keyframes cb-twinkle {
+          0%, 100% {
+            opacity: 0.15;
+            transform: scale(0.7);
+          }
+          50% {
+            opacity: 0.85;
+            transform: scale(1.3);
+          }
+        }
+
+        .cb-content {
+          width: 100%;
+          max-width: 465px;
+          margin: auto;
+        }
+
+        .cb-brand {
+          text-align: center;
+          margin-bottom: 23px;
+        }
+
+        .cb-logo {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          min-height: 85px;
+        }
+
+        .cb-logo-image {
+          width: min(270px, 76vw);
+          height: auto;
+          object-fit: contain;
+          filter: drop-shadow(0 0 17px rgba(186, 91, 255, 0.32));
+        }
+
+        .cb-tagline {
+          margin: 9px 0 13px;
+          color: #d9c5eb;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 4px;
+        }
+
+        .cb-brand-line {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 13px;
+          color: #c58aff;
+        }
+
+        .cb-brand-line span {
+          width: 65px;
           height: 1px;
           background: linear-gradient(
             90deg,
             transparent,
-            rgba(255,150,90,.8),
-            transparent
+            rgba(205, 139, 255, 0.75)
           );
-          box-shadow: 0 0 14px rgba(255,100,40,.4);
         }
 
-        .cb-option {
-          position: relative;
-          overflow: hidden;
-          transition:
-            transform 200ms ease,
-            border-color 200ms ease,
-            background 200ms ease;
+        .cb-brand-line span:last-child {
+          transform: rotate(180deg);
         }
 
-        .cb-option:hover {
+        .cb-panel {
+          width: 100%;
+          padding: 31px 29px;
+          border: 1px solid rgba(206, 158, 255, 0.23);
+          border-radius: 23px;
+          background: rgba(15, 10, 28, 0.83);
+          backdrop-filter: blur(19px);
+          box-shadow:
+            0 22px 75px rgba(0, 0, 0, 0.43),
+            0 0 35px rgba(143, 60, 207, 0.11),
+            inset 0 1px rgba(255, 255, 255, 0.06);
+        }
+
+        .cb-heading {
+          text-align: center;
+          margin-bottom: 27px;
+        }
+
+        .cb-heading h1 {
+          margin: 0;
+          color: #fff;
+          font-size: 19px;
+          font-weight: 900;
+          letter-spacing: 1.8px;
+        }
+
+        .cb-heading p {
+          margin: 9px 0 0;
+          color: #a99bbd;
+          font-size: 12px;
+        }
+
+        .cb-options {
+          display: flex;
+          flex-direction: column;
+          gap: 13px;
+        }
+
+        .cb-google-button,
+        .cb-secondary-button,
+        .cb-admin-button,
+        .cb-submit-button {
+          width: 100%;
+          min-height: 54px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 13px;
+          border-radius: 12px;
+          padding: 0 17px;
+          font-size: 13px;
+          font-weight: 800;
+          letter-spacing: 0.3px;
+          text-decoration: none;
+          cursor: pointer;
+          transition: 0.2s ease;
+        }
+
+        .cb-google-button {
+          border: 1px solid rgba(255, 255, 255, 0.8);
+          background: #fff;
+          color: #20192b;
+        }
+
+        .cb-google-button span,
+        .cb-secondary-button span {
+          flex: 1;
+          text-align: left;
+        }
+
+        .cb-google-button:hover {
+          background: #eee8f7;
           transform: translateY(-2px);
-          border-color: rgba(255,160,100,.55);
-          background-color: rgba(255,100,40,.10);
         }
 
-        .cb-input {
-          border-color: rgba(255,255,255,.14);
-          background: rgba(0,0,0,.38);
-          color: white;
+        .cb-secondary-button {
+          border: 1px solid rgba(183, 137, 230, 0.34);
+          background: rgba(114, 60, 155, 0.16);
+          color: #f5eaff;
         }
 
-        .cb-input:focus,
-        .cb-input:focus-within {
-          border-color: rgba(255,150,90,.65);
-          box-shadow: 0 0 0 3px rgba(255,100,40,.10);
+        .cb-secondary-button:hover {
+          border-color: #bd82ed;
+          background: rgba(137, 70, 184, 0.28);
+          transform: translateY(-2px);
         }
 
-        .cb-input::placeholder {
-          color: #99918d;
+        .cb-divider {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+          margin: 24px 0 20px;
         }
 
-        .cb-submit {
-          color: white;
-          background: linear-gradient(
-            105deg,
-            #a52a12,
-            #e65b22,
-            #a52a12
-          );
-          box-shadow: 0 7px 24px rgba(190,55,20,.22);
-          transition: filter 180ms ease, transform 180ms ease;
+        .cb-divider span {
+          height: 1px;
+          flex: 1;
+          background: rgba(202, 174, 230, 0.19);
         }
 
-        .cb-submit:hover:not(:disabled) {
-          filter: brightness(1.12);
-          transform: translateY(-1px);
+        .cb-divider p {
+          margin: 0;
+          color: #8d7b9e;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 2px;
+        }
+
+        .cb-admin-button {
+          min-height: 49px;
+          border: 1px solid rgba(211, 170, 255, 0.3);
+          background: rgba(30, 19, 48, 0.65);
+          color: #d9b5ff;
+          letter-spacing: 1.5px;
+        }
+
+        .cb-admin-button:hover {
+          border-color: #bd82ed;
+          background: rgba(112, 61, 152, 0.22);
+        }
+
+        .cb-bottom-note {
+          margin: 22px 0 0;
+          color: #80738f;
+          font-size: 10px;
+          text-align: center;
+        }
+
+        .cb-form {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .cb-form label {
+          margin-top: 7px;
+          color: #d7c8e6;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .cb-input-wrap {
+          min-height: 51px;
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          padding: 0 14px;
+          border: 1px solid rgba(185, 143, 222, 0.27);
+          border-radius: 11px;
+          background: rgba(5, 4, 13, 0.57);
+          color: #ad83d4;
+        }
+
+        .cb-input-wrap:focus-within {
+          border-color: #b77be7;
+          box-shadow: 0 0 0 3px rgba(177, 106, 229, 0.1);
+        }
+
+        .cb-input-wrap input {
+          width: 100%;
+          min-width: 0;
+          height: 49px;
+          border: 0;
+          outline: 0;
+          background: transparent;
+          color: #fff;
+          font-size: 13px;
+        }
+
+        .cb-input-wrap input::placeholder {
+          color: #766984;
+        }
+
+        .cb-eye {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 0;
+          background: transparent;
+          color: #a994ba;
+          cursor: pointer;
+        }
+
+        .cb-forgot {
+          display: flex;
+          justify-content: flex-end;
+          margin: 1px 0 7px;
+        }
+
+        .cb-forgot a,
+        .cb-register-note a {
+          color: #d3a2ff;
+          font-size: 11px;
+          text-decoration: none;
+        }
+
+        .cb-forgot a:hover,
+        .cb-register-note a:hover {
+          text-decoration: underline;
+        }
+
+        .cb-submit-button {
+          min-height: 52px;
+          margin-top: 8px;
+          border: 1px solid #bd83ed;
+          background: linear-gradient(110deg, #7435a5, #9d4bc6);
+          color: #fff;
+        }
+
+        .cb-submit-button:hover:not(:disabled) {
+          filter: brightness(1.13);
+          transform: translateY(-2px);
+        }
+
+        .cb-submit-button:disabled,
+        .cb-google-button:disabled {
+          cursor: not-allowed;
+          opacity: 0.65;
+        }
+
+        .cb-error {
+          margin: 7px 0;
+          padding: 11px 12px;
+          border: 1px solid rgba(255, 91, 112, 0.3);
+          border-radius: 9px;
+          background: rgba(180, 38, 62, 0.12);
+          color: #ff9eae;
+          font-size: 11px;
+          line-height: 1.5;
+        }
+
+        .cb-register-note {
+          margin: 20px 0 0;
+          color: #9b8ba9;
+          font-size: 11px;
+          text-align: center;
+        }
+
+        .cb-back-button {
+          display: block;
+          margin: 22px auto 0;
+          padding: 8px 10px;
+          border: 0;
+          background: transparent;
+          color: #bda6d0;
+          font-size: 11px;
+          cursor: pointer;
+        }
+
+        .cb-back-button:hover {
+          color: #fff;
+        }
+
+        .cb-admin-icon {
+          display: flex;
+          justify-content: center;
+          margin-bottom: 13px;
+          color: #d2a1ff;
         }
 
         .cb-admin-submit {
-          color: #211006;
-          background: linear-gradient(
-            105deg,
-            #e5a52e,
-            #ffdc75,
-            #e5a52e
-          );
+          border-color: #9d7cbe;
+          background: linear-gradient(110deg, #49336c, #75449a);
         }
 
-        @keyframes cbFireMove {
-          from {
-            transform: scale(1.04);
-            filter: brightness(.92);
-          }
+        .cb-footer {
+          margin-top: 23px;
+          text-align: center;
+        }
+
+        .cb-footer p {
+          margin: 0 0 5px;
+          color: #d9c0f1;
+          font-size: 11px;
+          font-weight: 900;
+          letter-spacing: 3px;
+        }
+
+        .cb-footer span {
+          display: block;
+          color: #8e7e9d;
+          font-size: 8px;
+          letter-spacing: 2px;
+        }
+
+        .cb-footer small {
+          display: block;
+          margin-top: 11px;
+          color: #71647f;
+          font-size: 9px;
+        }
+
+        .cb-spin {
+          animation: cb-spin 1s linear infinite;
+        }
+
+        @keyframes cb-spin {
           to {
-            transform: scale(1.08);
-            filter: brightness(1.05);
+            transform: rotate(360deg);
           }
         }
 
-        @keyframes cbPanelEnter {
-          from {
-            opacity: 0;
-            transform: translateY(14px);
+        @media (max-width: 480px) {
+          .cb-login {
+            padding: 25px 14px;
           }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
 
-        @media (max-width: 380px) {
           .cb-panel {
-            padding: 17px;
+            padding: 26px 20px;
+            border-radius: 19px;
+          }
+
+          .cb-heading h1 {
+            font-size: 17px;
+          }
+
+          .cb-tagline {
+            font-size: 9px;
+            letter-spacing: 3px;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .cb-panel {
+            padding: 23px 16px;
+          }
+
+          .cb-google-button,
+          .cb-secondary-button {
+            padding: 0 12px;
+            font-size: 11px;
           }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .cb-fire-background,
-          .cb-panel {
-            animation: none !important;
+          .cb-star,
+          .cb-spin {
+            animation: none;
           }
 
-          .cb-option,
-          .cb-submit {
-            transition: none !important;
+          .cb-google-button,
+          .cb-secondary-button,
+          .cb-submit-button {
+            transition: none;
           }
         }
       `}</style>
