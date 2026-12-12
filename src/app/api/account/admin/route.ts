@@ -8,6 +8,7 @@ import {
 import { getDatabase } from "@/lib/mongodb";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const COOKIE_NAME = "cb_admin_session";
 const MAX_ATTEMPTS = 5;
@@ -78,10 +79,8 @@ export async function POST(request: NextRequest) {
 
     const db = await getDatabase();
 
-    // Explicitly define _id as string.
-    const attempts = db.collection<AdminLoginAttempt>(
-      "admin_login_attempts"
-    );
+    const attempts =
+      db.collection<AdminLoginAttempt>("admin_login_attempts");
 
     const sessions = db.collection("admin_sessions");
 
@@ -116,7 +115,8 @@ export async function POST(request: NextRequest) {
     if (existing && existing.attempts >= MAX_ATTEMPTS) {
       return NextResponse.json(
         {
-          error: "Too many failed attempts. Try again after 15 minutes.",
+          error:
+            "Too many failed attempts. Try again after 15 minutes.",
         },
         {
           status: 429,
@@ -162,12 +162,14 @@ export async function POST(request: NextRequest) {
         }
       );
 
-      const failedCount = result?.value?.attempts ?? 1;
+      // MongoDB returns the updated document directly.
+      const failedCount = result?.attempts ?? 1;
 
       if (failedCount >= MAX_ATTEMPTS) {
         return NextResponse.json(
           {
-            error: "Too many failed attempts. Try again after 15 minutes.",
+            error:
+              "Too many failed attempts. Try again after 15 minutes.",
           },
           {
             status: 429,
