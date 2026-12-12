@@ -13,6 +13,9 @@ import {
   Layers,
   MonitorPlay,
   HardDrive,
+  Bookmark,
+  Check,
+  Loader2,
 } from "lucide-react";
 
 import type { Media } from "@/types/media";
@@ -150,6 +153,13 @@ export default function MovieCard({ media }: MovieCardProps) {
   const [year, setYear] = useState(media.releaseYear);
   const [rating, setRating] = useState(media.rating);
 
+  // WATCHLIST STATE
+  const [watchlistState, setWatchlistState] = useState<
+    "idle" | "saving" | "added" | "error"
+  >("idle");
+
+  const [watchlistMessage, setWatchlistMessage] = useState("");
+
   useEffect(() => {
     let active = true;
 
@@ -202,6 +212,56 @@ export default function MovieCard({ media }: MovieCardProps) {
     media.thumbnail,
     media.releaseYear,
   ]);
+
+  // ADD TO WATCHLIST
+  async function addToWatchlist() {
+    if (!identifier || watchlistState === "saving") return;
+
+    if (watchlistState === "added") return;
+
+    setWatchlistState("saving");
+    setWatchlistMessage("");
+
+    try {
+      const response = await fetch("/api/library", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          kind: "watchlist",
+          mediaId: identifier,
+          title: media.title,
+          poster: poster || media.poster || media.thumbnail || "",
+          mediaType: media.type,
+          releaseYear: year || media.releaseYear,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.status === 401) {
+        throw new Error("Please login first.");
+      }
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.error || "Unable to add to Watchlist."
+        );
+      }
+
+      setWatchlistState("added");
+      setWatchlistMessage("Added to your Watchlist");
+    } catch (error) {
+      setWatchlistState("error");
+      setWatchlistMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong."
+      );
+    }
+  }
 
   const qualities = media.qualities?.length
     ? media.qualities
@@ -391,12 +451,55 @@ export default function MovieCard({ media }: MovieCardProps) {
   }
 
   return (
-    <Link
-      href={`${basePath}/${encodeURIComponent(identifier)}`}
-      className={cardClass}
-      aria-label={`View details for ${media.title}`}
-    >
-      {cardContent}
-    </Link>
+    <article className="relative min-w-0">
+
+      <Link
+        href={`${basePath}/${encodeURIComponent(identifier)}`}
+        className={cardClass}
+        aria-label={`View details for ${media.title}`}
+      >
+        {cardContent}
+      </Link>
+
+      {/* WATCHLIST BUTTON */}
+      <button
+        type="button"
+        onClick={addToWatchlist}
+        disabled={
+          watchlistState === "saving" ||
+          watchlistState === "added"
+        }
+        aria-label="Add to Watchlist"
+        className="absolute right-3 top-3 z-30 flex items-center gap-1.5 rounded-lg border border-orange-400/40 bg-black/85 px-2.5 py-2 text-[10px] font-black text-white shadow-lg backdrop-blur-md transition hover:bg-orange-900/90 disabled:cursor-not-allowed disabled:opacity-80"
+      >
+        {watchlistState === "saving" ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : watchlistState === "added" ? (
+          <Check size={14} className="text-green-400" />
+        ) : (
+          <Bookmark size={14} />
+        )}
+
+        {watchlistState === "saving"
+          ? "SAVING"
+          : watchlistState === "added"
+            ? "ADDED"
+            : "ADD TO LIST"}
+      </button>
+
+      {watchlistMessage && (
+        <p
+          role="status"
+          className={`mt-2 text-center text-[10px] font-bold ${
+            watchlistState === "error"
+              ? "text-red-400"
+              : "text-green-400"
+          }`}
+        >
+          {watchlistMessage}
+        </p>
+      )}
+
+    </article>
   );
 }
