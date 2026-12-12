@@ -1,8 +1,16 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
+
+const MAX_QUERY_LENGTH = 150;
+const RATE_LIMIT = 20;
+const RATE_WINDOW = 60_000;
 
 interface TMDBItem {
   id: number;
@@ -48,6 +56,7 @@ function scoreItem(
   const wanted = normalize(query);
 
   const title = normalize(item.title || item.name || "");
+
   const original = normalize(
     item.original_title || item.original_name || ""
   );
@@ -96,6 +105,7 @@ function hasTitleMatch(
   const wanted = normalize(query);
 
   const title = normalize(item.title || item.name || "");
+
   const original = normalize(
     item.original_title || item.original_name || ""
   );
@@ -112,55 +122,122 @@ function hasTitleMatch(
   );
 }
 
+function jsonResponse(
+  data: Record<string, unknown>,
+  status = 200,
+  headers: Record<string, string> = {}
+) {
+  return NextResponse.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store, max-age=0",
+      "X-Content-Type-Options": "nosniff",
+      ...headers,
+    },
+  });
+}
+
 export async function GET(request: NextRequest) {
   try {
-    const apiKey = process.env.TMDB_API_KEY?.trim();
+    // 1. Apply rate limiting.
+    const rateLimit = await checkRateLimit(
+      request.headers,
+      "tmdb-poster-search",
+      {
+        limit: RATE_LIMIT,
+        windowMs: RATE_WINDOW,
+      }
+    );
 
-    if (!apiKey) {
-      return NextResponse.json(
+    if (!rateLimit.allowed) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil(
+          (rateLimit.resetAt - Date.now()) / 1000
+        )
+      );
+
+      return jsonResponse(
         {
           success: false,
           found: false,
-          message: "TMDB_API_KEY is missing in environment variables.",
+          message:
+            "Too many poster requests. Please try again later.",
+          retryAfter,
         },
-        { status: 503 }
+        429,
+        {
+          "Retry-After": String(retryAfter),
+        }
       );
     }
 
+    // 2. Check TMDB API configuration.
+    const apiKey = process.env.TMDB_API_KEY?.trim();
+
+    if (!apiKey) {
+      console.error(
+        "[ChitroBari TMDB] TMDB_API_KEY is not configured."
+      );
+
+      return jsonResponse(
+        {
+          success: false,
+          found: false,
+          message:
+            "Poster search is temporarily unavailable.",
+        },
+        503
+      );
+    }
+
+    // 3. Read request parameters.
     const params = request.nextUrl.searchParams;
 
     const query = (params.get("q") || "").trim();
+
     const type = params.get("type") || "movie";
+
     const yearValue = params.get("year") || "";
 
-    if (query.length < 2 || query.length > 150) {
-      return NextResponse.json(
+    // 4. Validate title.
+    if (
+      query.length < 2 ||
+      query.length > MAX_QUERY_LENGTH
+    ) {
+      return jsonResponse(
         {
           success: false,
           found: false,
           message: "Enter a valid title.",
         },
-        { status: 400 }
+        400
       );
     }
 
+    // 5. Validate media type.
     if (type !== "movie" && type !== "series") {
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
           found: false,
           message: "Invalid media type.",
         },
-        { status: 400 }
+        400
       );
     }
 
-    const requestedYear = /^\d{4}$/.test(yearValue)
-      ? Number(yearValue)
-      : null;
+    // 6. Validate optional release year.
+    const requestedYear =
+      /^\d{4}$/.test(yearValue)
+        ? Number(yearValue)
+        : null;
 
+    // 7. Select the correct TMDB endpoint.
     const endpoint =
-      type === "series" ? "search/tv" : "search/movie";
+      type === "series"
+        ? "search/tv"
+        : "search/movie";
 
     const searchParams = new URLSearchParams({
       query,
@@ -169,7 +246,11 @@ export async function GET(request: NextRequest) {
       page: "1",
     });
 
-    if (requestedYear) {
+    if (
+      requestedYear &&
+      requestedYear >= 1800 &&
+      requestedYear <= new Date().getFullYear() + 10
+    ) {
       searchParams.set(
         type === "series"
           ? "first_air_date_year"
@@ -178,14 +259,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // V4 Read Access Token সাধারণত JWT format-এ থাকে।
-    // V3 API Key হলে api_key query parameter ব্যবহার হবে।
+    // 8. Detect TMDB V3 API key or V4 access token.
     const isV4Token = apiKey.startsWith("eyJ");
 
     if (!isV4Token) {
       searchParams.set("api_key", apiKey);
     }
 
+    // 9. Send request to TMDB.
     const response = await fetch(
       `${TMDB_API}/${endpoint}?${searchParams.toString()}`,
       {
@@ -199,10 +280,13 @@ export async function GET(request: NextRequest) {
             : {}),
         },
         signal: AbortSignal.timeout(12000),
-        next: { revalidate: 3600 },
+        next: {
+          revalidate: 3600,
+        },
       }
     );
 
+    // 10. Handle TMDB errors.
     if (!response.ok) {
       const errorText = await response.text();
 
@@ -211,24 +295,27 @@ export async function GET(request: NextRequest) {
         error: errorText.slice(0, 500),
       });
 
-      return NextResponse.json(
+      return jsonResponse(
         {
           success: false,
           found: false,
-          message: `TMDB search failed (${response.status}).`,
+          message:
+            "Unable to search TMDB right now. Please try again.",
         },
-        { status: 502 }
+        502
       );
     }
 
-    const result = (await response.json()) as TMDBResponse;
+    // 11. Parse TMDB response.
+    const result =
+      (await response.json()) as TMDBResponse;
 
     const items = Array.isArray(result.results)
       ? result.results
       : [];
 
     if (!items.length) {
-      return NextResponse.json({
+      return jsonResponse({
         success: true,
         found: false,
         data: null,
@@ -236,13 +323,13 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // ভুল নামের কাছাকাছি ফলাফল বাদ দেওয়া।
+    // 12. Filter matching titles.
     const matchingItems = items.filter((item) =>
       hasTitleMatch(item, query)
     );
 
     if (!matchingItems.length) {
-      return NextResponse.json({
+      return jsonResponse({
         success: true,
         found: false,
         data: null,
@@ -250,7 +337,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // সঠিক নাম এবং বছর অনুযায়ী সেরা ফলাফল নির্বাচন।
+    // 13. Select the best matching title.
     const selected = [...matchingItems].sort(
       (a, b) =>
         scoreItem(b, query, requestedYear) -
@@ -260,23 +347,25 @@ export async function GET(request: NextRequest) {
     const selectedTitle =
       selected.title || selected.name || query;
 
-    return NextResponse.json({
+    // 14. Prepare poster and backdrop URLs.
+    const poster = selected.poster_path
+      ? `${IMAGE_BASE}/w500${selected.poster_path}`
+      : null;
+
+    const backdrop = selected.backdrop_path
+      ? `${IMAGE_BASE}/w1280${selected.backdrop_path}`
+      : null;
+
+    // 15. Return selected media information.
+    return jsonResponse({
       success: true,
       found: true,
       data: {
         tmdbId: selected.id,
         title: selectedTitle,
-
-        poster: selected.poster_path
-          ? `${IMAGE_BASE}/w500${selected.poster_path}`
-          : null,
-
-        backdrop: selected.backdrop_path
-          ? `${IMAGE_BASE}/w1280${selected.backdrop_path}`
-          : null,
-
+        poster,
+        backdrop,
         description: selected.overview || "",
-
         releaseYear: getYear(selected),
 
         rating:
@@ -284,22 +373,26 @@ export async function GET(request: NextRequest) {
             ? Number(selected.vote_average.toFixed(1))
             : null,
 
-        genreIds: selected.genre_ids || [],
+        genreIds: Array.isArray(selected.genre_ids)
+          ? selected.genre_ids
+          : [],
       },
     });
   } catch (error) {
-    console.error("[ChitroBari TMDB]", error);
+    // 16. Keep detailed errors in server logs only.
+    console.error(
+      "[ChitroBari TMDB] Poster API error:",
+      error
+    );
 
-    return NextResponse.json(
+    return jsonResponse(
       {
         success: false,
         found: false,
         message:
-          error instanceof Error
-            ? error.message
-            : "Unable to contact TMDB.",
+          "Unable to contact the poster service. Please try again later.",
       },
-      { status: 500 }
+      500
     );
   }
 }
