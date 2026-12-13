@@ -1,8 +1,9 @@
 
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Search, Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
 import { useState, FormEvent } from "react";
 
 interface SearchBarProps {
@@ -12,7 +13,7 @@ interface SearchBarProps {
 }
 
 export default function SearchBar({
-  placeholder = "Search your favourite movies & series...",
+  placeholder = "Search movies, series...",
   className = "",
   defaultValue = "",
 }: SearchBarProps) {
@@ -21,7 +22,6 @@ export default function SearchBar({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     const value = query.trim();
 
     if (!value) return;
@@ -30,14 +30,21 @@ export default function SearchBar({
   }
 
   return (
-    <div className={`w-full ${className}`}>
-      <form
-        onSubmit={handleSubmit}
-        className="search-glow relative mx-auto flex w-full max-w-4xl items-center gap-3 rounded-2xl border border-white/10 bg-[#10131d] p-2.5 shadow-2xl transition-all duration-300 focus-within:border-purple-400/60 sm:gap-4 sm:rounded-3xl sm:p-3"
-      >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-400/20 to-purple-500/20 text-green-400 sm:h-16 sm:w-16 sm:rounded-2xl">
-          <Search className="search-icon h-6 w-6 sm:h-8 sm:w-8" />
-        </div>
+    <div className={`cb-king-search-wrap ${className}`}>
+      <div className="cb-king-mascot" aria-hidden="true">
+        <Image
+          src="/chitrobari-king-cat.png"
+          alt=""
+          width={420}
+          height={280}
+          priority={false}
+          draggable={false}
+          className="cb-king-mascot-image"
+        />
+      </div>
+
+      <form onSubmit={handleSubmit} className="cb-king-search">
+        <Search className="cb-king-search-icon" />
 
         <input
           type="search"
@@ -45,85 +52,166 @@ export default function SearchBar({
           onChange={(event) => setQuery(event.target.value)}
           placeholder={placeholder}
           aria-label="Search movies and series"
-          className="min-w-0 flex-1 bg-transparent py-3 text-base font-medium text-white outline-none placeholder:text-gray-500 sm:py-4 sm:text-lg"
         />
 
-        <button
-          type="submit"
-          disabled={!query.trim()}
-          className="group flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 px-4 py-3 font-bold text-white shadow-lg shadow-green-900/20 transition-all duration-300 hover:scale-105 hover:from-green-400 hover:to-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-7 sm:py-4"
-        >
-          <span className="hidden sm:inline">Search</span>
-          <Sparkles className="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" />
+        <button type="submit" disabled={!query.trim()} aria-label="Search">
+          <Search />
         </button>
       </form>
 
       <style jsx>{`
-        .search-glow {
-          animation: searchFloat 4s ease-in-out infinite;
+        .cb-king-search-wrap {
+          position: relative;
+          width: 100%;
+          max-width: 760px;
+          margin: 0 auto;
+          padding-top: 65px;
+          isolation: isolate;
         }
 
-        .search-glow::before {
-          content: "";
+        .cb-king-mascot {
           position: absolute;
-          inset: -2px;
-          z-index: -1;
-          border-radius: inherit;
-          background: linear-gradient(
-            120deg,
-            rgba(34, 197, 94, 0.45),
-            rgba(168, 85, 247, 0.45),
-            rgba(34, 197, 94, 0.45)
-          );
-          background-size: 200% 200%;
-          filter: blur(12px);
-          opacity: 0.35;
-          animation: borderFlow 5s linear infinite;
+          z-index: 3;
+          top: -2px;
+          left: 50%;
+          width: 132px;
+          height: 105px;
+          transform: translateX(-50%);
+          pointer-events: none;
+          animation: cbKingRest 5s ease-in-out infinite;
+          transform-origin: center bottom;
         }
 
-        .search-icon {
-          animation: iconPulse 2.5s ease-in-out infinite;
+        .cb-king-mascot-image {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          filter:
+            drop-shadow(0 0 8px rgba(255, 35, 35, .45))
+            drop-shadow(0 5px 9px rgba(0, 0, 0, .8));
+          user-select: none;
         }
 
-        .search-glow:focus-within::before {
-          opacity: 0.8;
-          filter: blur(17px);
+        .cb-king-search {
+          position: relative;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-height: 62px;
+          padding: 7px 8px 7px 17px;
+          border: 1px solid rgba(255, 50, 50, .8);
+          border-radius: 999px;
+          background: linear-gradient(110deg, #100909, #050505 65%, #160707);
+          box-shadow:
+            0 0 8px rgba(255, 25, 25, .45),
+            0 0 22px rgba(180, 0, 0, .22),
+            inset 0 1px rgba(255, 255, 255, .07);
+          transition: border-color .25s ease, box-shadow .25s ease;
         }
 
-        @keyframes borderFlow {
-          0% {
-            background-position: 0% 50%;
+        .cb-king-search:focus-within {
+          border-color: #ff7777;
+          box-shadow:
+            0 0 12px rgba(255, 30, 30, .65),
+            0 0 30px rgba(200, 0, 0, .3);
+        }
+
+        .cb-king-search-icon {
+          flex: 0 0 21px;
+          width: 21px;
+          height: 21px;
+          color: #ff7777;
+        }
+
+        .cb-king-search input {
+          flex: 1;
+          width: 100%;
+          min-width: 0;
+          border: 0;
+          outline: 0;
+          background: transparent;
+          color: #fff;
+          font-size: 14px;
+          font-weight: 500;
+        }
+
+        .cb-king-search input::placeholder {
+          color: #938787;
+        }
+
+        .cb-king-search button {
+          display: grid;
+          flex: 0 0 47px;
+          width: 47px;
+          height: 47px;
+          place-items: center;
+          border: 1px solid rgba(255, 150, 150, .4);
+          border-radius: 50%;
+          background: linear-gradient(145deg, #ff4444, #b90012);
+          color: white;
+          box-shadow: 0 0 13px rgba(255, 20, 30, .55);
+          transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .cb-king-search button:not(:disabled):hover {
+          transform: scale(1.06);
+          box-shadow: 0 0 20px rgba(255, 25, 35, .8);
+        }
+
+        .cb-king-search button:disabled {
+          opacity: .55;
+          cursor: not-allowed;
+        }
+
+        .cb-king-search button svg {
+          width: 21px;
+          height: 21px;
+        }
+
+        @keyframes cbKingRest {
+          0%, 72%, 100% {
+            transform: translate(-50%, 0) rotate(0deg);
           }
-          50% {
-            background-position: 100% 50%;
+          78% {
+            transform: translate(-50%, -5px) rotate(-2deg);
           }
-          100% {
-            background-position: 0% 50%;
+          85% {
+            transform: translate(-50%, -2px) rotate(1deg);
+          }
+          92% {
+            transform: translate(-50%, 0) rotate(0deg);
           }
         }
 
-        @keyframes iconPulse {
-          0%, 100% {
-            transform: scale(1);
+        @media (max-width: 480px) {
+          .cb-king-search-wrap {
+            padding-top: 55px;
           }
-          50% {
-            transform: scale(1.12);
-          }
-        }
 
-        @keyframes searchFloat {
-          0%, 100% {
-            transform: translateY(0);
+          .cb-king-mascot {
+            width: 108px;
+            height: 86px;
           }
-          50% {
-            transform: translateY(-2px);
+
+          .cb-king-search {
+            min-height: 55px;
+            gap: 9px;
+            padding: 6px 7px 6px 13px;
+          }
+
+          .cb-king-search input {
+            font-size: 12px;
+          }
+
+          .cb-king-search button {
+            flex-basis: 42px;
+            width: 42px;
+            height: 42px;
           }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .search-glow,
-          .search-glow::before,
-          .search-icon {
+          .cb-king-mascot {
             animation: none;
           }
         }
