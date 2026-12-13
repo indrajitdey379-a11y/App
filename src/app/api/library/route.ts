@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import type { ObjectId } from "mongodb";
 import { auth } from "@/lib/auth";
 import { getDatabase } from "@/lib/mongodb";
 
@@ -28,18 +29,32 @@ async function getCurrentUser() {
 
 async function getLibraryCollection() {
   const db = await getDatabase();
-  const collection = db.collection<LibraryItem>("user_library_items");
+
+  const collection =
+    db.collection<LibraryItem>("user_library_items");
 
   await collection.createIndex(
-    { userId: 1, kind: 1, mediaId: 1 },
-    { unique: true, name: "unique_user_library_media" }
+    {
+      userId: 1,
+      kind: 1,
+      mediaId: 1,
+    },
+    {
+      unique: true,
+      name: "unique_user_library_media",
+    }
   );
 
   return collection;
 }
 
-function isValidKind(value: string | null): value is LibraryKind {
-  return value === "watchlist" || value === "history";
+function isValidKind(
+  value: string | null
+): value is LibraryKind {
+  return (
+    value === "watchlist" ||
+    value === "history"
+  );
 }
 
 // GET: নিজের Watchlist অথবা History দেখানো
@@ -67,12 +82,22 @@ export async function GET(request: Request) {
     const collection = await getLibraryCollection();
 
     const items = await collection
-      .find({ userId: user.id, kind })
-      .sort(kind === "history" ? { watchedAt: -1 } : { createdAt: -1 })
+      .find({
+        userId: user.id,
+        kind,
+      })
+      .sort(
+        kind === "history"
+          ? { watchedAt: -1 }
+          : { createdAt: -1 }
+      )
       .limit(kind === "history" ? 50 : 200)
       .toArray();
 
-    return NextResponse.json({ items });
+    return NextResponse.json({
+      items,
+    });
+
   } catch (error) {
     console.error("Library GET error:", error);
 
@@ -98,12 +123,22 @@ export async function POST(request: Request) {
     const body = await request.json();
 
     const kind = body.kind;
+
     const mediaId =
-      typeof body.mediaId === "string" ? body.mediaId.trim() : "";
+      typeof body.mediaId === "string"
+        ? body.mediaId.trim()
+        : "";
+
     const title =
-      typeof body.title === "string" ? body.title.trim() : "";
+      typeof body.title === "string"
+        ? body.title.trim()
+        : "";
+
     const poster =
-      typeof body.poster === "string" ? body.poster.trim() : "";
+      typeof body.poster === "string"
+        ? body.poster.trim()
+        : "";
+
     const mediaType = body.mediaType;
     const year = Number(body.releaseYear);
 
@@ -119,7 +154,11 @@ export async function POST(request: Request) {
       );
     }
 
-    if (mediaId.length > 200 || title.length > 300 || poster.length > 2000) {
+    if (
+      mediaId.length > 200 ||
+      title.length > 300 ||
+      poster.length > 2000
+    ) {
       return NextResponse.json(
         { error: "Input is too long." },
         { status: 400 }
@@ -135,7 +174,11 @@ export async function POST(request: Request) {
       mediaType,
     };
 
-    if (Number.isInteger(year) && year >= 1800 && year <= 2200) {
+    if (
+      Number.isInteger(year) &&
+      year >= 1800 &&
+      year <= 2200
+    ) {
       update.releaseYear = year;
     }
 
@@ -144,7 +187,11 @@ export async function POST(request: Request) {
     }
 
     await collection.updateOne(
-      { userId: user.id, kind, mediaId },
+      {
+        userId: user.id,
+        kind,
+        mediaId,
+      },
       {
         $set: update,
         $setOnInsert: {
@@ -154,21 +201,32 @@ export async function POST(request: Request) {
           createdAt: now,
         },
       },
-      { upsert: true }
+      {
+        upsert: true,
+      }
     );
 
     // History-তে সর্বশেষ ৫০টি রেকর্ড রাখা হবে
     if (kind === "history") {
       const oldItems = await collection
-        .find({ userId: user.id, kind: "history" })
-        .sort({ watchedAt: -1 })
+        .find({
+          userId: user.id,
+          kind: "history",
+        })
+        .sort({
+          watchedAt: -1,
+        })
         .skip(50)
-        .project<{ _id: unknown }>({ _id: 1 })
+        .project<{ _id: ObjectId }>({
+          _id: 1,
+        })
         .toArray();
 
       if (oldItems.length > 0) {
         await collection.deleteMany({
-          _id: { $in: oldItems.map((item) => item._id) },
+          _id: {
+            $in: oldItems.map((item) => item._id),
+          },
           userId: user.id,
         });
       }
@@ -178,6 +236,7 @@ export async function POST(request: Request) {
       success: true,
       message: "Library updated successfully.",
     });
+
   } catch (error) {
     console.error("Library POST error:", error);
 
@@ -201,6 +260,7 @@ export async function DELETE(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
+
     const kind = searchParams.get("kind");
     const mediaId = searchParams.get("mediaId");
 
@@ -223,6 +283,7 @@ export async function DELETE(request: Request) {
       success: true,
       deleted: result.deletedCount > 0,
     });
+
   } catch (error) {
     console.error("Library DELETE error:", error);
 
