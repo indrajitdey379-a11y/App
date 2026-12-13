@@ -3,15 +3,23 @@ import "server-only";
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
+const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 export interface CatalogMedia {
   id: string;
+  catalogId: string;
+  tmdbId: number | null;
+
   title: string;
   originalFileName: string;
-  tmdbQuery?: string;
+  tmdbQuery: string;
 
   type: "movie" | "series";
   year: number | null;
+
+  overview: string;
+  poster: string | null;
+  backdrop: string | null;
 
   season: number | null;
   episode: number | null;
@@ -22,15 +30,18 @@ export interface CatalogMedia {
 
   print: string | null;
   source: string | null;
+  sources: string[];
   codec: string | null;
-  audio: string | null;
 
+  audio: string | null;
   resolution: string | null;
 
   language: string | null;
   languages: string[];
 
   episodes: string[];
+
+  seasonPackCount: number;
 
   fileSize: number;
   fileCount: number;
@@ -69,15 +80,23 @@ export interface CatalogResult {
 
 interface RailwayCatalogItem {
   id?: string;
+  catalogId?: string;
+  tmdbId?: number | null;
+
   title?: string;
-  tmdbQuery?: string;
   originalFileName?: string;
+  tmdbQuery?: string;
 
   type?: "movie" | "series";
   year?: number | null;
 
+  overview?: string;
+  posterPath?: string | null;
+  backdropPath?: string | null;
+
   quality?: string | null;
   qualities?: string[];
+  sources?: string[];
 
   print?: string | null;
   source?: string | null;
@@ -87,6 +106,9 @@ interface RailwayCatalogItem {
   languages?: string[];
 
   episodes?: string[];
+  seasons?: number[];
+
+  seasonPackCount?: number;
 
   hasCover?: boolean;
   totalSeasons?: number;
@@ -102,7 +124,6 @@ interface RailwayCatalogResponse {
   error?: string;
 
   items?: RailwayCatalogItem[];
-
   query?: string;
 
   pagination?: {
@@ -141,9 +162,7 @@ function getApiConfiguration(): {
   try {
     baseUrl = new URL(rawBaseUrl);
   } catch {
-    throw new Error(
-      "BOT_API_URL must be a valid absolute URL."
-    );
+    throw new Error("BOT_API_URL must be a valid URL.");
   }
 
   if (
@@ -153,58 +172,98 @@ function getApiConfiguration(): {
     throw new Error("BOT_API_URL must use HTTP or HTTPS.");
   }
 
-  return {
-    baseUrl,
-    apiKey,
-  };
+  return { baseUrl, apiKey };
 }
 
 function cleanStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    return [];
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(
+      (item): item is string =>
+        typeof item === "string" && item.trim().length > 0
+    )
+    .map((item) => item.trim());
+}
+
+function safeNumber(value: unknown): number {
+  const number = Number(value);
+
+  return Number.isFinite(number) && number >= 0
+    ? number
+    : 0;
+}
+
+function tmdbImage(
+  path: string | null | undefined,
+  size: "w342" | "w500" | "w780" | "original"
+): string | null {
+  if (
+    typeof path !== "string" ||
+    !path.trim() ||
+    !path.startsWith("/")
+  ) {
+    return null;
   }
 
-  return value.filter(
-    (item): item is string =>
-      typeof item === "string" &&
-      item.trim().length > 0
-  );
+  return `${TMDB_IMAGE_BASE}/${size}${path}`;
 }
 
 function normalizeItem(
   raw: RailwayCatalogItem
 ): CatalogMedia | null {
-  if (!raw || !raw.id || !raw.title) {
+  if (
+    !raw ||
+    typeof raw.id !== "string" ||
+    !raw.id.trim() ||
+    typeof raw.catalogId !== "string" ||
+    !raw.catalogId.trim() ||
+    typeof raw.title !== "string" ||
+    !raw.title.trim()
+  ) {
     return null;
   }
 
-  const type =
-    raw.type === "series" ? "series" : "movie";
+  if (raw.type !== "movie" && raw.type !== "series") {
+    return null;
+  }
 
   const qualities = cleanStringArray(raw.qualities);
   const languages = cleanStringArray(raw.languages);
-  const episodes = cleanStringArray(raw.episodes);
+  const sources = cleanStringArray(raw.sources);
 
   return {
-    id: String(raw.id),
-    title: String(raw.title),
+    id: raw.id,
+    catalogId: raw.catalogId,
+
+    tmdbId:
+      typeof raw.tmdbId === "number"
+        ? raw.tmdbId
+        : null,
+
+    title: raw.title.trim(),
 
     originalFileName:
       typeof raw.originalFileName === "string"
         ? raw.originalFileName
         : "",
 
-    tmdbQuery:
-      typeof raw.tmdbQuery === "string"
-        ? raw.tmdbQuery
-        : String(raw.title),
+    tmdbQuery: raw.title.trim(),
 
-    type,
+    type: raw.type,
 
     year:
       typeof raw.year === "number"
         ? raw.year
         : null,
+
+    overview:
+      typeof raw.overview === "string"
+        ? raw.overview
+        : "",
+
+    poster: tmdbImage(raw.posterPath, "w500"),
+    backdrop: tmdbImage(raw.backdropPath, "w780"),
 
     season: null,
     episode: null,
@@ -225,57 +284,40 @@ function normalizeItem(
     source:
       typeof raw.source === "string"
         ? raw.source
-        : null,
+        : sources.join(", ") || null,
+
+    sources,
 
     codec:
       typeof raw.codec === "string"
         ? raw.codec
         : null,
 
-    resolution: null,
     audio: null,
+    resolution: null,
 
     language:
-      typeof raw.language === "string"
-        ? raw.language
-        : languages[0] || null,
+      languages[0] || null,
 
     languages,
 
     episodes:
-      type === "series" ? episodes : [],
+      raw.type === "series"
+        ? cleanStringArray(raw.episodes)
+        : [],
 
-    fileSize:
-      typeof raw.fileSize === "number"
-        ? raw.fileSize
-        : 0,
+    seasonPackCount: safeNumber(raw.seasonPackCount),
 
-    fileCount:
-      typeof raw.fileCount === "number"
-        ? raw.fileCount
-        : 0,
+    fileSize: safeNumber(raw.fileSize),
+    fileCount: safeNumber(raw.fileCount),
 
-    hasCover: Boolean(raw.hasCover),
+    hasCover: Boolean(raw.posterPath || raw.hasCover),
 
-    totalSeasons:
-      typeof raw.totalSeasons === "number"
-        ? raw.totalSeasons
-        : 0,
-
-    totalEpisodes:
-      typeof raw.totalEpisodes === "number"
-        ? raw.totalEpisodes
-        : 0,
+    totalSeasons: safeNumber(raw.totalSeasons),
+    totalEpisodes: safeNumber(raw.totalEpisodes),
   };
 }
 
-/**
- * Fetch grouped catalogue from Railway.
- *
- * No direct MongoDB access.
- * No local grouping.
- * No local pagination.
- */
 async function fetchRailwayCatalog(
   options: CatalogOptions
 ): Promise<CatalogResult> {
@@ -293,10 +335,7 @@ async function fetchRailwayCatalog(
 
   const limit = Math.min(
     MAX_LIMIT,
-    Math.max(
-      1,
-      Math.floor(options.limit || DEFAULT_LIMIT)
-    )
+    Math.max(1, Math.floor(options.limit || DEFAULT_LIMIT))
   );
 
   const url = new URL(
@@ -320,12 +359,10 @@ async function fetchRailwayCatalog(
   try {
     response = await fetch(url.toString(), {
       method: "GET",
-
       headers: {
         Accept: "application/json",
         "X-API-Key": apiKey,
       },
-
       cache: "no-store",
       signal: AbortSignal.timeout(25000),
     });
@@ -376,10 +413,10 @@ async function fetchRailwayCatalog(
   const remotePagination = data.pagination || {};
   const remoteSummary = data.summary || {};
 
-  const total = Number(remotePagination.total) || 0;
+  const total = safeNumber(remotePagination.total);
 
   const totalPages =
-    Number(remotePagination.totalPages) ||
+    safeNumber(remotePagination.totalPages) ||
     Math.ceil(total / limit);
 
   return {
@@ -387,31 +424,22 @@ async function fetchRailwayCatalog(
     query,
 
     pagination: {
-      page:
-        Number(remotePagination.page) || page,
-
-      limit:
-        Number(remotePagination.limit) || limit,
-
+      page: safeNumber(remotePagination.page) || page,
+      limit: safeNumber(remotePagination.limit) || limit,
       total,
       totalPages,
 
       hasNextPage:
-        Boolean(remotePagination.hasNextPage),
+        remotePagination.hasNextPage === true,
 
       hasPreviousPage:
-        Boolean(remotePagination.hasPreviousPage),
+        remotePagination.hasPreviousPage === true,
     },
 
     summary: {
-      total:
-        Number(remoteSummary.total) || total,
-
-      movies:
-        Number(remoteSummary.movies) || 0,
-
-      series:
-        Number(remoteSummary.series) || 0,
+      total: safeNumber(remoteSummary.total) || total,
+      movies: safeNumber(remoteSummary.movies),
+      series: safeNumber(remoteSummary.series),
     },
   };
 }
