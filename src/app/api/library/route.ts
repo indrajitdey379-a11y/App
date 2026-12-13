@@ -15,6 +15,7 @@ interface LibraryItem {
   poster?: string;
   mediaType: "movie" | "series";
   releaseYear?: number;
+  rating?: number;
   createdAt: Date;
   watchedAt?: Date;
 }
@@ -51,10 +52,7 @@ async function getLibraryCollection() {
 function isValidKind(
   value: string | null
 ): value is LibraryKind {
-  return (
-    value === "watchlist" ||
-    value === "history"
-  );
+  return value === "watchlist" || value === "history";
 }
 
 // GET: নিজের Watchlist অথবা History দেখানো
@@ -91,10 +89,11 @@ export async function GET(request: Request) {
           ? { watchedAt: -1 }
           : { createdAt: -1 }
       )
-      .limit(kind === "history" ? 50 : 200)
+      .limit(kind === "history" ? 10 : 200)
       .toArray();
 
     return NextResponse.json({
+      success: true,
       items,
     });
 
@@ -141,6 +140,7 @@ export async function POST(request: Request) {
 
     const mediaType = body.mediaType;
     const year = Number(body.releaseYear);
+    const rating = Number(body.rating);
 
     if (
       !isValidKind(kind) ||
@@ -182,6 +182,14 @@ export async function POST(request: Request) {
       update.releaseYear = year;
     }
 
+    if (
+      Number.isFinite(rating) &&
+      rating >= 0 &&
+      rating <= 10
+    ) {
+      update.rating = rating;
+    }
+
     if (kind === "history") {
       update.watchedAt = now;
     }
@@ -206,7 +214,7 @@ export async function POST(request: Request) {
       }
     );
 
-    // History-তে সর্বশেষ ৫০টি রেকর্ড রাখা হবে
+    // History-তে সর্বশেষ ১০টি রেকর্ড রাখা হবে
     if (kind === "history") {
       const oldItems = await collection
         .find({
@@ -216,7 +224,7 @@ export async function POST(request: Request) {
         .sort({
           watchedAt: -1,
         })
-        .skip(50)
+        .skip(10)
         .project<{ _id: ObjectId }>({
           _id: 1,
         })
@@ -228,6 +236,7 @@ export async function POST(request: Request) {
             $in: oldItems.map((item) => item._id),
           },
           userId: user.id,
+          kind: "history",
         });
       }
     }
@@ -264,7 +273,11 @@ export async function DELETE(request: Request) {
     const kind = searchParams.get("kind");
     const mediaId = searchParams.get("mediaId");
 
-    if (!isValidKind(kind) || !mediaId) {
+    if (
+      !isValidKind(kind) ||
+      !mediaId ||
+      mediaId.length > 200
+    ) {
       return NextResponse.json(
         { error: "Invalid delete request." },
         { status: 400 }
