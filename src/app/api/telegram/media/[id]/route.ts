@@ -1,62 +1,76 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-import {
-  getBotFileById,
-  getBotFileCollection,
-} from "@/lib/telegram/bot-database";
-
-import { parseBotFileName } from "@/lib/telegram/file-parser";
-
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const VIDEO_EXTENSIONS = [
-  "mkv",
-  "mp4",
-  "avi",
-  "mov",
-  "m4v",
-  "webm",
-  "ts",
-  "mpeg",
-  "mpg",
-  "wmv",
-  "flv",
-];
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+interface RailwayMediaResponse {
+  success?: boolean;
+  error?: string;
+  message?: string;
+  data?: {
+    id: string;
+    title: string;
+    type: "movie" | "series";
+    year?: number | null;
+    variants?: Array<{
+      id: string;
+      quality: string | null;
+      resolution: string | null;
+      source: string | null;
+      codec: string | null;
+      audio: string | null;
+      language: string | null;
+      fileSize: number;
+    }>;
+    seasons?: Array<{
+      seasonNumber: number;
+      episodes: Array<{
+        episodeNumber: number;
+        title: string;
+        variants: Array<{
+          id: string;
+          quality: string | null;
+          resolution: string | null;
+          source: string | null;
+          codec: string | null;
+          audio: string | null;
+          language: string | null;
+          fileSize: number;
+        }>;
+      }>;
+    }>;
+  };
 }
 
-function normalizeTitle(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
-}
+function getApiConfiguration() {
+  const rawBaseUrl = process.env.BOT_API_URL?.trim();
+  const apiKey = process.env.WEBSITE_API_KEY?.trim();
 
-interface MediaVariant {
-  id: string;
-  quality: string | null;
-  resolution: string | null;
-  source: string | null;
-  codec: string | null;
-  audio: string | null;
-  language: string | null;
-  fileSize: number;
-}
+  if (!rawBaseUrl) {
+    throw new Error("BOT_API_URL is missing.");
+  }
 
-function sortQualities<T extends { quality: string | null }>(
-  items: T[]
-): T[] {
-  return [...items].sort((a, b) => {
-    const first = Number.parseInt(a.quality || "0", 10) || 0;
-    const second = Number.parseInt(b.quality || "0", 10) || 0;
+  if (!apiKey) {
+    throw new Error("WEBSITE_API_KEY is missing.");
+  }
 
-    return second - first;
-  });
+  let baseUrl: URL;
+
+  try {
+    baseUrl = new URL(rawBaseUrl);
+  } catch {
+    throw new Error("BOT_API_URL is invalid.");
+  }
+
+  if (
+    baseUrl.protocol !== "https:" &&
+    baseUrl.protocol !== "http:"
+  ) {
+    throw new Error("BOT_API_URL must use HTTP or HTTPS.");
+  }
+
+  return { baseUrl, apiKey };
 }
 
 export async function GET(
@@ -76,221 +90,92 @@ export async function GET(
       );
     }
 
-    const selectedFile = await getBotFileById(id);
+    const { baseUrl, apiKey } = getApiConfiguration();
 
-    if (!selectedFile) {
+    const url = new URL(
+      `/api/website/media/${encodeURIComponent(id)}`,
+      baseUrl.origin
+    );
+
+    let response: Response;
+
+    try {
+      response = await fetch(url.toString(), {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "X-API-Key": apiKey,
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(25000),
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unknown network error";
+
+      console.error(
+        "[ChitroBari] Railway media API connection failed:",
+        message
+      );
+
       return NextResponse.json(
         {
           success: false,
-          message: "Media not found.",
+          message: "Unable to connect to the media server.",
         },
-        { status: 404 }
+        { status: 502 }
       );
     }
 
-    const selected = parseBotFileName(
-      selectedFile.file_name || ""
-    );
+    const result =
+      (await response.json().catch(() => null)) as
+        | RailwayMediaResponse
+        | null;
+
+    if (!response.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            result?.error ||
+            result?.message ||
+            "Railway media API request failed.",
+        },
+        { status: response.status }
+      );
+    }
 
     if (
-      !selected.title ||
-      selected.type === "unknown" ||
-      selected.title.length < 2
+      !result ||
+      result.success !== true ||
+      !result.data
     ) {
       return NextResponse.json(
         {
           success: false,
-          message: "Unable to identify this media title.",
+          message:
+            result?.error ||
+            result?.message ||
+            "Invalid media details response.",
         },
-        { status: 422 }
+        { status: 502 }
       );
     }
 
-    const flexibleTitle = escapeRegex(selected.title)
-      .replace(/\s+/g, "[\\s._-]+");
-
-    const collection = await getBotFileCollection();
-
-    const videoFilter = {
-      $or: [
-        { file_type: { $regex: /^video$/i } },
-        { mime_type: { $regex: /^video\//i } },
-        {
-          file_name: {
-            $regex: `\\.(${VIDEO_EXTENSIONS.join("|")})$`,
-            $options: "i",
-          },
-        },
-      ],
-    };
-
-    // কোনো fixed 250-file limit রাখা হয়নি।
-    // একই Title-এর সব matching video file সংগ্রহ করা হবে।
-    const candidates = await collection
-      .find({
-        $and: [
-          videoFilter,
-          {
-            file_name: {
-              $regex: flexibleTitle,
-              $options: "i",
-            },
-          },
-        ],
-      })
-      .sort({ _id: -1 })
-      .toArray();
-
-    const selectedNormalized = normalizeTitle(selected.title);
-
-    const matchingFiles = candidates
-      .map((file) => {
-        const parsed = parseBotFileName(
-          file.file_name || ""
-        );
-
-        return {
-          id: String(file._id),
-          title: parsed.title,
-          type: parsed.type,
-          year: parsed.year,
-          season: parsed.season,
-          episode: parsed.episode,
-          episodeTitle: parsed.episodeTitle,
-          quality: parsed.quality,
-          resolution: parsed.resolution,
-          source: parsed.source,
-          codec: parsed.codec,
-          audio: parsed.audio,
-          language: parsed.language,
-          fileSize: Number(file.file_size) || 0,
-        };
-      })
-      .filter((file) => {
-        if (file.type !== selected.type) {
-          return false;
-        }
-
-        if (
-          normalizeTitle(file.title) !== selectedNormalized
-        ) {
-          return false;
-        }
-
-        if (
-          selected.year &&
-          file.year &&
-          selected.year !== file.year
-        ) {
-          return false;
-        }
-
-        return true;
-      });
-
-    // MOVIE DETAILS
-    if (selected.type === "movie") {
-      const variants: MediaVariant[] = sortQualities(
-        matchingFiles.map((file) => ({
-          id: file.id,
-          quality: file.quality,
-          resolution: file.resolution,
-          source: file.source,
-          codec: file.codec,
-          audio: file.audio,
-          language: file.language,
-          fileSize: file.fileSize,
-        }))
-      );
-
-      return NextResponse.json({
+    return NextResponse.json(
+      {
         success: true,
-        data: {
-          id,
-          title: selected.title,
-          type: "movie",
-          year: selected.year,
-          variants,
-        },
-      });
-    }
-
-    // SERIES DETAILS
-    const seasonMap = new Map<
-      number,
-      Map<
-        number,
-        {
-          episodeNumber: number;
-          title: string;
-          variants: MediaVariant[];
-        }
-      >
-    >();
-
-    for (const file of matchingFiles) {
-      if (
-        file.season === null ||
-        file.season === undefined ||
-        file.episode === null ||
-        file.episode === undefined
-      ) {
-        continue;
-      }
-
-      if (!seasonMap.has(file.season)) {
-        seasonMap.set(file.season, new Map());
-      }
-
-      const episodes = seasonMap.get(file.season)!;
-
-      if (!episodes.has(file.episode)) {
-        episodes.set(file.episode, {
-          episodeNumber: file.episode,
-          title:
-            file.episodeTitle ||
-            `Episode ${file.episode}`,
-          variants: [],
-        });
-      }
-
-      const episode = episodes.get(file.episode)!;
-
-      episode.variants.push({
-        id: file.id,
-        quality: file.quality,
-        resolution: file.resolution,
-        source: file.source,
-        codec: file.codec,
-        audio: file.audio,
-        language: file.language,
-        fileSize: file.fileSize,
-      });
-    }
-
-    const seasons = Array.from(seasonMap.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([seasonNumber, episodes]) => ({
-        seasonNumber,
-        episodes: Array.from(episodes.values())
-          .sort(
-            (a, b) => a.episodeNumber - b.episodeNumber
-          )
-          .map((episode) => ({
-            ...episode,
-            variants: sortQualities(episode.variants),
-          })),
-      }));
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        id,
-        title: selected.title,
-        type: "series",
-        seasons,
+        data: result.data,
       },
-    });
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
   } catch (error) {
     console.error(
       "[ChitroBari] Media detail API error:",
