@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import {
   Search,
-  Loader2,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 
 import MediaGrid from "@/components/media/MediaGrid";
+import ChitroBariLoader from "@/components/common/ChitroBariLoader";
 import type { Media } from "@/types/media";
 
 interface CatalogItem {
@@ -285,30 +285,29 @@ export default function SearchResults({
         )}
       </div>
 
+      {/* CHITROBARI LOADING */}
       {loading && (
-        <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#101a22]">
-          <Loader2
-            size={30}
-            className="animate-spin text-emerald-400"
-          />
-          <p className="text-sm text-slate-400">
-            Searching ChitroBari library...
-          </p>
+        <div className="overflow-hidden rounded-2xl">
+          <ChitroBariLoader />
         </div>
       )}
 
+      {/* ERROR */}
       {error && !loading && (
         <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-6 text-center">
           <AlertCircle
             size={30}
             className="mx-auto text-red-400"
           />
+
           <h3 className="mt-3 font-bold text-white">
             Search failed
           </h3>
+
           <p className="mt-2 break-words text-sm text-slate-400">
             {error}
           </p>
+
           <button
             type="button"
             onClick={() => window.location.reload()}
@@ -319,25 +318,27 @@ export default function SearchResults({
         </div>
       )}
 
+      {/* NO RESULTS */}
       {!loading && !error && items.length === 0 && (
         <div className="rounded-2xl border border-white/10 bg-[#101a22] px-6 py-12 text-center">
           <Film
             size={38}
             className="mx-auto text-slate-500"
           />
+
           <h3 className="mt-4 text-lg font-bold text-white">
             No matching titles found
           </h3>
+
           <p className="mt-2 text-sm text-slate-400">
             Try another movie or series name.
           </p>
         </div>
       )}
 
+      {/* SEARCH RESULTS */}
       {!loading && !error && items.length > 0 && (
         <>
-          {/* Same two-column card grid as the home page.
-              MovieCard provides the clickable details link. */}
           <MediaGrid
             items={items}
             emptyMessage="No matching titles found."
