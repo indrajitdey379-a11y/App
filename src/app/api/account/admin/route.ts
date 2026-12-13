@@ -15,13 +15,15 @@ const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 
 interface AdminLoginAttempt {
-  _id: string;
+  key: string;
   attempts: number;
   expiresAt: Date;
 }
 
 function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
+  return createHash("sha256")
+    .update(token)
+    .digest("hex");
 }
 
 function safeCompare(a: string, b: string) {
@@ -80,14 +82,27 @@ export async function POST(request: NextRequest) {
     const db = await getDatabase();
 
     const attempts =
-      db.collection<AdminLoginAttempt>("admin_login_attempts");
+      db.collection<AdminLoginAttempt>(
+        "admin_login_attempts"
+      );
 
     const sessions = db.collection("admin_sessions");
 
-    // Automatically delete expired rate-limit records.
+    // Automatically remove expired rate-limit records.
     await attempts.createIndex(
       { expiresAt: 1 },
       { expireAfterSeconds: 0 }
+    );
+
+    // Each rate-limit key must be unique.
+    await attempts.createIndex(
+      { key: 1 },
+      {
+        unique: true,
+        partialFilterExpression: {
+          key: { $type: "string" },
+        },
+      }
     );
 
     const forwardedFor =
@@ -100,7 +115,7 @@ export async function POST(request: NextRequest) {
 
     const normalizedUsername = username.toLowerCase();
 
-    // Do not store the real IP or username in the rate-limit key.
+    // Hash IP and username instead of storing them directly.
     const rateKey = createHash("sha256")
       .update(`${ip}:${normalizedUsername}`)
       .digest("hex");
@@ -108,11 +123,14 @@ export async function POST(request: NextRequest) {
     const now = new Date();
 
     const existing = await attempts.findOne({
-      _id: rateKey,
+      key: rateKey,
       expiresAt: { $gt: now },
     });
 
-    if (existing && existing.attempts >= MAX_ATTEMPTS) {
+    if (
+      existing &&
+      existing.attempts >= MAX_ATTEMPTS
+    ) {
       return NextResponse.json(
         {
           error:
@@ -132,17 +150,25 @@ export async function POST(request: NextRequest) {
       safeCompare(password, adminPassword);
 
     if (!validCredentials) {
-      const expiresAt = new Date(Date.now() + WINDOW_MS);
+      const expiresAt = new Date(
+        Date.now() + WINDOW_MS
+      );
 
       const result = await attempts.findOneAndUpdate(
-        { _id: rateKey },
+        { key: rateKey },
         [
           {
             $set: {
+              key: rateKey,
               attempts: {
                 $cond: [
                   { $gt: ["$expiresAt", now] },
-                  { $add: [{ $ifNull: ["$attempts", 0] }, 1] },
+                  {
+                    $add: [
+                      { $ifNull: ["$attempts", 0] },
+                      1,
+                    ],
+                  },
                   1,
                 ],
               },
@@ -162,7 +188,6 @@ export async function POST(request: NextRequest) {
         }
       );
 
-      // MongoDB returns the updated document directly.
       const failedCount = result?.attempts ?? 1;
 
       if (failedCount >= MAX_ATTEMPTS) {
@@ -187,8 +212,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Successful login clears the failed-attempt counter.
-    await attempts.deleteOne({ _id: rateKey });
+    await attempts.deleteOne({
+      key: rateKey,
+    });
 
+    // Generate a secure random session token.
     const token = randomBytes(32).toString("hex");
 
     await sessions.insertOne({
@@ -196,7 +224,9 @@ export async function POST(request: NextRequest) {
       role: "admin",
       username: adminUsername,
       createdAt: new Date(),
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      expiresAt: new Date(
+        Date.now() + 24 * 60 * 60 * 1000
+      ),
     });
 
     const response = NextResponse.json({
