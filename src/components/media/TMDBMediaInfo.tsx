@@ -1,18 +1,17 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   CalendarDays,
-  Star,
-  Film,
-  Clapperboard,
-  Image as ImageIcon,
-  ExternalLink,
   Clock3,
-  Play,
-  Tv,
+  ExternalLink,
+  Film,
+  Image as ImageIcon,
   Info,
+  Play,
+  Star,
+  Tv,
 } from "lucide-react";
 
 interface Props {
@@ -21,14 +20,10 @@ interface Props {
   year?: number | null;
 }
 
-interface SearchData {
-  tmdbId: number;
-  title: string;
-  poster: string | null;
-  backdrop: string | null;
-  description: string;
-  releaseYear: number | null;
-  rating: number | null;
+interface Backdrop {
+  url: string;
+  width: number;
+  height: number;
 }
 
 interface DetailsData {
@@ -39,11 +34,7 @@ interface DetailsData {
   tagline: string;
   poster: string | null;
   backdrop: string | null;
-  backdrops: {
-    url: string;
-    width: number;
-    height: number;
-  }[];
+  backdrops: Backdrop[];
   releaseDate: string | null;
   releaseYear: number | null;
   lastAirDate: string | null;
@@ -63,7 +54,9 @@ interface DetailsData {
 interface SearchResponse {
   success: boolean;
   found?: boolean;
-  data?: SearchData | null;
+  data?: {
+    tmdbId: number;
+  } | null;
   message?: string;
 }
 
@@ -73,53 +66,68 @@ interface DetailsResponse {
   message?: string;
 }
 
+function formatDate(value: string | null): string {
+  if (!value) return "Not Available";
+
+  const date = new Date(`${value}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  return date.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 function NotAvailable({ label }: { label: string }) {
   return (
-    <div className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 bg-white/[0.025] p-4 text-center">
-      <ImageIcon size={23} className="text-slate-600" />
-      <span className="text-xs font-semibold text-slate-500">
+    <div className="border border-dashed border-[#444444] bg-[#0b0b0b] px-4 py-7 text-center">
+      <ImageIcon
+        size={25}
+        className="mx-auto text-[#777777]"
+      />
+      <p className="mt-2 text-xs font-semibold text-[#999999]">
         {label}: Not Available
-      </span>
+      </p>
+    </div>
+  );
+}
+
+function InfoItem({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="border-b border-[#303030] py-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#888888]">
+        {label}
+      </p>
+      <p className="mt-1 break-words text-sm font-semibold leading-6 text-white">
+        {value || "Not Available"}
+      </p>
     </div>
   );
 }
 
 function Section({
-  eyebrow,
   title,
   children,
 }: {
-  eyebrow: string;
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-white/[0.08] bg-[#0c1821] p-4 sm:p-6">
-      <div className="mb-4">
-        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">
-          {eyebrow}
-        </p>
-        <h3 className="mt-1 text-lg font-extrabold text-white sm:text-xl">
-          {title}
-        </h3>
-      </div>
-      {children}
+    <section className="mt-7">
+      <h3 className="border-b-2 border-[#333333] pb-3 text-lg font-extrabold uppercase tracking-wide text-[#ff2929] sm:text-xl">
+        {title}
+      </h3>
+      <div className="pt-4">{children}</div>
     </section>
   );
-}
-
-function formatDate(date: string | null) {
-  if (!date) return "Not Available";
-
-  const parsed = new Date(`${date}T00:00:00`);
-
-  if (Number.isNaN(parsed.getTime())) return date;
-
-  return parsed.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
 }
 
 export default function TMDBMediaInfo({
@@ -134,7 +142,7 @@ export default function TMDBMediaInfo({
   useEffect(() => {
     const controller = new AbortController();
 
-    async function load() {
+    async function loadTMDB() {
       setLoading(true);
       setFailed(false);
       setData(null);
@@ -191,7 +199,8 @@ export default function TMDBMediaInfo({
           !detailsResult.data
         ) {
           throw new Error(
-            detailsResult.message || "TMDB details unavailable."
+            detailsResult.message ||
+              "TMDB details are unavailable."
           );
         }
 
@@ -212,7 +221,7 @@ export default function TMDBMediaInfo({
     }
 
     if (title.trim().length >= 2) {
-      load();
+      void loadTMDB();
     } else {
       setLoading(false);
       setFailed(true);
@@ -221,20 +230,21 @@ export default function TMDBMediaInfo({
     return () => controller.abort();
   }, [title, type, year]);
 
-  const Icon = type === "series" ? Clapperboard : Film;
+  const isSeries = type === "series";
+  const MediaIcon = isSeries ? Tv : Film;
 
   if (loading) {
     return (
-      <section className="mb-7 rounded-2xl border border-white/[0.08] bg-[#0c1821] p-5">
+      <section className="mb-7 bg-black py-6">
         <div className="animate-pulse">
-          <div className="h-5 w-36 rounded bg-white/10" />
+          <div className="h-7 w-48 bg-[#252525]" />
           <div className="mt-5 grid grid-cols-[110px_1fr] gap-4 sm:grid-cols-[170px_1fr]">
-            <div className="aspect-[2/3] rounded-xl bg-white/10" />
+            <div className="aspect-[2/3] bg-[#202020]" />
             <div className="space-y-3 pt-2">
-              <div className="h-7 w-4/5 rounded bg-white/10" />
-              <div className="h-4 w-2/3 rounded bg-white/10" />
-              <div className="h-4 w-full rounded bg-white/10" />
-              <div className="h-4 w-5/6 rounded bg-white/10" />
+              <div className="h-6 w-4/5 bg-[#252525]" />
+              <div className="h-4 w-2/3 bg-[#252525]" />
+              <div className="h-4 w-full bg-[#252525]" />
+              <div className="h-4 w-5/6 bg-[#252525]" />
             </div>
           </div>
         </div>
@@ -244,172 +254,224 @@ export default function TMDBMediaInfo({
 
   if (!data) {
     return (
-      <section className="mb-7 rounded-2xl border border-white/[0.08] bg-[#0c1821] p-5">
-        <div className="flex items-center gap-3">
-          <Icon size={23} className="text-slate-400" />
+      <section className="mb-7 border-y border-[#333333] bg-black py-6">
+        <div className="flex items-center justify-center gap-3">
+          <MediaIcon size={24} className="text-[#ff2929]" />
           <div>
-            <h2 className="font-bold text-white">
+            <h2 className="font-extrabold text-white">
               TMDB Information
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#999999]">
               {failed
-                ? "TMDB information could not be found."
+                ? "TMDB title could not be matched."
                 : "Information unavailable."}
             </p>
           </div>
         </div>
         <div className="mt-4">
-          <NotAvailable label="TMDB details" />
+          <NotAvailable label="TMDB information" />
         </div>
       </section>
     );
   }
 
+  const tmdbType = isSeries ? "tv" : "movie";
+  const tmdbUrl = `https://www.themoviedb.org/${tmdbType}/${data.tmdbId}`;
+
   return (
-    <div className="mb-8 space-y-6">
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0b1720]">
-        {data.backdrop && (
-          <img
-            src={data.backdrop}
-            alt=""
-            className="absolute inset-0 -z-20 h-full w-full object-cover opacity-35"
-          />
-        )}
+    <div className="mb-8 bg-black text-white">
+      {/* Main TMDB information */}
+      <section className="border-y border-[#333333] py-5">
+        <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
+          <span className="inline-flex items-center gap-2 border border-[#444444] px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-white">
+            <MediaIcon size={14} className="text-[#ff2929]" />
+            {isSeries ? "TV Series" : "Movie"}
+          </span>
 
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#071018] via-[#071018]/95 to-[#071018]/65" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#071018] via-transparent to-[#071018]/30" />
+          <span className="border border-[#444444] px-3 py-2 text-[11px] font-bold text-[#cccccc]">
+            TMDB VERIFIED TITLE
+          </span>
+        </div>
 
-        <div className="grid gap-5 p-4 sm:grid-cols-[180px_1fr] sm:items-end sm:gap-7 sm:p-7">
-          <div className="mx-auto w-36 sm:mx-0 sm:w-full">
+        <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-[190px_1fr]">
+          <div className="mx-auto w-40 sm:mx-0 sm:w-full">
             {data.poster ? (
               <img
                 src={data.poster}
                 alt={`${data.title} poster`}
                 loading="lazy"
-                className="aspect-[2/3] w-full rounded-xl border border-white/15 object-cover shadow-2xl"
+                className="aspect-[2/3] w-full border border-[#444444] object-cover"
               />
             ) : (
-              <div className="flex aspect-[2/3] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-white/15 bg-black/30 text-slate-500">
-                <Icon size={38} />
-                <span className="text-xs font-bold">
-                  Not Available
+              <div className="flex aspect-[2/3] flex-col items-center justify-center border border-dashed border-[#444444] bg-[#0b0b0b] text-[#888888]">
+                <ImageIcon size={35} />
+                <span className="mt-3 text-xs font-bold">
+                  Poster Not Available
                 </span>
               </div>
             )}
           </div>
 
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-200">
-              <Icon size={13} />
-              TMDB {type === "series" ? "Series" : "Movie"}
-            </div>
-
-            <h2 className="mt-4 break-words text-2xl font-black leading-tight text-white sm:text-4xl">
+            <h2 className="break-words text-center text-2xl font-black leading-tight sm:text-left sm:text-3xl">
               {data.title}
+              {data.releaseYear ? ` (${data.releaseYear})` : ""}
             </h2>
 
             {data.tagline && (
-              <p className="mt-2 text-sm italic text-slate-300">
+              <p className="mt-3 text-center text-sm italic text-[#bbbbbb] sm:text-left">
                 {data.tagline}
               </p>
             )}
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs font-semibold text-slate-200">
-                <CalendarDays size={14} className="text-emerald-300" />
-                {data.releaseYear || "Year N/A"}
-              </span>
-
-              <span className="inline-flex items-center gap-2 rounded-lg border border-yellow-400/20 bg-yellow-400/10 px-3 py-2 text-xs font-bold text-yellow-300">
-                <Star size={14} fill="currentColor" />
+            <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+              <span className="inline-flex items-center gap-2 border border-[#333333] px-3 py-2 text-xs font-bold text-[#dddddd]">
+                <Star
+                  size={14}
+                  className="text-yellow-400"
+                  fill="currentColor"
+                />
                 {typeof data.rating === "number"
                   ? `${data.rating.toFixed(1)} / 10`
                   : "Rating N/A"}
               </span>
 
+              <span className="inline-flex items-center gap-2 border border-[#333333] px-3 py-2 text-xs font-bold text-[#dddddd]">
+                <CalendarDays
+                  size={14}
+                  className="text-[#ff2929]"
+                />
+                {data.releaseYear || "Year N/A"}
+              </span>
+
               {data.runtime ? (
-                <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-slate-200">
-                  <Clock3 size={14} />
+                <span className="inline-flex items-center gap-2 border border-[#333333] px-3 py-2 text-xs font-bold text-[#dddddd]">
+                  <Clock3 size={14} className="text-[#ff2929]" />
                   {data.runtime} min
                 </span>
               ) : null}
-
-              {data.status && (
-                <span className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-slate-200">
-                  {data.status}
-                </span>
-              )}
             </div>
 
-            <div className="mt-5 flex flex-wrap gap-2">
-              {data.genres.length ? (
+            <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+              {data.genres.length > 0 ? (
                 data.genres.map((genre) => (
                   <span
                     key={genre}
-                    className="rounded-full border border-emerald-300/15 bg-emerald-300/[0.07] px-3 py-1.5 text-xs font-semibold text-emerald-100"
+                    className="border border-[#713030] bg-[#210b0b] px-3 py-1.5 text-xs font-semibold text-[#ffb4b4]"
                   >
                     {genre}
                   </span>
                 ))
               ) : (
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-[#999999]">
                   Genre: Not Available
                 </span>
               )}
             </div>
 
-            <a
-              href={`https://www.themoviedb.org/${type === "series" ? "tv" : "movie"}/${data.tmdbId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white"
-            >
-              View on TMDB <ExternalLink size={13} />
-            </a>
+            <div className="mt-5 text-center sm:text-left">
+              <a
+                href={tmdbUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-[#d71920] px-4 py-3 text-xs font-extrabold text-white transition hover:bg-[#f02028]"
+              >
+                VIEW ON TMDB
+                <ExternalLink size={13} />
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Release Information */}
-      <Section eyebrow="Release Information" title="Release Details">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-white/[0.035] p-4">
-            <p className="text-xs text-slate-500">Release Date</p>
-            <p className="mt-2 text-sm font-bold text-white">
-              {formatDate(data.releaseDate)}
-            </p>
+      {/* Movie information */}
+      {!isSeries && (
+        <Section title="Movie Information">
+          <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+            <InfoItem
+              label="Release Date"
+              value={formatDate(data.releaseDate)}
+            />
+            <InfoItem
+              label="Original Title"
+              value={data.originalTitle || "Not Available"}
+            />
+            <InfoItem
+              label="TMDB Rating"
+              value={
+                data.rating !== null
+                  ? `${data.rating.toFixed(1)} / 10`
+                  : "Not Available"
+              }
+            />
+            <InfoItem
+              label="Total Votes"
+              value={data.voteCount.toLocaleString("en-IN")}
+            />
+            <InfoItem
+              label="Runtime"
+              value={
+                data.runtime
+                  ? `${data.runtime} minutes`
+                  : "Not Available"
+              }
+            />
+            <InfoItem
+              label="Status"
+              value={data.status || "Not Available"}
+            />
           </div>
+        </Section>
+      )}
 
-          {type === "series" && (
-            <div className="rounded-xl bg-white/[0.035] p-4">
-              <p className="text-xs text-slate-500">Last Air Date</p>
-              <p className="mt-2 text-sm font-bold text-white">
-                {formatDate(data.lastAirDate)}
-              </p>
-            </div>
-          )}
-
-          <div className="rounded-xl bg-white/[0.035] p-4">
-            <p className="text-xs text-slate-500">Original Title</p>
-            <p className="mt-2 break-words text-sm font-bold text-white">
-              {data.originalTitle || "Not Available"}
-            </p>
+      {/* Series information */}
+      {isSeries && (
+        <Section title="Series Information">
+          <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+            <InfoItem
+              label="First Air Date"
+              value={formatDate(data.releaseDate)}
+            />
+            <InfoItem
+              label="Last Air Date"
+              value={formatDate(data.lastAirDate)}
+            />
+            <InfoItem
+              label="Original Series Name"
+              value={data.originalTitle || "Not Available"}
+            />
+            <InfoItem
+              label="Series Status"
+              value={data.status || "Not Available"}
+            />
+            <InfoItem
+              label="Episode Runtime"
+              value={
+                data.runtime
+                  ? `${data.runtime} minutes`
+                  : "Not Available"
+              }
+            />
+            <InfoItem
+              label="TMDB Rating"
+              value={
+                data.rating !== null
+                  ? `${data.rating.toFixed(1)} / 10`
+                  : "Not Available"
+              }
+            />
+            <InfoItem
+              label="Total Votes"
+              value={data.voteCount.toLocaleString("en-IN")}
+            />
           </div>
-
-          <div className="rounded-xl bg-white/[0.035] p-4">
-            <p className="text-xs text-slate-500">TMDB Votes</p>
-            <p className="mt-2 text-sm font-bold text-white">
-              {data.voteCount.toLocaleString("en-IN")}
-            </p>
-          </div>
-        </div>
-      </Section>
+        </Section>
+      )}
 
       {/* Description */}
-      <Section eyebrow="Story & Overview" title="About This Title">
+      <Section title={isSeries ? "Series Story" : "Movie Story"}>
         {data.overview ? (
-          <p className="text-sm leading-7 text-slate-300 sm:text-[15px]">
+          <p className="whitespace-pre-line text-sm leading-7 text-[#cccccc] sm:text-[15px]">
             {data.overview}
           </p>
         ) : (
@@ -417,49 +479,49 @@ export default function TMDBMediaInfo({
         )}
       </Section>
 
-      {/* Actual Screenshots */}
-      <Section eyebrow="Visual Gallery" title="ScreenShots">
-        <NotAvailable label="Actual screenshots" />
-        <p className="mt-3 text-[11px] leading-5 text-slate-500">
-          TMDB backdrop images are displayed separately below.
-          They are not labelled as actual movie screenshots.
-        </p>
-      </Section>
-
-      {/* Backdrop Gallery */}
-      <Section eyebrow="TMDB Artwork" title="Backdrop Gallery">
+      {/* TMDB Backdrops only - no separate visual gallery */}
+      <Section title="TMDB Backdrop Gallery">
         {data.backdrops.length > 0 ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {data.backdrops.map((image, index) => (
-              <a
-                key={`${image.url}-${index}`}
-                href={image.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group overflow-hidden rounded-xl border border-white/10 bg-black"
-              >
-                <img
-                  src={image.url}
-                  alt={`${data.title} backdrop ${index + 1}`}
-                  loading="lazy"
-                  className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                />
-              </a>
-            ))}
-          </div>
+          <>
+            <p className="mb-4 text-xs text-[#999999]">
+              {data.backdrops.length} backdrop images from TMDB
+            </p>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {data.backdrops.slice(0, 15).map((image, index) => (
+                <a
+                  key={`${image.url}-${index}`}
+                  href={image.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group block overflow-hidden border border-[#333333] bg-[#101010]"
+                >
+                  <img
+                    src={image.url}
+                    alt={`${data.title} backdrop ${index + 1}`}
+                    loading="lazy"
+                    className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.025]"
+                  />
+                  <p className="border-t border-[#303030] px-3 py-2 text-xs font-semibold text-[#aaaaaa]">
+                    Backdrop {index + 1}
+                  </p>
+                </a>
+              ))}
+            </div>
+          </>
         ) : (
-          <NotAvailable label="Backdrop gallery" />
+          <NotAvailable label="TMDB backdrops" />
         )}
       </Section>
 
-      {/* YouTube Trailer */}
-      <Section eyebrow="Watch Preview" title="Official Trailer">
+      {/* Trailer */}
+      <Section title="Official Trailer">
         {data.trailer ? (
-          <div className="space-y-3">
-            <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
+          <div>
+            <div className="aspect-video overflow-hidden border border-[#333333] bg-[#080808]">
               <iframe
                 src={data.trailer.embedUrl}
-                title={data.trailer.name || "YouTube Trailer"}
+                title={data.trailer.name || "Official Trailer"}
                 className="h-full w-full"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
@@ -471,24 +533,27 @@ export default function TMDBMediaInfo({
               href={data.trailer.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-red-500"
+              className="mt-3 inline-flex items-center gap-2 bg-[#d71920] px-4 py-3 text-xs font-extrabold text-white hover:bg-[#f02028]"
             >
-              <Play size={15} fill="currentColor" />
-              Watch on YouTube
-              <ExternalLink size={13} />
+              <Play size={14} fill="currentColor" />
+              WATCH TRAILER ON YOUTUBE
+              <ExternalLink size={12} />
             </a>
           </div>
         ) : (
-          <NotAvailable label="YouTube trailer" />
+          <NotAvailable label="Official trailer" />
         )}
       </Section>
 
-      <div className="flex items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.025] p-4">
-        <Info size={17} className="mt-0.5 shrink-0 text-emerald-300" />
-        <p className="text-[11px] leading-5 text-slate-500">
-          Movie and series information, ratings and artwork are
-          provided by TMDB. Trailer availability depends on
-          YouTube and TMDB records.
+      <div className="mt-7 flex items-start gap-3 border-y border-[#303030] py-4">
+        <Info
+          size={17}
+          className="mt-0.5 shrink-0 text-[#ff2929]"
+        />
+        <p className="text-[11px] leading-6 text-[#888888]">
+          Movie and series metadata, ratings and artwork are
+          provided by TMDB. Backdrop images are promotional
+          artwork and are not actual movie screenshots.
         </p>
       </div>
     </div>
