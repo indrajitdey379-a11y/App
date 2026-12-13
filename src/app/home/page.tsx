@@ -19,6 +19,7 @@ import {
 import { useMedia } from "@/hooks/useMedia";
 import MediaGrid from "@/components/media/MediaGrid";
 import SearchBar from "@/components/common/SearchBar";
+import ChitroBariLoader from "@/components/common/ChitroBariLoader";
 
 type FilterType = "all" | "movie" | "series";
 
@@ -83,7 +84,6 @@ export default function HomePage() {
           <section className="pt-5 sm:pt-7">
             <div className="relative isolate min-h-[280px] overflow-hidden rounded-2xl border border-red-500/20 bg-[#120808] shadow-xl shadow-red-950/20 sm:min-h-[390px]">
 
-              {/* Featured image */}
               <img
                 src={
                   featuredMedia.backdrop ||
@@ -96,12 +96,10 @@ export default function HomePage() {
                 className="absolute inset-0 z-0 h-full w-full object-cover object-center"
               />
 
-              {/* Dark image overlay */}
               <div className="absolute inset-0 z-10 bg-gradient-to-r from-black via-black/75 to-black/10" />
 
               <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/90 via-transparent to-black/10" />
 
-              {/* Hero content */}
               <div className="relative z-20 flex min-h-[280px] max-w-xl flex-col justify-end p-5 sm:min-h-[390px] sm:p-9">
 
                 <span className="mb-3 flex items-center gap-2 text-[10px] font-black tracking-[0.22em] text-red-400 sm:text-xs">
@@ -280,17 +278,8 @@ export default function HomePage() {
 
         {/* LOADING STATE */}
         {loading && (
-          <div className="mt-6 flex min-h-64 flex-col items-center justify-center gap-4 rounded-xl border border-white/10 bg-[#111111]">
-
-            <RefreshCw
-              size={30}
-              className="animate-spin text-red-500"
-            />
-
-            <p className="text-sm font-semibold text-gray-400">
-              Loading ChitroBari Collection...
-            </p>
-
+          <div className="mt-6 overflow-hidden rounded-xl">
+            <ChitroBariLoader />
           </div>
         )}
 
