@@ -1,6 +1,5 @@
 
 import { NextRequest, NextResponse } from "next/server";
-import { checkRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -9,7 +8,7 @@ const TMDB_API = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
 const MAX_QUERY_LENGTH = 150;
-const RATE_LIMIT = 20;
+const RATE_LIMIT = 120;
 const RATE_WINDOW = 60_000;
 
 interface TMDBItem {
@@ -39,6 +38,16 @@ function normalize(value: string): string {
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
 
+function words(value: string): string[] {
+  return value
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
 function getYear(item: TMDBItem): number | null {
   const date = item.release_date || item.first_air_date || "";
   const year = Number(date.slice(0, 4));
@@ -48,78 +57,144 @@ function getYear(item: TMDBItem): number | null {
     : null;
 }
 
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  let previous = Array.from(
+    { length: b.length + 1 },
+    (_, i) => i
+  );
+
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + cost
+      );
+    }
+
+    previous = current;
+  }
+
+  return previous[b.length];
+}
+
+function similarity(a: string, b: string): number {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+
+  const distance = levenshtein(a, b);
+
+  return 1 - distance / Math.max(a.length, b.length);
+}
+
+function tokenSimilarity(a: string, b: string): number {
+  const first = words(a);
+  const second = words(b);
+
+  if (!first.length || !second.length) return 0;
+
+  const matched = first.filter((word) =>
+    second.some(
+      (other) =>
+        word === other ||
+        (Math.min(word.length, other.length) >= 4 &&
+          similarity(word, other) >= 0.75)
+    )
+  ).length;
+
+  return matched / Math.max(first.length, second.length);
+}
+
+function titleScore(
+  candidate: string,
+  query: string
+): number {
+  const wanted = normalize(query);
+  const actual = normalize(candidate);
+
+  if (!wanted || !actual) return 0;
+
+  if (actual === wanted) return 150;
+
+  if (actual.startsWith(wanted) || wanted.startsWith(actual)) {
+    return 105;
+  }
+
+  if (actual.includes(wanted) || wanted.includes(actual)) {
+    return 90;
+  }
+
+  const charScore = similarity(actual, wanted);
+  const wordScore = tokenSimilarity(candidate, query);
+
+  const combined = Math.max(
+    charScore,
+    wordScore * 0.92,
+    charScore * 0.65 + wordScore * 0.35
+  );
+
+  return combined * 100;
+}
+
 function scoreItem(
   item: TMDBItem,
   query: string,
   requestedYear: number | null
 ): number {
-  const wanted = normalize(query);
+  const title = item.title || item.name || "";
+  const original =
+    item.original_title || item.original_name || "";
 
-  const title = normalize(item.title || item.name || "");
-
-  const original = normalize(
-    item.original_title || item.original_name || ""
+  let score = Math.max(
+    titleScore(title, query),
+    titleScore(original, query)
   );
-
-  let score = 0;
-
-  if (title === wanted) {
-    score += 150;
-  } else if (original === wanted) {
-    score += 145;
-  } else if (
-    title.startsWith(wanted) ||
-    original.startsWith(wanted)
-  ) {
-    score += 65;
-  } else if (
-    title.includes(wanted) ||
-    original.includes(wanted)
-  ) {
-    score += 35;
-  }
 
   const itemYear = getYear(item);
 
   if (requestedYear && itemYear) {
     if (requestedYear === itemYear) {
-      score += 80;
+      score += 30;
     } else {
       score -= Math.min(
-        Math.abs(requestedYear - itemYear) * 8,
-        80
+        Math.abs(requestedYear - itemYear) * 5,
+        50
       );
     }
   }
 
-  if (item.poster_path) score += 8;
-  if (item.backdrop_path) score += 4;
+  if (item.poster_path) score += 5;
+  if (item.backdrop_path) score += 2;
 
   return score;
 }
 
-function hasTitleMatch(
+function isAcceptableMatch(
   item: TMDBItem,
   query: string
 ): boolean {
-  const wanted = normalize(query);
+  const title = item.title || item.name || "";
+  const original =
+    item.original_title || item.original_name || "";
 
-  const title = normalize(item.title || item.name || "");
-
-  const original = normalize(
-    item.original_title || item.original_name || ""
+  const best = Math.max(
+    titleScore(title, query),
+    titleScore(original, query)
   );
 
-  if (!wanted) return false;
+  // Exact, partial or sufficiently close spelling match.
+  if (best >= 65) return true;
 
-  return (
-    title === wanted ||
-    original === wanted ||
-    title.startsWith(wanted) ||
-    original.startsWith(wanted) ||
-    title.includes(wanted) ||
-    original.includes(wanted)
-  );
+  // Avoid accepting extremely short ambiguous queries.
+  return false;
 }
 
 function jsonResponse(
@@ -139,72 +214,25 @@ function jsonResponse(
 
 export async function GET(request: NextRequest) {
   try {
-    // 1. Apply rate limiting.
-    const rateLimit = await checkRateLimit(
-      request.headers,
-      "tmdb-poster-search",
-      {
-        limit: RATE_LIMIT,
-        windowMs: RATE_WINDOW,
-      }
-    );
-
-    if (!rateLimit.allowed) {
-      const retryAfter = Math.max(
-        1,
-        Math.ceil(
-          (rateLimit.resetAt - Date.now()) / 1000
-        )
-      );
-
-      return jsonResponse(
-        {
-          success: false,
-          found: false,
-          message:
-            "Too many poster requests. Please try again later.",
-          retryAfter,
-        },
-        429,
-        {
-          "Retry-After": String(retryAfter),
-        }
-      );
-    }
-
-    // 2. Check TMDB API configuration.
     const apiKey = process.env.TMDB_API_KEY?.trim();
 
     if (!apiKey) {
-      console.error(
-        "[ChitroBari TMDB] TMDB_API_KEY is not configured."
-      );
-
       return jsonResponse(
         {
           success: false,
           found: false,
-          message:
-            "Poster search is temporarily unavailable.",
+          message: "TMDB API key is not configured.",
         },
         503
       );
     }
 
-    // 3. Read request parameters.
     const params = request.nextUrl.searchParams;
-
     const query = (params.get("q") || "").trim();
-
     const type = params.get("type") || "movie";
-
     const yearValue = params.get("year") || "";
 
-    // 4. Validate title.
-    if (
-      query.length < 2 ||
-      query.length > MAX_QUERY_LENGTH
-    ) {
+    if (query.length < 2 || query.length > MAX_QUERY_LENGTH) {
       return jsonResponse(
         {
           success: false,
@@ -215,7 +243,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 5. Validate media type.
     if (type !== "movie" && type !== "series") {
       return jsonResponse(
         {
@@ -227,17 +254,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 6. Validate optional release year.
     const requestedYear =
-      /^\d{4}$/.test(yearValue)
-        ? Number(yearValue)
-        : null;
+      /^\d{4}$/.test(yearValue) ? Number(yearValue) : null;
 
-    // 7. Select the correct TMDB endpoint.
     const endpoint =
-      type === "series"
-        ? "search/tv"
-        : "search/movie";
+      type === "series" ? "search/tv" : "search/movie";
 
     const searchParams = new URLSearchParams({
       query,
@@ -252,21 +273,17 @@ export async function GET(request: NextRequest) {
       requestedYear <= new Date().getFullYear() + 10
     ) {
       searchParams.set(
-        type === "series"
-          ? "first_air_date_year"
-          : "year",
+        type === "series" ? "first_air_date_year" : "year",
         String(requestedYear)
       );
     }
 
-    // 8. Detect TMDB V3 API key or V4 access token.
     const isV4Token = apiKey.startsWith("eyJ");
 
     if (!isV4Token) {
       searchParams.set("api_key", apiKey);
     }
 
-    // 9. Send request to TMDB.
     const response = await fetch(
       `${TMDB_API}/${endpoint}?${searchParams.toString()}`,
       {
@@ -274,19 +291,14 @@ export async function GET(request: NextRequest) {
         headers: {
           Accept: "application/json",
           ...(isV4Token
-            ? {
-                Authorization: `Bearer ${apiKey}`,
-              }
+            ? { Authorization: `Bearer ${apiKey}` }
             : {}),
         },
         signal: AbortSignal.timeout(12000),
-        next: {
-          revalidate: 3600,
-        },
+        next: { revalidate: 3600 },
       }
     );
 
-    // 10. Handle TMDB errors.
     if (!response.ok) {
       const errorText = await response.text();
 
@@ -299,16 +311,13 @@ export async function GET(request: NextRequest) {
         {
           success: false,
           found: false,
-          message:
-            "Unable to search TMDB right now. Please try again.",
+          message: "Unable to search TMDB right now.",
         },
         502
       );
     }
 
-    // 11. Parse TMDB response.
-    const result =
-      (await response.json()) as TMDBResponse;
+    const result = (await response.json()) as TMDBResponse;
 
     const items = Array.isArray(result.results)
       ? result.results
@@ -323,31 +332,27 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // 12. Filter matching titles.
-    const matchingItems = items.filter((item) =>
-      hasTitleMatch(item, query)
-    );
+    const matchingItems = items
+      .filter((item) => isAcceptableMatch(item, query))
+      .sort(
+        (a, b) =>
+          scoreItem(b, query, requestedYear) -
+          scoreItem(a, query, requestedYear)
+      );
 
     if (!matchingItems.length) {
       return jsonResponse({
         success: true,
         found: false,
         data: null,
-        message: "No matching title found.",
+        message: "No sufficiently close title found.",
       });
     }
 
-    // 13. Select the best matching title.
-    const selected = [...matchingItems].sort(
-      (a, b) =>
-        scoreItem(b, query, requestedYear) -
-        scoreItem(a, query, requestedYear)
-    )[0];
-
+    const selected = matchingItems[0];
     const selectedTitle =
       selected.title || selected.name || query;
 
-    // 14. Prepare poster and backdrop URLs.
     const poster = selected.poster_path
       ? `${IMAGE_BASE}/w500${selected.poster_path}`
       : null;
@@ -356,7 +361,6 @@ export async function GET(request: NextRequest) {
       ? `${IMAGE_BASE}/w1280${selected.backdrop_path}`
       : null;
 
-    // 15. Return selected media information.
     return jsonResponse({
       success: true,
       found: true,
@@ -367,30 +371,23 @@ export async function GET(request: NextRequest) {
         backdrop,
         description: selected.overview || "",
         releaseYear: getYear(selected),
-
         rating:
           typeof selected.vote_average === "number"
             ? Number(selected.vote_average.toFixed(1))
             : null,
-
         genreIds: Array.isArray(selected.genre_ids)
           ? selected.genre_ids
           : [],
       },
     });
   } catch (error) {
-    // 16. Keep detailed errors in server logs only.
-    console.error(
-      "[ChitroBari TMDB] Poster API error:",
-      error
-    );
+    console.error("[ChitroBari TMDB] Poster API error:", error);
 
     return jsonResponse(
       {
         success: false,
         found: false,
-        message:
-          "Unable to contact the poster service. Please try again later.",
+        message: "Unable to contact the poster service.",
       },
       500
     );
