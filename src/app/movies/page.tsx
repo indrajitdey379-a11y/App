@@ -13,6 +13,7 @@ import {
 import SearchBar from "@/components/common/SearchBar";
 import MediaGrid from "@/components/media/MediaGrid";
 import { useMedia } from "@/hooks/useMedia";
+import ChitroBariLoader from "@/components/common/ChitroBariLoader";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -101,15 +102,8 @@ export default function MoviesPage() {
 
           {/* LOADING */}
           {loading && (
-            <div className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-2xl border border-red-500/20 bg-[#090606]/85">
-              <RefreshCw
-                size={30}
-                className="animate-spin text-orange-400"
-              />
-
-              <p className="text-sm text-gray-300">
-                Loading movie collection...
-              </p>
+            <div className="overflow-hidden rounded-2xl">
+              <ChitroBariLoader />
             </div>
           )}
 
