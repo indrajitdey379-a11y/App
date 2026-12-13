@@ -38,11 +38,7 @@ interface TMDBApiResponse {
   data?: TMDBPosterData | null;
 }
 
-type WatchlistState =
-  | "idle"
-  | "saving"
-  | "added"
-  | "error";
+type WatchlistState = "idle" | "saving" | "added" | "error";
 
 const posterCache = new Map<
   string,
@@ -65,7 +61,6 @@ function getTMDBPoster(
   const key = `${type}:${normalizeTitle(title)}:${year || ""}`;
 
   const cached = posterCache.get(key);
-
   if (cached) return cached;
 
   const request = (async () => {
@@ -95,22 +90,13 @@ function getTMDBPoster(
       const result =
         (await response.json()) as TMDBApiResponse;
 
-      if (
-        !result.success ||
-        !result.found ||
-        !result.data
-      ) {
+      if (!result.success || !result.found || !result.data) {
         return null;
       }
 
       return result.data;
     } catch (error) {
-      console.error(
-        "[ChitroBari TMDB]",
-        title,
-        error
-      );
-
+      console.error("[ChitroBari TMDB]", title, error);
       return null;
     }
   })();
@@ -158,46 +144,30 @@ function MetadataRow({
   );
 }
 
-export default function MovieCard({
-  media,
-}: MovieCardProps) {
+export default function MovieCard({ media }: MovieCardProps) {
   const isSeries = media.type === "series";
 
-  const basePath = isSeries
-    ? "/series"
-    : "/movies";
-
+  const basePath = isSeries ? "/series" : "/movies";
   const identifier = media._id || media.slug;
 
   const [poster, setPoster] = useState(
     media.poster || media.thumbnail || ""
   );
 
-  const [imageFailed, setImageFailed] =
-    useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
 
-  const [logoFailed, setLogoFailed] =
-    useState(false);
-
-  const [posterLoading, setPosterLoading] =
-    useState(
-      !media.poster && !media.thumbnail
-    );
-
-  const [year, setYear] = useState(
-    media.releaseYear
+  const [posterLoading, setPosterLoading] = useState(
+    !media.poster && !media.thumbnail
   );
 
-  const [rating, setRating] = useState(
-    media.rating
-  );
+  const [year, setYear] = useState(media.releaseYear);
+  const [rating, setRating] = useState(media.rating);
 
-  // WATCHLIST STATE
   const [watchlistState, setWatchlistState] =
     useState<WatchlistState>("idle");
 
-  const [watchlistMessage, setWatchlistMessage] =
-    useState("");
+  const [watchlistMessage, setWatchlistMessage] = useState("");
 
   // LOAD POSTER
   useEffect(() => {
@@ -206,8 +176,7 @@ export default function MovieCard({
     setImageFailed(false);
     setLogoFailed(false);
 
-    const existingPoster =
-      media.poster || media.thumbnail;
+    const existingPoster = media.poster || media.thumbnail;
 
     if (existingPoster) {
       setPoster(existingPoster);
@@ -269,52 +238,43 @@ export default function MovieCard({
     setWatchlistMessage("");
 
     try {
-      const response = await fetch(
-        "/api/library",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            kind: "watchlist",
-            mediaId: identifier,
-            title: media.title,
-            poster:
-              poster ||
-              media.poster ||
-              media.thumbnail ||
-              "",
-            mediaType: media.type,
-            releaseYear:
-              year || media.releaseYear,
-            rating: rating,
-          }),
-        }
-      );
+      const response = await fetch("/api/library", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          kind: "watchlist",
+          mediaId: identifier,
+          title: media.title,
+          poster:
+            poster ||
+            media.poster ||
+            media.thumbnail ||
+            "",
+          mediaType: media.type,
+          releaseYear: year || media.releaseYear,
+          rating: rating,
+        }),
+      });
 
       const result = await response.json();
 
       if (response.status === 401) {
-        throw new Error(
-          "Please login first."
-        );
+        throw new Error("Please login first.");
       }
 
       if (!response.ok || !result.success) {
         throw new Error(
-          result.error ||
-            "Unable to add to Watchlist."
+          result.error || "Unable to add to Watchlist."
         );
       }
 
       setWatchlistState("added");
-
       setWatchlistMessage(
         "Successfully added to your Watchlist!"
       );
-
     } catch (error) {
       setWatchlistState("error");
 
@@ -330,9 +290,7 @@ export default function MovieCard({
   const qualities = media.qualities?.length
     ? media.qualities
     : media.quality
-      ? media.quality
-          .split(/\s*[,/]\s*/)
-          .filter(Boolean)
+      ? media.quality.split(/\s*[,/]\s*/).filter(Boolean)
       : [];
 
   const episodes =
@@ -346,9 +304,10 @@ export default function MovieCard({
     media.codec ||
     "";
 
+  // CARD CONTENT
   const cardContent = (
     <>
-      {/* POSTER + CINEMATIC FIRE FRAME */}
+      {/* POSTER */}
       <div className="cb-poster-frame relative">
         <div
           className="cb-fire-frame"
@@ -356,7 +315,6 @@ export default function MovieCard({
         />
 
         <div className="cb-poster-inner relative aspect-[2/3] overflow-hidden rounded-[10px] bg-[#100d19]">
-
           {poster && !imageFailed ? (
             <img
               src={poster}
@@ -368,13 +326,10 @@ export default function MovieCard({
             />
           ) : (
             <div className="cb-no-thumbnail absolute inset-0 flex flex-col items-center justify-center overflow-hidden">
-
               <div className="cb-placeholder-orb cb-orb-a" />
               <div className="cb-placeholder-orb cb-orb-b" />
 
-              {/* CHITROBARI FALLBACK LOGO */}
               <div className="cb-fallback-logo relative z-10 flex w-[88%] items-center justify-center rounded-xl border border-violet-300/20 bg-black/45 px-3 py-4 shadow-2xl shadow-violet-950/40">
-
                 {!logoFailed ? (
                   <img
                     src="/chitrobari-logo.png"
@@ -397,7 +352,6 @@ export default function MovieCard({
                     </span>
                   </div>
                 )}
-
               </div>
 
               <span className="cb-unavailable-label relative z-10 mt-5 rounded-full border border-red-400/20 bg-red-950/40 px-3 py-1.5 text-center text-[9px] font-black tracking-[0.18em] text-red-300 sm:text-[10px]">
@@ -411,7 +365,6 @@ export default function MovieCard({
                   <div className="h-full w-1/2 rounded-full bg-violet-400" />
                 </div>
               )}
-
             </div>
           )}
 
@@ -432,7 +385,7 @@ export default function MovieCard({
             {isSeries ? "WEB SERIES" : "MOVIE"}
           </span>
 
-          {/* HOVER ACTION */}
+          {/* VIEW DETAILS */}
           <div className="absolute inset-x-0 bottom-0 z-20 flex translate-y-3 justify-center p-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
             <span className="cb-view-button inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-black tracking-wider text-white sm:text-xs">
               <Sparkles size={13} />
@@ -440,19 +393,16 @@ export default function MovieCard({
               <ArrowUpRight size={14} />
             </span>
           </div>
-
         </div>
       </div>
 
       {/* MOVIE DETAILS */}
       <div className="cb-card-details space-y-2.5 p-2.5 sm:p-3">
-
         <h3 className="cb-title-font line-clamp-2 min-h-9 break-words text-[13px] font-black leading-5 text-white transition-colors duration-300 group-hover:text-violet-300 sm:min-h-10 sm:text-sm">
           {media.title}
         </h3>
 
         <div className="flex min-w-0 items-center justify-between gap-2">
-
           <span className="cb-year-font flex min-w-0 items-center gap-1.5 text-[10px] font-extrabold tracking-wide sm:text-xs">
             <Calendar size={12} className="shrink-0" />
             {year || "YEAR N/A"}
@@ -460,19 +410,14 @@ export default function MovieCard({
 
           {typeof rating === "number" && (
             <span className="flex shrink-0 items-center gap-1 text-[10px] font-black text-amber-300 sm:text-xs">
-              <Star
-                size={12}
-                fill="currentColor"
-              />
+              <Star size={12} fill="currentColor" />
               {rating.toFixed(1)}
             </span>
           )}
-
         </div>
 
         {/* METADATA PANEL */}
         <div className="cb-metadata-panel space-y-2.5 rounded-lg p-2.5">
-
           {printText && (
             <MetadataRow
               icon={<Layers size={12} />}
@@ -513,7 +458,6 @@ export default function MovieCard({
                 {media.fileCount}
               </MetadataRow>
             )}
-
         </div>
       </div>
     </>
@@ -535,7 +479,6 @@ export default function MovieCard({
 
   return (
     <article className="relative min-w-0">
-
       {/* CLICKABLE MOVIE CARD */}
       <Link
         href={`${basePath}/${encodeURIComponent(identifier)}`}
@@ -546,8 +489,7 @@ export default function MovieCard({
       </Link>
 
       {/* PREMIUM WATCHLIST BUTTON */}
-      <div className="relative px-2.5 pb-3 pt-2 sm:px-3">
-
+      <div className="relative px-2 pb-3 pt-2 sm:px-3">
         <button
           type="button"
           onClick={addToWatchlist}
@@ -564,41 +506,34 @@ export default function MovieCard({
           className={`
             cb-watchlist-button
             group/watchlist relative flex
-            min-h-[43px] w-full
-            items-center justify-center gap-2
+            min-h-[56px] w-full
+            items-center justify-center gap-2.5
             overflow-hidden rounded-xl
-            border px-2.5 py-3
-            text-[9px] font-black
-            tracking-[0.10em] text-white
-            transition-all duration-300
+            border px-3 py-3
+            text-[8px] font-extrabold
+            tracking-[0.07em] text-white
+            transition-all duration-500
             active:scale-[0.96]
             disabled:cursor-not-allowed
-            sm:min-h-[47px]
+            sm:min-h-[60px]
             sm:text-[10px]
             ${
               watchlistState === "added"
-                ? "cb-watchlist-added border-green-400/40 bg-gradient-to-r from-green-950/80 via-emerald-900/50 to-green-950/80 text-green-300"
+                ? "cb-watchlist-added border-green-400/50 bg-gradient-to-r from-green-950 via-emerald-900 to-green-950 text-green-300"
                 : watchlistState === "error"
-                  ? "border-red-400/50 bg-gradient-to-r from-red-950 to-red-900/60 text-red-200"
-                  : "border-orange-400/30 bg-gradient-to-r from-[#21121b] via-[#301521] to-[#17111e] shadow-[0_3px_15px_rgba(249,115,22,0.09)] hover:border-orange-400/70 hover:shadow-[0_0_19px_rgba(249,115,22,0.20)]"
+                  ? "cb-watchlist-error border-red-400/50 bg-gradient-to-r from-red-950 via-red-900 to-red-950 text-red-200"
+                  : "border-orange-400/40 bg-gradient-to-r from-[#351522] via-[#4a1c2b] to-[#24131e] shadow-[0_4px_20px_rgba(249,115,22,0.18)] hover:border-orange-300 hover:shadow-[0_0_25px_rgba(249,115,22,0.35)]"
             }
           `}
         >
-
-          {/* OUTER GLOW */}
+          {/* BACKGROUND GLOW */}
           <span
             aria-hidden="true"
-            className={`
-              pointer-events-none absolute -inset-px
-              rounded-xl opacity-0 blur-md
-              transition-opacity duration-300
-              group-hover/watchlist:opacity-100
-              ${
-                watchlistState === "added"
-                  ? "bg-green-400/10"
-                  : "bg-orange-500/10"
-              }
-            `}
+            className={`pointer-events-none absolute -inset-1 rounded-xl opacity-0 blur-xl transition-opacity duration-500 group-hover/watchlist:opacity-100 ${
+              watchlistState === "added"
+                ? "bg-green-400/20"
+                : "bg-orange-500/20"
+            }`}
           />
 
           {/* MOVING SHINE */}
@@ -609,69 +544,60 @@ export default function MovieCard({
             />
           )}
 
-          {/* TOP HIGHLIGHT */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
-          />
+          {/* TOP LIGHT */}
+          <span className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
+
+          {/* BOTTOM LIGHT */}
+          <span className="pointer-events-none absolute inset-x-8 bottom-0 h-px bg-gradient-to-r from-transparent via-orange-300/30 to-transparent" />
 
           {/* ICON */}
           <span className="relative z-10 flex shrink-0 items-center justify-center">
-
             {watchlistState === "saving" ? (
               <Loader2
-                size={16}
+                size={18}
                 className="animate-spin"
               />
             ) : watchlistState === "added" ? (
               <CircleCheck
-                size={17}
+                size={20}
                 strokeWidth={2.5}
                 className="cb-check-icon text-green-300"
               />
-            ) : watchlistState === "error" ? (
-              <Bookmark size={16} />
             ) : (
               <Bookmark
-                size={16}
-                strokeWidth={2.2}
-                className="cb-bookmark-icon transition-transform duration-300 group-hover/watchlist:scale-110 group-hover/watchlist:-rotate-6"
+                size={19}
+                strokeWidth={2.3}
+                className="cb-bookmark-icon"
               />
             )}
-
           </span>
 
           {/* BUTTON TEXT */}
           <span className="relative z-10 whitespace-nowrap">
-
             {watchlistState === "saving"
-              ? "ADDING TO WATCHLIST..."
+              ? "ADDING..."
               : watchlistState === "added"
                 ? "ADDED TO WATCHLIST"
                 : watchlistState === "error"
                   ? "TRY AGAIN"
                   : "ADD TO WATCHLIST"}
-
           </span>
 
           {/* RIGHT ICON */}
-          <span className="relative z-10 flex shrink-0 items-center">
-
+          <span className="relative z-10 flex shrink-0">
             {watchlistState === "added" ? (
               <Check
-                size={15}
+                size={18}
                 strokeWidth={3}
                 className="text-green-300"
               />
             ) : watchlistState === "idle" ? (
               <Plus
-                size={14}
-                className="transition-transform duration-300 group-hover/watchlist:rotate-90"
+                size={17}
+                className="cb-plus-icon"
               />
             ) : null}
-
           </span>
-
         </button>
 
         {/* STATUS MESSAGE */}
@@ -679,35 +605,27 @@ export default function MovieCard({
           <p
             role="status"
             aria-live="polite"
-            className={`
-              mt-2 text-center
-              text-[9px] font-bold
-              tracking-wide
-              ${
-                watchlistState === "error"
-                  ? "text-red-400"
-                  : "text-green-400"
-              }
-            `}
+            className={`mt-2 text-center text-[9px] font-bold tracking-wide ${
+              watchlistState === "error"
+                ? "text-red-400"
+                : "text-green-400"
+            }`}
           >
             {watchlistMessage}
           </p>
         )}
-
       </div>
 
-      {/* PREMIUM WATCHLIST ANIMATIONS */}
+      {/* WATCHLIST ANIMATIONS */}
       <style jsx>{`
         @keyframes cbWatchlistShine {
           0% {
             transform: translateX(-130%);
             opacity: 0;
           }
-
           25% {
             opacity: 1;
           }
-
           100% {
             transform: translateX(130%);
             opacity: 0;
@@ -719,61 +637,110 @@ export default function MovieCard({
             110deg,
             transparent 25%,
             rgba(255, 255, 255, 0.02) 40%,
-            rgba(255, 255, 255, 0.13) 50%,
+            rgba(255, 255, 255, 0.24) 50%,
             rgba(255, 255, 255, 0.02) 60%,
             transparent 75%
           );
-
           transform: translateX(-130%);
-          animation: cbWatchlistShine 3.5s ease-in-out infinite;
+          animation: cbWatchlistShine 2.8s ease-in-out infinite;
+        }
+
+        @keyframes cbWatchlistGlow {
+          0%, 100% {
+            box-shadow:
+              0 0 8px rgba(249, 115, 22, 0.12),
+              0 0 18px rgba(249, 115, 22, 0.05);
+          }
+          50% {
+            box-shadow:
+              0 0 17px rgba(249, 115, 22, 0.30),
+              0 0 32px rgba(249, 115, 22, 0.14);
+          }
+        }
+
+        .cb-watchlist-button:not(:disabled) {
+          animation: cbWatchlistGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes cbBookmarkFloat {
+          0%, 100% {
+            transform: translateY(0) rotate(0);
+          }
+          50% {
+            transform: translateY(-3px) rotate(-8deg);
+          }
+        }
+
+        .cb-bookmark-icon {
+          animation: cbBookmarkFloat 2s ease-in-out infinite;
+          transition: transform 300ms ease;
+        }
+
+        .cb-watchlist-button:hover .cb-bookmark-icon {
+          transform: scale(1.15) rotate(-12deg);
+        }
+
+        .cb-plus-icon {
+          transition: transform 350ms ease;
+        }
+
+        .cb-watchlist-button:hover .cb-plus-icon {
+          transform: rotate(90deg) scale(1.15);
         }
 
         @keyframes cbWatchlistSuccess {
           0% {
-            transform: scale(0.96);
+            transform: scale(0.94);
             box-shadow: 0 0 0 rgba(34, 197, 94, 0);
           }
-
-          45% {
-            transform: scale(1.025);
+          55% {
+            transform: scale(1.04);
             box-shadow:
-              0 0 12px rgba(34, 197, 94, 0.20),
-              0 0 25px rgba(34, 197, 94, 0.12);
+              0 0 22px rgba(34, 197, 94, 0.30),
+              0 0 38px rgba(34, 197, 94, 0.12);
           }
-
-          75% {
-            transform: scale(0.99);
-          }
-
           100% {
             transform: scale(1);
-            box-shadow:
-              0 0 15px rgba(34, 197, 94, 0.13);
+            box-shadow: 0 0 16px rgba(34, 197, 94, 0.18);
           }
         }
 
         .cb-watchlist-added {
-          animation: cbWatchlistSuccess 550ms ease-out;
+          animation: cbWatchlistSuccess 650ms ease-out;
         }
 
         @keyframes cbCheckPop {
           0% {
-            transform: scale(0.4) rotate(-25deg);
+            transform: scale(0) rotate(-35deg);
             opacity: 0;
           }
-
-          65% {
-            transform: scale(1.2) rotate(5deg);
+          70% {
+            transform: scale(1.25) rotate(8deg);
             opacity: 1;
           }
-
           100% {
             transform: scale(1) rotate(0);
           }
         }
 
         .cb-check-icon {
-          animation: cbCheckPop 400ms ease-out;
+          animation: cbCheckPop 450ms ease-out;
+        }
+
+        @keyframes cbWatchlistError {
+          0%, 100% {
+            transform: translateX(0);
+          }
+          25% {
+            transform: translateX(-3px);
+          }
+          75% {
+            transform: translateX(3px);
+          }
+        }
+
+        .cb-watchlist-error {
+          animation: cbWatchlistError 300ms ease-in-out;
         }
 
         .cb-watchlist-button:focus-visible {
@@ -782,17 +749,16 @@ export default function MovieCard({
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .cb-watchlist-shine {
-            animation: none;
-          }
-
+          .cb-watchlist-shine,
+          .cb-watchlist-button:not(:disabled),
+          .cb-bookmark-icon,
           .cb-watchlist-added,
-          .cb-check-icon {
+          .cb-check-icon,
+          .cb-watchlist-error {
             animation: none;
           }
         }
       `}</style>
-
     </article>
   );
 }
