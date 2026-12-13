@@ -6,23 +6,38 @@ import type { Media } from "@/types/media";
 
 interface CatalogItem {
   id: string;
+  catalogId: string;
+  tmdbId: number | null;
+
   title: string;
+  originalFileName?: string;
+  tmdbQuery?: string;
+
   type: "movie" | "series";
   year: number | null;
+
+  overview?: string;
+  poster?: string | null;
+  backdrop?: string | null;
 
   quality: string | null;
   qualities?: string[];
 
   print?: string | null;
   source?: string | null;
+  sources?: string[];
   codec?: string | null;
+  audio?: string | null;
+  resolution?: string | null;
 
-  episodes?: string[];
-
-  language: string | null;
+  language?: string | null;
   languages?: string[];
 
-  hasCover: boolean;
+  episodes?: string[];
+  seasons?: number[];
+
+  seasonPackCount?: number;
+  hasCover?: boolean;
 
   totalSeasons?: number;
   totalEpisodes?: number;
@@ -56,35 +71,28 @@ interface UseMediaOptions {
 interface UseMediaResult {
   media: Media[];
   items: Media[];
-
   loading: boolean;
   error: string | null;
-
   total: number;
   totalPages: number;
-
   hasNextPage: boolean;
   hasPreviousPage: boolean;
 }
 
 function isCatalogItem(value: unknown): value is CatalogItem {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
+  if (!value || typeof value !== "object") return false;
 
   const item = value as Record<string, unknown>;
 
   return (
     typeof item.id === "string" &&
+    typeof item.catalogId === "string" &&
     typeof item.title === "string" &&
     (item.type === "movie" || item.type === "series")
   );
 }
 
-function safeNumber(
-  value: unknown,
-  fallback = 0
-): number {
+function safeNumber(value: unknown, fallback = 0): number {
   return (
     typeof value === "number" &&
     Number.isFinite(value) &&
@@ -95,14 +103,11 @@ function safeNumber(
 }
 
 function cleanStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
+  if (!Array.isArray(value)) return [];
 
   return value.filter(
     (item): item is string =>
-      typeof item === "string" &&
-      item.trim().length > 0
+      typeof item === "string" && item.trim().length > 0
   );
 }
 
@@ -122,10 +127,8 @@ export function useMedia(
 
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
-
   const [hasNextPage, setHasNextPage] = useState(false);
-  const [hasPreviousPage, setHasPreviousPage] =
-    useState(false);
+  const [hasPreviousPage, setHasPreviousPage] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -136,16 +139,10 @@ export function useMedia(
 
       try {
         const params = new URLSearchParams();
-
         const cleanQuery = query.trim();
 
-        if (cleanQuery) {
-          params.set("q", cleanQuery);
-        }
-
-        if (type) {
-          params.set("type", type);
-        }
+        if (cleanQuery) params.set("q", cleanQuery);
+        if (type) params.set("type", type);
 
         const safePage = Math.max(
           1,
@@ -154,10 +151,7 @@ export function useMedia(
 
         const safeLimit = Math.min(
           50,
-          Math.max(
-            1,
-            Math.floor(safeNumber(limit, 20))
-          )
+          Math.max(1, Math.floor(safeNumber(limit, 20)))
         );
 
         params.set("page", String(safePage));
@@ -167,31 +161,19 @@ export function useMedia(
           `/api/telegram/search?${params.toString()}`,
           {
             method: "GET",
-
-            headers: {
-              Accept: "application/json",
-            },
-
+            headers: { Accept: "application/json" },
             signal: controller.signal,
             cache: "no-store",
           }
         );
 
-        let result: SearchResponse;
+        const result = await response.json().catch(() => null)
+          as SearchResponse | null;
 
-        try {
-          result =
-            (await response.json()) as SearchResponse;
-        } catch {
+        if (!response.ok || !result?.success) {
           throw new Error(
-            "The server returned an invalid response."
-          );
-        }
-
-        if (!response.ok || !result.success) {
-          throw new Error(
-            result.message ||
-              `Unable to load catalogue (${response.status}).`
+            result?.message ||
+            `Unable to load catalogue (${response.status}).`
           );
         }
 
@@ -201,63 +183,84 @@ export function useMedia(
 
         const validItems = rawItems.filter(isCatalogItem);
 
-        const mappedMedia: Media[] = validItems.map(
-          (item) => ({
+        const mappedMedia: Media[] = validItems.map((item) => {
+          const languages = cleanStringArray(item.languages);
+          const qualities = cleanStringArray(item.qualities);
+          const sources = cleanStringArray(item.sources);
+
+          return {
+            // Keep sample file ID for the existing detail API.
             _id: item.id,
-            title: item.title,
             slug: item.id,
+
+            // Stable catalogue group identity.
+            catalogId: item.catalogId,
+            tmdbId: item.tmdbId,
+
+            title: item.title,
             type: item.type,
 
             releaseYear:
-              typeof item.year === "number" &&
-              item.year > 0
+              typeof item.year === "number" && item.year > 0
                 ? item.year
                 : undefined,
 
-            quality: item.quality || undefined,
+            overview: item.overview || "",
+            description: item.overview || "",
 
-            qualities: cleanStringArray(item.qualities),
+            poster: item.poster || undefined,
+            backdrop: item.backdrop || undefined,
+            hasCover: item.hasCover === true,
+
+            originalFileName: item.originalFileName || undefined,
+            tmdbQuery: item.tmdbQuery || item.title,
+
+            quality: item.quality || qualities[0] || undefined,
+            qualities,
 
             print: item.print || undefined,
-            source: item.source || undefined,
+            source: item.source || sources[0] || undefined,
+            sources,
+
             codec: item.codec || undefined,
+            audio: item.audio || undefined,
+            resolution: item.resolution || undefined,
+
+            languages:
+              languages.length > 0
+                ? languages
+                : item.language
+                  ? [item.language]
+                  : [],
 
             episodes:
               item.type === "series"
                 ? cleanStringArray(item.episodes)
                 : [],
 
-            poster: undefined,
-            description: undefined,
-            rating: undefined,
+            seasons: Array.isArray(item.seasons)
+              ? item.seasons.filter(
+                  (season) =>
+                    typeof season === "number" &&
+                    Number.isFinite(season)
+                )
+              : [],
 
-            genres: [],
-
-            languages: cleanStringArray(item.languages).length
-              ? cleanStringArray(item.languages)
-              : item.language
-                ? [item.language]
-                : [],
-
+            seasonPackCount: safeNumber(item.seasonPackCount),
             fileCount: safeNumber(item.fileCount),
             fileSize: safeNumber(item.fileSize),
 
             totalSeasons: safeNumber(item.totalSeasons),
             totalEpisodes: safeNumber(item.totalEpisodes),
-          })
-        );
+          };
+        });
 
         if (controller.signal.aborted) return;
 
         setMedia(mappedMedia);
 
-        setTotal(
-          safeNumber(result.pagination?.total)
-        );
-
-        setTotalPages(
-          safeNumber(result.pagination?.totalPages)
-        );
+        setTotal(safeNumber(result.pagination?.total));
+        setTotalPages(safeNumber(result.pagination?.totalPages));
 
         setHasNextPage(
           result.pagination?.hasNextPage === true
@@ -289,21 +292,16 @@ export function useMedia(
 
     loadMedia();
 
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [type, query, page, limit]);
 
   return {
     media,
     items: media,
-
     loading,
     error,
-
     total,
     totalPages,
-
     hasNextPage,
     hasPreviousPage,
   };
