@@ -1,57 +1,56 @@
+
 /**
  * CHITROBARI
  * Central Media Types
- *
- * Supports:
- * - Movies
- * - Web Series
- * - Multiple video qualities
- * - Print / Source information
- * - Episode information
- * - Poster and fallback thumbnails
  */
 
 export type MediaType = "movie" | "series";
 
 export interface Media {
-  // Basic identification
+  // Identity
   _id?: string;
+  catalogId?: string;
+  tmdbId?: number | null;
   title: string;
   slug?: string;
   type: MediaType;
 
-  // Artwork
+  // TMDB information
   poster?: string;
   backdrop?: string;
   thumbnail?: string;
+  overview?: string;
   description?: string;
-
-  // Movie / Series information
   releaseYear?: number;
   rating?: number;
   genres?: string[];
-  languages?: string[];
 
-  // Video information
+  // Catalogue information
+  originalFileName?: string;
+  tmdbQuery?: string;
+  hasCover?: boolean;
+
+  // Video variants
   duration?: number;
   quality?: string;
   qualities?: string[];
-
-  // Print / Source information
   print?: string;
   source?: string;
+  sources?: string[];
+  resolution?: string;
   codec?: string;
   audio?: string;
+  languages?: string[];
 
   // File information
-  originalFileName?: string;
   fileCount?: number;
   fileSize?: number;
 
   // Series information
+  seasons?: number[];
   totalSeasons?: number;
   totalEpisodes?: number;
-
+  seasonPackCount?: number;
   episodes?: string[];
 
   // Episode-specific information
@@ -66,41 +65,31 @@ export interface Media {
 
 export interface Episode {
   _id?: string;
-
   seriesId: string;
-
   seasonNumber: number;
   episodeNumber: number;
-
   title: string;
   description?: string;
-
   duration?: number;
   quality?: string;
   qualities?: string[];
-
   print?: string;
   source?: string;
-
   originalFileName?: string;
 }
 
 export interface Season {
   seasonNumber: number;
   title?: string;
-
   episodes: Episode[];
 }
 
 export interface MediaSearchParams {
   query?: string;
-
   type?: MediaType;
-
   year?: number;
   language?: string;
   quality?: string;
-
   page?: number;
   limit?: number;
 }
