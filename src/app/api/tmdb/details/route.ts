@@ -6,12 +6,15 @@ export const dynamic = "force-dynamic";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
+const MAX_BACKDROPS = 15;
 
 interface TMDBImage {
   file_path: string;
   width: number;
   height: number;
   vote_average?: number;
+  vote_count?: number;
+  iso_639_1?: string | null;
 }
 
 interface TMDBVideo {
@@ -54,14 +57,15 @@ interface TMDBDetails {
   };
 }
 
-function response(
+function jsonResponse(
   data: Record<string, unknown>,
   status = 200
 ) {
   return NextResponse.json(data, {
     status,
     headers: {
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control":
+        "public, s-maxage=3600, stale-while-revalidate=86400",
       "X-Content-Type-Options": "nosniff",
     },
   });
@@ -71,8 +75,74 @@ function imageUrl(
   path: string | null | undefined,
   size: string
 ): string | null {
-  if (!path || !path.startsWith("/")) return null;
+  if (!path || !path.startsWith("/")) {
+    return null;
+  }
+
   return `${IMAGE_BASE}/${size}${path}`;
+}
+
+function getBestTrailer(videos: TMDBVideo[]) {
+  return (
+    videos.find(
+      (video) =>
+        video.site === "YouTube" &&
+        video.type === "Trailer" &&
+        video.official
+    ) ||
+    videos.find(
+      (video) =>
+        video.site === "YouTube" &&
+        video.type === "Trailer"
+    ) ||
+    videos.find(
+      (video) =>
+        video.site === "YouTube" &&
+        video.type === "Teaser"
+    ) ||
+    null
+  );
+}
+
+function getBackdropImages(images: TMDBImage[]) {
+  const unique = new Map<string, TMDBImage>();
+
+  for (const image of images) {
+    if (!image.file_path || !image.file_path.startsWith("/")) {
+      continue;
+    }
+
+    if (!unique.has(image.file_path)) {
+      unique.set(image.file_path, image);
+    }
+  }
+
+  return [...unique.values()]
+    .sort((a, b) => {
+      const ratingDifference =
+        (b.vote_average || 0) - (a.vote_average || 0);
+
+      if (ratingDifference !== 0) {
+        return ratingDifference;
+      }
+
+      return (b.vote_count || 0) - (a.vote_count || 0);
+    })
+    .slice(0, MAX_BACKDROPS)
+    .map((image) => ({
+      url: imageUrl(image.file_path, "w1280"),
+      width: image.width,
+      height: image.height,
+    }))
+    .filter(
+      (
+        image
+      ): image is {
+        url: string;
+        width: number;
+        height: number;
+      } => Boolean(image.url)
+    );
 }
 
 export async function GET(request: NextRequest) {
@@ -80,7 +150,7 @@ export async function GET(request: NextRequest) {
     const apiKey = process.env.TMDB_API_KEY?.trim();
 
     if (!apiKey) {
-      return response(
+      return jsonResponse(
         {
           success: false,
           message: "TMDB API key is not configured.",
@@ -94,7 +164,7 @@ export async function GET(request: NextRequest) {
     const type = params.get("type") || "movie";
 
     if (!/^\d+$/.test(idValue)) {
-      return response(
+      return jsonResponse(
         {
           success: false,
           message: "Invalid TMDB ID.",
@@ -104,7 +174,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (type !== "movie" && type !== "series") {
-      return response(
+      return jsonResponse(
         {
           success: false,
           message: "Invalid media type.",
@@ -147,13 +217,14 @@ export async function GET(request: NextRequest) {
     });
 
     if (!tmdbResponse.ok) {
-      console.error(
-        "[ChitroBari TMDB Details]",
-        tmdbResponse.status,
-        await tmdbResponse.text()
-      );
+      const errorText = await tmdbResponse.text();
 
-      return response(
+      console.error("[ChitroBari TMDB Details]", {
+        status: tmdbResponse.status,
+        error: errorText.slice(0, 500),
+      });
+
+      return jsonResponse(
         {
           success: false,
           message:
@@ -168,41 +239,12 @@ export async function GET(request: NextRequest) {
     const item =
       (await tmdbResponse.json()) as TMDBDetails;
 
-    const rawBackdrops = item.images?.backdrops || [];
-
-    const backdrops = rawBackdrops
-      .filter((image) => image.file_path)
-      .sort(
-        (a, b) =>
-          (b.vote_average || 0) - (a.vote_average || 0)
-      )
-      .slice(0, 8)
-      .map((image) => ({
-        url: imageUrl(image.file_path, "w1280"),
-        width: image.width,
-        height: image.height,
-      }))
-      .filter((image) => image.url);
+    const backdrops = getBackdropImages(
+      item.images?.backdrops || []
+    );
 
     const videos = item.videos?.results || [];
-
-    const trailer =
-      videos.find(
-        (video) =>
-          video.site === "YouTube" &&
-          video.type === "Trailer" &&
-          video.official
-      ) ||
-      videos.find(
-        (video) =>
-          video.site === "YouTube" &&
-          video.type === "Trailer"
-      ) ||
-      videos.find(
-        (video) =>
-          video.site === "YouTube" &&
-          video.type === "Teaser"
-      );
+    const trailer = getBestTrailer(videos);
 
     const title =
       item.title ||
@@ -214,38 +256,51 @@ export async function GET(request: NextRequest) {
     const releaseDate =
       item.release_date || item.first_air_date || null;
 
-    return response({
+    const releaseYear = releaseDate
+      ? Number(releaseDate.slice(0, 4)) || null
+      : null;
+
+    return jsonResponse({
       success: true,
       data: {
         tmdbId: item.id,
         title,
+
         originalTitle:
           item.original_title ||
           item.original_name ||
           null,
+
         overview: item.overview || "",
         tagline: item.tagline || "",
+
         poster: imageUrl(item.poster_path, "w500"),
         backdrop: imageUrl(item.backdrop_path, "w1280"),
+
         backdrops,
+
         releaseDate,
-        releaseYear: releaseDate
-          ? Number(releaseDate.slice(0, 4)) || null
-          : null,
+        releaseYear,
+
         lastAirDate: item.last_air_date || null,
         status: item.status || null,
+
         runtime:
           item.runtime ||
           item.episode_run_time?.[0] ||
           null,
+
         rating:
           typeof item.vote_average === "number"
             ? Number(item.vote_average.toFixed(1))
             : null,
+
         voteCount: item.vote_count || 0,
+
         genres: (item.genres || []).map(
           (genre) => genre.name
         ),
+
         trailer: trailer
           ? {
               name: trailer.name,
@@ -266,7 +321,7 @@ export async function GET(request: NextRequest) {
       error
     );
 
-    return response(
+    return jsonResponse(
       {
         success: false,
         message: "Unable to load TMDB details.",
