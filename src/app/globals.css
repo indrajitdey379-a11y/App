@@ -1587,3 +1587,222 @@ button {
     transition: none !important;
   }
 }
+/* ==========================================
+   CHITROBARI LOGIN - FIRST PAINT FIX
+   Load essential login styles before hydration
+========================================== */
+
+.cb-login {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 35px 16px;
+  background: #080611;
+  color: #fff;
+  isolation: isolate;
+}
+
+.cb-background {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  background-image:
+    linear-gradient(
+      110deg,
+      rgba(8, 5, 19, 0.91),
+      rgba(14, 5, 24, 0.73),
+      rgba(8, 5, 19, 0.94)
+    ),
+    url("/chitrobari-fire-bg.png");
+  background-size: cover;
+  background-position: center;
+}
+
+.cb-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(
+      circle at 50% 30%,
+      rgba(142, 54, 190, 0.17),
+      transparent 45%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(5, 3, 13, 0.12),
+      rgba(5, 3, 13, 0.76)
+    );
+}
+
+.cb-stars {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.cb-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 465px;
+  margin: auto;
+}
+
+.cb-brand {
+  text-align: center;
+  margin-bottom: 23px;
+}
+
+.cb-panel {
+  width: 100%;
+  padding: 31px 29px;
+  border: 1px solid rgba(206, 158, 255, 0.23);
+  border-radius: 23px;
+  background: rgba(15, 10, 28, 0.83);
+  backdrop-filter: blur(19px);
+  -webkit-backdrop-filter: blur(19px);
+  box-shadow:
+    0 22px 75px rgba(0, 0, 0, 0.43),
+    0 0 35px rgba(143, 60, 207, 0.11),
+    inset 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.cb-heading {
+  text-align: center;
+  margin-bottom: 27px;
+}
+
+.cb-heading h1 {
+  margin: 0;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+}
+
+.cb-heading p {
+  margin: 9px 0 0;
+  color: #a99bbd;
+  font-size: 12px;
+}
+
+.cb-options,
+.cb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.cb-google-button,
+.cb-secondary-button,
+.cb-admin-button,
+.cb-submit-button {
+  width: 100%;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  border-radius: 12px;
+  padding: 0 17px;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cb-google-button {
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: #fff;
+  color: #20192b;
+}
+
+.cb-secondary-button {
+  border: 1px solid rgba(183, 137, 230, 0.34);
+  background: rgba(114, 60, 155, 0.16);
+  color: #f5eaff;
+}
+
+.cb-admin-button {
+  border: 1px solid rgba(211, 170, 255, 0.3);
+  background: rgba(30, 19, 48, 0.65);
+  color: #d9b5ff;
+}
+
+.cb-submit-button {
+  border: 1px solid #bd83ed;
+  background: linear-gradient(110deg, #7435a5, #9d4bc6);
+  color: #fff;
+}
+
+.cb-input-wrap {
+  min-height: 51px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 14px;
+  border: 1px solid rgba(185, 143, 222, 0.27);
+  border-radius: 11px;
+  background: rgba(5, 4, 13, 0.57);
+  color: #ad83d4;
+}
+
+.cb-input-wrap input {
+  width: 100%;
+  min-width: 0;
+  height: 49px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+}
+
+.cb-error {
+  padding: 11px 12px;
+  border: 1px solid rgba(255, 91, 112, 0.3);
+  border-radius: 9px;
+  background: rgba(180, 38, 62, 0.12);
+  color: #ff9eae;
+  font-size: 11px;
+}
+
+.cb-footer {
+  margin-top: 23px;
+  text-align: center;
+}
+
+.cb-footer p {
+  color: #d9c0f1;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.cb-footer span,
+.cb-footer small {
+  display: block;
+  color: #8e7e9d;
+  font-size: 9px;
+}
+
+@media (max-width: 480px) {
+  .cb-login {
+    padding: 25px 14px;
+  }
+
+  .cb-panel {
+    padding: 26px 20px;
+    border-radius: 19px;
+  }
+
+  .cb-heading h1 {
+    font-size: 17px;
+  }
+}
