@@ -960,6 +960,253 @@ export default function LoginPage() {
             transition: none;
           }
         }
+        
+/* =========================================
+   CHITROBARI NEW EMBER CINEMATIC LOGIN THEME
+========================================= */
+
+.cb-login {
+  background: #080505;
+  color: #fff;
+}
+
+.cb-background {
+  background-image:
+    linear-gradient(
+      110deg,
+      rgba(8, 2, 3, 0.88),
+      rgba(24, 4, 5, 0.70),
+      rgba(5, 3, 4, 0.91)
+    ),
+    url("/chitrobari-fire-bg.png");
+  background-size: cover;
+  background-position: center;
+}
+
+.cb-overlay {
+  background:
+    radial-gradient(
+      circle at 50% 25%,
+      rgba(255, 65, 35, 0.16),
+      transparent 48%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(5, 2, 2, 0.10),
+      rgba(5, 2, 2, 0.82)
+    );
+}
+
+.cb-star {
+  background: #ffb18a;
+  box-shadow: 0 0 10px #ff512f;
+}
+
+.cb-content {
+  max-width: 475px;
+}
+
+.cb-brand {
+  margin-bottom: 27px;
+}
+
+.cb-logo-image {
+  width: min(285px, 78vw);
+  filter:
+    drop-shadow(0 0 12px rgba(255, 75, 45, 0.35))
+    drop-shadow(0 0 28px rgba(180, 35, 20, 0.22));
+}
+
+.cb-tagline {
+  color: #e8b8a6;
+  letter-spacing: 4px;
+}
+
+.cb-brand-line {
+  color: #ff9b65;
+}
+
+.cb-brand-line span {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 120, 75, 0.85)
+  );
+}
+
+.cb-panel {
+  padding: 34px 30px;
+  border: 1px solid rgba(255, 105, 70, 0.25);
+  border-radius: 25px;
+  background: rgba(16, 8, 8, 0.88);
+  box-shadow:
+    0 24px 75px rgba(0, 0, 0, 0.55),
+    0 0 35px rgba(180, 35, 20, 0.12),
+    inset 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.cb-heading h1 {
+  color: #fff4ef;
+  letter-spacing: 2px;
+}
+
+.cb-heading p {
+  color: #b99b91;
+}
+
+.cb-google-button,
+.cb-secondary-button,
+.cb-admin-button,
+.cb-submit-button {
+  min-height: 56px;
+  border-radius: 14px;
+  transition:
+    transform 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    background 0.22s ease;
+}
+
+.cb-google-button {
+  background: #fff;
+  color: #211715;
+  border: 1px solid #fff;
+}
+
+.cb-google-button:hover {
+  background: #f8eee9;
+  box-shadow: 0 7px 24px rgba(255, 255, 255, 0.10);
+}
+
+.cb-secondary-button {
+  background: linear-gradient(
+    110deg,
+    rgba(100, 25, 20, 0.50),
+    rgba(45, 12, 12, 0.75)
+  );
+  border: 1px solid rgba(255, 105, 70, 0.27);
+  color: #fff0e9;
+}
+
+.cb-secondary-button:hover {
+  border-color: #ff7655;
+  background: rgba(125, 35, 25, 0.40);
+  box-shadow: 0 6px 22px rgba(220, 55, 30, 0.13);
+}
+
+.cb-divider span {
+  background: rgba(255, 150, 110, 0.20);
+}
+
+.cb-divider p {
+  color: #b68a7d;
+}
+
+.cb-admin-button {
+  border: 1px solid rgba(255, 170, 105, 0.30);
+  background: rgba(70, 30, 17, 0.35);
+  color: #ffc18e;
+}
+
+.cb-admin-button:hover {
+  border-color: #ffad70;
+  background: rgba(100, 40, 20, 0.42);
+}
+
+.cb-input-wrap {
+  border: 1px solid rgba(255, 125, 85, 0.25);
+  background: rgba(7, 4, 4, 0.78);
+  color: #ff9b75;
+  border-radius: 13px;
+}
+
+.cb-input-wrap:focus-within {
+  border-color: #ff7955;
+  box-shadow: 0 0 0 3px rgba(255, 85, 50, 0.12);
+}
+
+.cb-input-wrap input::placeholder {
+  color: #8c716a;
+}
+
+.cb-eye {
+  color: #d69b83;
+}
+
+.cb-forgot a,
+.cb-register-note a {
+  color: #ffad82;
+}
+
+.cb-submit-button {
+  border: 1px solid rgba(255, 145, 95, 0.65);
+  background: linear-gradient(110deg, #9e241d, #e04b2d);
+  color: #fff;
+  box-shadow: 0 7px 22px rgba(180, 35, 20, 0.22);
+}
+
+.cb-submit-button:hover:not(:disabled) {
+  background: linear-gradient(110deg, #b72d22, #f05b36);
+  box-shadow: 0 9px 27px rgba(220, 55, 30, 0.28);
+}
+
+.cb-admin-submit {
+  background: linear-gradient(110deg, #633018, #a94d24);
+  border-color: rgba(255, 180, 110, 0.45);
+}
+
+.cb-admin-icon {
+  color: #ffb17c;
+}
+
+.cb-back-button {
+  color: #d0a99a;
+}
+
+.cb-back-button:hover {
+  color: #fff;
+}
+
+.cb-bottom-note {
+  color: #a78a80;
+}
+
+.cb-footer p {
+  color: #ffd1b7;
+}
+
+.cb-footer span {
+  color: #b18d80;
+}
+
+.cb-footer small {
+  color: #80655d;
+}
+
+@media (max-width: 480px) {
+  .cb-panel {
+    padding: 27px 19px;
+    border-radius: 21px;
+  }
+
+  .cb-logo-image {
+    width: min(260px, 76vw);
+  }
+
+  .cb-heading h1 {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-login *,
+  .cb-login *::before,
+  .cb-login *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
       `}</style>
     </main>
   );
