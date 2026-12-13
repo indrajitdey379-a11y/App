@@ -7,6 +7,7 @@ import { Search, Film, Sparkles } from "lucide-react";
 
 import SearchBar from "@/components/common/SearchBar";
 import SearchResults from "@/components/search/SearchResults";
+import ChitroBariLoader from "@/components/common/ChitroBariLoader";
 
 function SearchPageContent() {
   const searchParams = useSearchParams();
@@ -83,15 +84,9 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <main className="cb-fire-page flex min-h-screen items-center justify-center text-white">
-          <div className="text-center">
-            <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-orange-500/20 border-t-orange-500" />
-
-            <p className="mt-5 text-sm text-gray-300">
-              Loading ChitroBari Search...
-            </p>
-          </div>
-        </main>
+        <div className="cb-fire-page">
+          <ChitroBariLoader fullScreen />
+        </div>
       }
     >
       <SearchPageContent />
