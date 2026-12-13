@@ -12,6 +12,7 @@ import {
 import SearchBar from "@/components/common/SearchBar";
 import MediaGrid from "@/components/media/MediaGrid";
 import { useMedia } from "@/hooks/useMedia";
+import ChitroBariLoader from "@/components/common/ChitroBariLoader";
 
 export default function SeriesPageClient() {
   const [page, setPage] = useState(1);
@@ -29,7 +30,7 @@ export default function SeriesPageClient() {
   });
 
   return (
-    <main className="cb-fire-page min-h-screen py-8 text-white sm:py-10">
+    <main className="cb-fire-page min-h-screen py-8 text-white">
       <div className="container relative z-10 py-4 sm:py-6">
 
         {/* PAGE HEADER */}
@@ -64,9 +65,7 @@ export default function SeriesPageClient() {
         {/* SEARCH BAR */}
         <section className="cb-fire-panel mb-8 rounded-2xl p-3 sm:p-4">
           <div className="mb-3 flex items-center gap-2">
-            <SearchBar
-              placeholder="Search web series..."
-            />
+            <SearchBar placeholder="Search web series..." />
           </div>
         </section>
 
@@ -89,15 +88,8 @@ export default function SeriesPageClient() {
 
         {/* LOADING */}
         {loading && (
-          <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-red-500/20 bg-[#090606]/85">
-            <RefreshCw
-              size={30}
-              className="animate-spin text-orange-400"
-            />
-
-            <p className="text-sm text-gray-300">
-              Loading web series...
-            </p>
+          <div className="overflow-hidden rounded-2xl">
+            <ChitroBariLoader />
           </div>
         )}
 
