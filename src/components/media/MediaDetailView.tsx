@@ -21,6 +21,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import ChitroBariLoader from "@/components/common/ChitroBariLoader";
+
 interface MediaVariant {
   id: string;
   quality: string | null;
@@ -134,19 +136,8 @@ function totalVariants(data: DetailData): number {
 
 function LoadingScreen() {
   return (
-    <main className="flex min-h-[75vh] items-center justify-center bg-[#071018] px-4 text-white">
-      <div className="text-center">
-        <Loader2
-          size={38}
-          className="mx-auto animate-spin text-emerald-400"
-        />
-        <h2 className="mt-4 text-lg font-bold">
-          Loading Details
-        </h2>
-        <p className="mt-2 text-sm text-slate-400">
-          Preparing your media information...
-        </p>
-      </div>
+    <main className="cb-fire-page min-h-[75vh]">
+      <ChitroBariLoader fullScreen />
     </main>
   );
 }
