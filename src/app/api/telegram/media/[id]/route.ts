@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-interface RailwayVariant {
+interface MediaVariant {
   id: string;
   fileName?: string | null;
   quality: string | null;
@@ -16,63 +16,56 @@ interface RailwayVariant {
   fileSize: number;
 }
 
-interface RailwayEpisode {
+interface Episode {
   episodeNumber: number;
   title: string;
-  variants: RailwayVariant[];
+  variants: MediaVariant[];
 }
 
-interface RailwaySeason {
+interface Season {
   seasonNumber: number;
-  episodes: RailwayEpisode[];
+  episodes: Episode[];
 }
 
-interface RailwaySeasonPack {
+interface SeasonPack {
   seasonNumber: number;
   title: string;
-  variants: RailwayVariant[];
+  variants: MediaVariant[];
 }
 
-interface RailwayMediaResponse {
-  success?: boolean;
+interface BackendMediaResponse {
+  success: boolean;
   error?: string;
-  message?: string;
-  data?: {
-    id: string;
-    title: string;
-    type: "movie" | "series";
-    year?: number | null;
-    variants?: RailwayVariant[];
-    seasons?: RailwaySeason[];
-    seasonPacks?: RailwaySeasonPack[];
-  };
+  id?: string;
+  catalogId?: string;
+  tmdbId?: number | null;
+  title?: string;
+  type?: "movie" | "series";
+  year?: number | null;
+  overview?: string;
+  posterPath?: string | null;
+  backdropPath?: string | null;
+  variants?: MediaVariant[];
+  seasons?: Season[];
+  seasonPacks?: SeasonPack[];
+  totalSeasons?: number;
+  totalEpisodes?: number;
+  fileCount?: number;
+  fileSize?: number;
 }
 
-function getApiConfiguration() {
-  const rawBaseUrl = process.env.BOT_API_URL?.trim();
+function getConfiguration() {
+  const rawUrl = process.env.BOT_API_URL?.trim();
   const apiKey = process.env.WEBSITE_API_KEY?.trim();
 
-  if (!rawBaseUrl) {
-    throw new Error("BOT_API_URL is missing.");
+  if (!rawUrl || !apiKey) {
+    throw new Error("Bot API configuration is missing.");
   }
 
-  if (!apiKey) {
-    throw new Error("WEBSITE_API_KEY is missing.");
-  }
+  const baseUrl = new URL(rawUrl);
 
-  let baseUrl: URL;
-
-  try {
-    baseUrl = new URL(rawBaseUrl);
-  } catch {
-    throw new Error("BOT_API_URL is invalid.");
-  }
-
-  if (
-    baseUrl.protocol !== "https:" &&
-    baseUrl.protocol !== "http:"
-  ) {
-    throw new Error("BOT_API_URL must use HTTP or HTTPS.");
+  if (!["https:", "http:"].includes(baseUrl.protocol)) {
+    throw new Error("Invalid Bot API URL.");
   }
 
   return { baseUrl, apiKey };
@@ -85,58 +78,33 @@ export async function GET(
   try {
     const { id } = await context.params;
 
-    if (!id || id.length > 200) {
+    if (!id?.trim() || id.length > 200) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid media ID.",
-        },
+        { success: false, message: "Invalid media ID." },
         { status: 400 }
       );
     }
 
-    const { baseUrl, apiKey } = getApiConfiguration();
+    const { baseUrl, apiKey } = getConfiguration();
 
     const url = new URL(
       `/api/website/media/${encodeURIComponent(id)}`,
       baseUrl.origin
     );
 
-    let response: Response;
-
-    try {
-      response = await fetch(url.toString(), {
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          "X-API-Key": apiKey,
-        },
-        cache: "no-store",
-        signal: AbortSignal.timeout(25000),
-      });
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Unknown network error";
-
-      console.error(
-        "[ChitroBari] Railway media API connection failed:",
-        message
-      );
-
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Unable to connect to the media server.",
-        },
-        { status: 502 }
-      );
-    }
+    const response = await fetch(url.toString(), {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "X-API-Key": apiKey,
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(25000),
+    });
 
     const result =
       (await response.json().catch(() => null)) as
-        | RailwayMediaResponse
+        | BackendMediaResponse
         | null;
 
     if (!response.ok) {
@@ -145,8 +113,7 @@ export async function GET(
           success: false,
           message:
             result?.error ||
-            result?.message ||
-            "Railway media API request failed.",
+            `Bot API returned HTTP ${response.status}.`,
         },
         { status: response.status }
       );
@@ -155,26 +122,31 @@ export async function GET(
     if (
       !result ||
       result.success !== true ||
-      !result.data
+      !result.id ||
+      !result.title ||
+      !["movie", "series"].includes(result.type || "")
     ) {
       return NextResponse.json(
         {
           success: false,
           message:
-            result?.error ||
-            result?.message ||
-            "Invalid media details response.",
+            result?.error || "Invalid media response from Bot API.",
         },
         { status: 502 }
       );
     }
 
-    // Keep the complete backend response.
-    // This includes fileName and seasonPacks.
+    // Backend sends fields at the top level, not inside result.data.
+    const data = {
+      ...result,
+      success: undefined,
+      error: undefined,
+    };
+
     return NextResponse.json(
       {
         success: true,
-        data: result.data,
+        data,
       },
       {
         status: 200,
@@ -185,15 +157,15 @@ export async function GET(
       }
     );
   } catch (error) {
-    console.error(
-      "[ChitroBari] Media detail API error:",
-      error
-    );
+    console.error("[ChitroBari] Media API error:", error);
 
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to load media details.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Unable to load media.",
       },
       { status: 500 }
     );
