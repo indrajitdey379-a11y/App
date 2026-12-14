@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 interface BackendMediaData {
   id: string;
-  catalogId: string;
+  catalogId?: string;
   tmdbId?: number | null;
   title: string;
   type: "movie" | "series";
@@ -30,9 +30,7 @@ interface BackendResponse {
   success: boolean;
   error?: string;
   message?: string;
-  data?: BackendMediaData | {
-    data?: BackendMediaData;
-  };
+  data?: BackendMediaData;
 }
 
 function getConfiguration() {
@@ -112,14 +110,7 @@ export async function GET(
       );
     }
 
-    // Backend currently wraps the media object inside data.data.
-    // Also accept data directly for compatibility.
-    const payload = result.data;
-
-    const mediaData =
-      payload && "data" in payload && payload.data
-        ? payload.data
-        : payload as BackendMediaData | undefined;
+    const mediaData = result.data;
 
     if (
       !mediaData ||
