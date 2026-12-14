@@ -99,6 +99,7 @@ function cleanFileName(value?: string | null): string {
     .trim();
 }
 
+/* Detect video quality from quality, resolution or filename. */
 function qualityNumber(variant: MediaVariant): number {
   const value = [
     variant.quality || "",
@@ -189,6 +190,39 @@ function sortVariants(
   });
 }
 
+/* Combine separate backend entries belonging to the same season.
+   Keep only one best file for each quality in that season. */
+function groupSeasonPacks(
+  packs: SeasonPack[]
+): SeasonPack[] {
+  const grouped = new Map<number, SeasonPack>();
+
+  for (const pack of packs || []) {
+    const seasonNumber = Number(pack.seasonNumber) || 0;
+
+    const existing = grouped.get(seasonNumber);
+
+    if (existing) {
+      existing.variants.push(...(pack.variants || []));
+    } else {
+      grouped.set(seasonNumber, {
+        seasonNumber,
+        title:
+          pack.title ||
+          `Season ${seasonNumber} Complete`,
+        variants: [...(pack.variants || [])],
+      });
+    }
+  }
+
+  return Array.from(grouped.values())
+    .map((pack) => ({
+      ...pack,
+      variants: sortVariants(pack.variants),
+    }))
+    .sort((a, b) => a.seasonNumber - b.seasonNumber);
+}
+
 function EmptyFiles({ message }: { message: string }) {
   return (
     <div className="border-y border-[#303030] py-7 text-center">
@@ -252,7 +286,7 @@ function EpisodeBlock({
 }: {
   episode: EpisodeData;
 }) {
-  const variants = sortVariants(episode.variants);
+  const variants = sortVariants(episode.variants || []);
 
   return (
     <article className="border-b border-[#303030] py-4">
@@ -449,7 +483,11 @@ export default function MediaDetailView({
   const isSeries = data.type === "series";
 
   const seasons = isSeries ? data.seasons || [] : [];
-  const seasonPacks = isSeries ? data.seasonPacks || [] : [];
+
+  /* Important: merge duplicate season packs before displaying. */
+  const seasonPacks = isSeries
+    ? groupSeasonPacks(data.seasonPacks || [])
+    : [];
 
   const activeSeason = isSeries
     ? seasons.find(
@@ -459,7 +497,7 @@ export default function MediaDetailView({
 
   const episodeCount = isSeries
     ? seasons.reduce(
-        (total, season) => total + season.episodes.length,
+        (total, season) => total + (season.episodes || []).length,
         0
       )
     : 0;
@@ -471,7 +509,7 @@ export default function MediaDetailView({
   const totalFiles = isSeries
     ? seasonPacks.reduce(
         (total, pack) =>
-          total + sortVariants(pack.variants || []).length,
+          total + pack.variants.length,
         0
       ) +
       seasons.reduce(
@@ -479,7 +517,7 @@ export default function MediaDetailView({
           total +
           season.episodes.reduce(
             (episodeTotal, episode) =>
-              episodeTotal + sortVariants(episode.variants).length,
+              episodeTotal + sortVariants(episode.variants || []).length,
             0
           ),
         0
@@ -564,9 +602,9 @@ export default function MediaDetailView({
                   COMBINED SEASON PACKS
                 </h3>
 
-                {seasonPacks.map((pack, index) => (
+                {seasonPacks.map((pack) => (
                   <SeasonPackBlock
-                    key={`${pack.seasonNumber}-${index}`}
+                    key={pack.seasonNumber}
                     pack={pack}
                   />
                 ))}
