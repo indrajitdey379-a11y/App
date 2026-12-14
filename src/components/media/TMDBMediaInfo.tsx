@@ -27,6 +27,7 @@ interface Props {
   title: string;
   type: "movie" | "series";
   year?: number | null;
+  showCastCrew?: boolean;
 }
 
 interface Backdrop {
@@ -90,14 +91,12 @@ interface DetailsData {
   rating: number | null;
   voteCount: number;
   genres: string[];
-
   trailer: {
     name: string;
     key: string;
     url: string;
     embedUrl: string;
   } | null;
-
   cast?: CastMember[];
   crew?: CrewMember[];
   similar?: SimilarItem[];
@@ -251,9 +250,7 @@ function SimilarCard({
   type: "movie" | "series";
 }) {
   const tmdbType = type === "series" ? "tv" : "movie";
-
-  const tmdbUrl =
-    `https://www.themoviedb.org/${tmdbType}/${item.id}`;
+  const tmdbUrl = `https://www.themoviedb.org/${tmdbType}/${item.id}`;
 
   return (
     <a
@@ -310,6 +307,7 @@ export default function TMDBMediaInfo({
   title,
   type,
   year,
+  showCastCrew = true,
 }: Props) {
   const [data, setData] = useState<DetailsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -421,9 +419,7 @@ export default function TMDBMediaInfo({
       }
 
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(
-          shareData.url
-        );
+        await navigator.clipboard.writeText(shareData.url);
 
         setShareCopied(true);
         window.setTimeout(
@@ -434,8 +430,7 @@ export default function TMDBMediaInfo({
         return;
       }
 
-      const temporaryInput =
-        document.createElement("textarea");
+      const temporaryInput = document.createElement("textarea");
 
       temporaryInput.value = shareData.url;
       temporaryInput.style.position = "fixed";
@@ -444,8 +439,7 @@ export default function TMDBMediaInfo({
       document.body.appendChild(temporaryInput);
       temporaryInput.select();
 
-      const copied =
-        document.execCommand("copy");
+      const copied = document.execCommand("copy");
 
       document.body.removeChild(temporaryInput);
 
@@ -464,10 +458,7 @@ export default function TMDBMediaInfo({
         return;
       }
 
-      console.error(
-        "[ChitroBari Share]",
-        error
-      );
+      console.error("[ChitroBari Share]", error);
     }
   }
 
@@ -485,7 +476,6 @@ export default function TMDBMediaInfo({
           </div>
 
           <div className="mx-auto mt-5 h-8 w-3/4 rounded bg-white/10" />
-
           <div className="mx-auto mt-4 h-4 w-1/2 rounded bg-white/10" />
 
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -529,19 +519,16 @@ export default function TMDBMediaInfo({
 
   const cast = Array.isArray(data.cast) ? data.cast : [];
   const crew = Array.isArray(data.crew) ? data.crew : [];
+
   const similar = Array.isArray(data.similar)
     ? data.similar
     : [];
 
-  const spokenLanguages = Array.isArray(
-    data.spokenLanguages
-  )
+  const spokenLanguages = Array.isArray(data.spokenLanguages)
     ? data.spokenLanguages
     : [];
 
-  const countries = Array.isArray(
-    data.productionCountries
-  )
+  const countries = Array.isArray(data.productionCountries)
     ? data.productionCountries
     : [];
 
@@ -554,14 +541,11 @@ export default function TMDBMediaInfo({
     : [];
 
   const tmdbType = isSeries ? "tv" : "movie";
-
-  const tmdbUrl =
-    `https://www.themoviedb.org/${tmdbType}/${data.tmdbId}`;
+  const tmdbUrl = `https://www.themoviedb.org/${tmdbType}/${data.tmdbId}`;
 
   const originalLanguageName =
     spokenLanguages.find(
-      (language) =>
-        language.code === data.originalLanguage
+      (language) => language.code === data.originalLanguage
     )?.name || data.originalLanguage || "Not Available";
 
   return (
@@ -590,7 +574,7 @@ export default function TMDBMediaInfo({
             </span>
           </div>
 
-          <div className="mx-auto max-w-[340px]">
+          <div className="mx-auto max-w-[420px]">
             {data.poster ? (
               <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#171b28] p-1 shadow-2xl shadow-red-950/20">
                 <img
@@ -604,10 +588,7 @@ export default function TMDBMediaInfo({
               </div>
             ) : (
               <div className="flex aspect-[2/3] items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.03]">
-                <ImageIcon
-                  size={45}
-                  className="text-gray-600"
-                />
+                <ImageIcon size={45} className="text-gray-600" />
               </div>
             )}
           </div>
@@ -638,19 +619,13 @@ export default function TMDBMediaInfo({
               </span>
 
               <span className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-bold text-gray-200">
-                <CalendarDays
-                  size={14}
-                  className="text-red-400"
-                />
+                <CalendarDays size={14} className="text-red-400" />
                 {data.releaseYear || "Year N/A"}
               </span>
 
               {data.runtime ? (
                 <span className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-bold text-gray-200">
-                  <Clock3
-                    size={14}
-                    className="text-red-400"
-                  />
+                  <Clock3 size={14} className="text-red-400" />
                   {data.runtime} min
                 </span>
               ) : null}
@@ -703,9 +678,7 @@ export default function TMDBMediaInfo({
           <Star size={18} className="text-yellow-400" />
 
           <p className="mt-3 text-xl font-black text-white">
-            {data.rating !== null
-              ? data.rating.toFixed(1)
-              : "N/A"}
+            {data.rating !== null ? data.rating.toFixed(1) : "N/A"}
           </p>
 
           <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
@@ -758,43 +731,21 @@ export default function TMDBMediaInfo({
           icon={<Film size={21} />}
         >
           <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-            <InfoItem
-              label="Release Date"
-              value={formatDate(data.releaseDate)}
-            />
-
-            <InfoItem
-              label="Original Title"
-              value={data.originalTitle || "Not Available"}
-            />
-
+            <InfoItem label="Release Date" value={formatDate(data.releaseDate)} />
+            <InfoItem label="Original Title" value={data.originalTitle || "Not Available"} />
             <InfoItem
               label="TMDB Rating"
-              value={
-                data.rating !== null
-                  ? `${data.rating.toFixed(1)} / 10`
-                  : "Not Available"
-              }
+              value={data.rating !== null ? `${data.rating.toFixed(1)} / 10` : "Not Available"}
             />
-
             <InfoItem
               label="Total Votes"
               value={Number(data.voteCount || 0).toLocaleString("en-IN")}
             />
-
             <InfoItem
               label="Runtime"
-              value={
-                data.runtime
-                  ? `${data.runtime} minutes`
-                  : "Not Available"
-              }
+              value={data.runtime ? `${data.runtime} minutes` : "Not Available"}
             />
-
-            <InfoItem
-              label="Status"
-              value={data.status || "Not Available"}
-            />
+            <InfoItem label="Status" value={data.status || "Not Available"} />
           </div>
         </Section>
       )}
@@ -807,44 +758,18 @@ export default function TMDBMediaInfo({
           icon={<Tv size={21} />}
         >
           <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-            <InfoItem
-              label="First Air Date"
-              value={formatDate(data.releaseDate)}
-            />
-
-            <InfoItem
-              label="Last Air Date"
-              value={formatDate(data.lastAirDate)}
-            />
-
-            <InfoItem
-              label="Original Series Name"
-              value={data.originalTitle || "Not Available"}
-            />
-
-            <InfoItem
-              label="Series Status"
-              value={data.status || "Not Available"}
-            />
-
+            <InfoItem label="First Air Date" value={formatDate(data.releaseDate)} />
+            <InfoItem label="Last Air Date" value={formatDate(data.lastAirDate)} />
+            <InfoItem label="Original Series Name" value={data.originalTitle || "Not Available"} />
+            <InfoItem label="Series Status" value={data.status || "Not Available"} />
             <InfoItem
               label="Episode Runtime"
-              value={
-                data.runtime
-                  ? `${data.runtime} minutes`
-                  : "Not Available"
-              }
+              value={data.runtime ? `${data.runtime} minutes` : "Not Available"}
             />
-
             <InfoItem
               label="TMDB Rating"
-              value={
-                data.rating !== null
-                  ? `${data.rating.toFixed(1)} / 10`
-                  : "Not Available"
-              }
+              value={data.rating !== null ? `${data.rating.toFixed(1)} / 10` : "Not Available"}
             />
-
             <InfoItem
               label="Total Votes"
               value={Number(data.voteCount || 0).toLocaleString("en-IN")}
@@ -870,64 +795,66 @@ export default function TMDBMediaInfo({
         )}
       </Section>
 
-      {/* FEATURE 1: CAST AND CREW */}
-      <Section
-        title="Cast & Crew"
-        subtitle="Actors, actresses and people behind this production"
-        icon={<Users size={21} />}
-      >
-        {cast.length > 0 || crew.length > 0 ? (
-          <div className="space-y-7">
-            {cast.length > 0 && (
-              <div>
-                <div className="mb-4 flex items-center justify-between">
-                  <h4 className="text-sm font-black text-white">
-                    Main Cast
+      {/* CAST AND CREW - OPTIONAL */}
+      {showCastCrew && (
+        <Section
+          title="Cast & Crew"
+          subtitle="Actors, actresses and people behind this production"
+          icon={<Users size={21} />}
+        >
+          {cast.length > 0 || crew.length > 0 ? (
+            <div className="space-y-7">
+              {cast.length > 0 && (
+                <div>
+                  <div className="mb-4 flex items-center justify-between">
+                    <h4 className="text-sm font-black text-white">
+                      Main Cast
+                    </h4>
+
+                    <span className="text-[10px] font-bold text-gray-500">
+                      {cast.length} PEOPLE
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                    {cast.map((person) => (
+                      <PersonCard
+                        key={person.id}
+                        name={person.name}
+                        role={person.character || "Actor"}
+                        image={person.profile}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {crew.length > 0 && (
+                <div>
+                  <h4 className="mb-4 text-sm font-black text-white">
+                    Behind The Scenes
                   </h4>
 
-                  <span className="text-[10px] font-bold text-gray-500">
-                    {cast.length} PEOPLE
-                  </span>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                    {crew.map((person) => (
+                      <PersonCard
+                        key={`${person.id}-${person.job}`}
+                        name={person.name}
+                        role={person.job}
+                        image={person.profile}
+                      />
+                    ))}
+                  </div>
                 </div>
+              )}
+            </div>
+          ) : (
+            <NotAvailable label="Cast and crew" />
+          )}
+        </Section>
+      )}
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                  {cast.map((person) => (
-                    <PersonCard
-                      key={person.id}
-                      name={person.name}
-                      role={person.character || "Actor"}
-                      image={person.profile}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {crew.length > 0 && (
-              <div>
-                <h4 className="mb-4 text-sm font-black text-white">
-                  Behind The Scenes
-                </h4>
-
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                  {crew.map((person) => (
-                    <PersonCard
-                      key={`${person.id}-${person.job}`}
-                      name={person.name}
-                      role={person.job}
-                      image={person.profile}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <NotAvailable label="Cast and crew" />
-        )}
-      </Section>
-
-      {/* FEATURE 2: SIMILAR MOVIES */}
+      {/* SIMILAR MOVIES */}
       <Section
         title="You May Also Like"
         subtitle="Similar movies and series selected from TMDB"
@@ -936,11 +863,7 @@ export default function TMDBMediaInfo({
         {similar.length > 0 ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {similar.map((item) => (
-              <SimilarCard
-                key={item.id}
-                item={item}
-                type={type}
-              />
+              <SimilarCard key={item.id} item={item} type={type} />
             ))}
           </div>
         ) : (
@@ -948,7 +871,7 @@ export default function TMDBMediaInfo({
         )}
       </Section>
 
-      {/* FEATURE 4: AUDIO AND LANGUAGE INFORMATION */}
+      {/* AUDIO AND LANGUAGE INFORMATION */}
       <Section
         title="Audio & Language Information"
         subtitle="Language information registered with TMDB"
@@ -984,8 +907,7 @@ export default function TMDBMediaInfo({
                     className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-[10px] font-bold text-gray-300"
                   >
                     {language.name}
-                    {language.nativeName &&
-                    language.nativeName !== language.name
+                    {language.nativeName && language.nativeName !== language.name
                       ? ` (${language.nativeName})`
                       : ""}
                   </span>
@@ -1019,10 +941,7 @@ export default function TMDBMediaInfo({
 
           <div className="mt-5 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4">
             <div className="flex items-start gap-2">
-              <Info
-                size={16}
-                className="mt-0.5 shrink-0 text-amber-400"
-              />
+              <Info size={16} className="mt-0.5 shrink-0 text-amber-400" />
 
               <div>
                 <p className="text-xs font-black text-amber-300">
@@ -1030,11 +949,11 @@ export default function TMDBMediaInfo({
                 </p>
 
                 <p className="mt-2 text-[11px] leading-6 text-gray-400">
-                  TMDB spoken-language information does not
-                  confirm the actual audio tracks or subtitle
-                  files inside a ChitroBari video. Actual audio
-                  and subtitle availability will only be shown
-                  when the file catalogue provides that data.
+                  TMDB spoken-language information does not confirm
+                  the actual audio tracks or subtitle files inside a
+                  ChitroBari video. Actual audio and subtitle availability
+                  will only be shown when the file catalogue provides
+                  that data.
                 </p>
               </div>
             </div>
@@ -1136,8 +1055,8 @@ export default function TMDBMediaInfo({
               Movie and series metadata, ratings, cast, crew,
               recommendations and artwork are provided by TMDB.
               Similar titles open their corresponding TMDB pages.
-              Actual ChitroBari file availability is shown
-              separately in the download section.
+              Actual ChitroBari file availability is shown separately
+              in the download section.
             </p>
 
             <a
