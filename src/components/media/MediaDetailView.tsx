@@ -2,135 +2,226 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   CalendarDays,
+  CheckCircle2,
+  ChevronDown,
   Clock3,
-  ExternalLink,
+  Download,
   Film,
-  Image as ImageIcon,
-  Info,
+  HardDrive,
+  Languages,
+  Loader2,
+  MonitorPlay,
+  Package,
   Play,
-  Star,
+  RefreshCw,
+  Search,
+  ShieldCheck,
   Tv,
-  Sparkles,
-  Clapperboard,
-  Award,
-  ChevronRight,
+  Video,
+  XCircle,
 } from "lucide-react";
 
 interface Props {
+  id: string;
+}
+
+interface Variant {
+  id: string;
+  fileName?: string;
+  quality?: string | null;
+  resolution?: string | null;
+  source?: string | null;
+  codec?: string | null;
+  audio?: string | null;
+  language?: string | null;
+  fileSize?: number;
+}
+
+interface Episode {
+  episodeNumber: number;
+  title?: string;
+  variants: Variant[];
+}
+
+interface Season {
+  seasonNumber: number;
+  episodes: Episode[];
+}
+
+interface SeasonPack {
+  seasonNumber: number;
+  title?: string;
+  variants: Variant[];
+}
+
+interface MediaData {
+  id: string;
+  catalogId?: string;
+  tmdbId?: number | null;
   title: string;
   type: "movie" | "series";
   year?: number | null;
+  overview?: string;
+  posterPath?: string | null;
+  backdropPath?: string | null;
+  qualities?: string[];
+  sources?: string[];
+  languages?: string[];
+  variants?: Variant[];
+  seasons?: Season[];
+  seasonPacks?: SeasonPack[];
+  totalSeasons?: number;
+  totalEpisodes?: number;
+  fileCount?: number;
+  fileSize?: number;
 }
 
-interface Backdrop {
-  url: string;
-  width: number;
-  height: number;
-}
-
-interface DetailsData {
-  tmdbId: number;
-  title: string;
-  originalTitle: string | null;
-  overview: string;
-  tagline: string;
-  poster: string | null;
-  backdrop: string | null;
-  backdrops: Backdrop[];
-  releaseDate: string | null;
-  releaseYear: number | null;
-  lastAirDate: string | null;
-  status: string | null;
-  runtime: number | null;
-  rating: number | null;
-  voteCount: number;
-  genres: string[];
-  trailer: {
-    name: string;
-    key: string;
-    url: string;
-    embedUrl: string;
-  } | null;
-}
-
-interface SearchResponse {
+interface ApiResponse {
   success: boolean;
-  found?: boolean;
-  data?: {
-    tmdbId: number;
-  } | null;
   message?: string;
+  data?: MediaData;
 }
 
-interface DetailsResponse {
-  success: boolean;
-  data?: DetailsData;
-  message?: string;
+function formatSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return "Size unavailable";
+
+  const units = ["Bytes", "KB", "MB", "GB", "TB"];
+  let size = bytes;
+  let index = 0;
+
+  while (size >= 1024 && index < units.length - 1) {
+    size /= 1024;
+    index++;
+  }
+
+  return `${size.toFixed(index >= 2 ? 2 : 1)} ${units[index]}`;
 }
 
-function formatDate(value: string | null): string {
-  if (!value) return "Not Available";
-
-  const date = new Date(`${value}T00:00:00`);
-
-  if (Number.isNaN(date.getTime())) return value;
-
-  return date.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-function NotAvailable({ label }: { label: string }) {
+function getQuality(variant: Variant): string {
   return (
-    <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-8 text-center">
-      <ImageIcon size={28} className="mx-auto text-gray-500" />
-      <p className="mt-3 text-xs font-semibold text-gray-400">
-        {label}: Not Available
-      </p>
-    </div>
+    variant.quality ||
+    variant.resolution ||
+    "Original Quality"
   );
 }
 
-function InfoItem({
-  label,
-  value,
+function getWatchUrl(
+  variant: Variant,
+  title: string,
+  quality: string
+): string {
+  const params = new URLSearchParams({
+    title,
+    quality,
+  });
+
+  return `/watch/${encodeURIComponent(variant.id)}?${params.toString()}`;
+}
+
+function QualityCard({
+  variant,
+  title,
+  index,
 }: {
-  label: string;
-  value: string;
+  variant: Variant;
+  title: string;
+  index: number;
 }) {
+  const quality = getQuality(variant);
+  const available = Boolean(variant.id);
+
   return (
-    <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-4 transition hover:border-red-500/30">
-      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-gray-500">
-        {label}
-      </p>
-      <p className="mt-2 break-words text-sm font-semibold leading-6 text-gray-100">
-        {value || "Not Available"}
-      </p>
-    </div>
+    <Link
+      href={
+        available
+          ? getWatchUrl(variant, title, quality)
+          : "#"
+      }
+      aria-disabled={!available}
+      onClick={(event) => {
+        if (!available) event.preventDefault();
+      }}
+      className={`group relative flex min-h-[104px] items-center gap-3 overflow-hidden rounded-2xl border p-4 transition duration-300 ${
+        available
+          ? "border-white/10 bg-gradient-to-br from-[#171b29] to-[#10131d] hover:-translate-y-1 hover:border-red-500/50 hover:shadow-xl hover:shadow-red-950/20"
+          : "cursor-not-allowed border-white/5 bg-white/[0.02] opacity-50"
+      }`}
+    >
+      <div className="absolute right-0 top-0 h-20 w-20 rounded-full bg-red-500/[0.04] blur-2xl transition group-hover:bg-red-500/10" />
+
+      <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400 transition group-hover:scale-105">
+        <Video size={22} />
+      </div>
+
+      <div className="relative min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h4 className="text-base font-black text-white">
+            {quality}
+          </h4>
+
+          {index === 0 && (
+            <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[8px] font-black tracking-wider text-emerald-400">
+              BEST QUALITY
+            </span>
+          )}
+        </div>
+
+        <p className="mt-1 truncate text-[10px] font-medium text-gray-500">
+          {variant.source || "ChitroBari Server"}
+          {variant.codec ? ` • ${variant.codec}` : ""}
+        </p>
+
+        <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-gray-400">
+          {variant.language && (
+            <span className="flex items-center gap-1">
+              <Languages size={11} />
+              {variant.language}
+            </span>
+          )}
+
+          {variant.fileSize ? (
+            <span className="flex items-center gap-1">
+              <HardDrive size={11} />
+              {formatSize(variant.fileSize)}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-400 transition group-hover:border-red-500/30 group-hover:bg-red-500 group-hover:text-white">
+        <ArrowRight size={17} />
+      </div>
+    </Link>
   );
 }
 
 function Section({
   title,
   subtitle,
+  icon,
   children,
 }: {
   title: string;
   subtitle?: string;
+  icon: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="mt-9">
       <div className="mb-5 flex items-center gap-3">
-        <div className="h-9 w-1 rounded-full bg-gradient-to-b from-red-500 to-orange-400" />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400">
+          {icon}
+        </div>
+
         <div className="min-w-0">
-          <h3 className="text-lg font-black uppercase tracking-wide text-white sm:text-xl">
+          <h2 className="text-lg font-black text-white sm:text-xl">
             {title}
-          </h3>
+          </h2>
+
           {subtitle && (
             <p className="mt-1 text-[11px] text-gray-500">
               {subtitle}
@@ -144,563 +235,503 @@ function Section({
   );
 }
 
-function HeroBadge({ children }: { children: ReactNode }) {
+function EmptyState({ message }: { message: string }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-2 text-[10px] font-bold text-gray-200 backdrop-blur-md sm:text-xs">
-      {children}
-    </span>
+    <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-5 py-8 text-center">
+      <Video size={27} className="mx-auto text-gray-600" />
+
+      <p className="mt-3 text-xs font-semibold text-gray-500">
+        {message}
+      </p>
+    </div>
   );
 }
 
-export default function TMDBMediaInfo({
-  title,
-  type,
-  year,
-}: Props) {
-  const [data, setData] = useState<DetailsData | null>(null);
+function EpisodeBlock({
+  season,
+  seriesTitle,
+}: {
+  season: Season;
+  seriesTitle: string;
+}) {
+  const [expanded, setExpanded] = useState(true);
+
+  const episodes = Array.isArray(season.episodes)
+    ? season.episodes
+    : [];
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111522]">
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        className="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-white/[0.03] sm:p-5"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
+            <Tv size={19} />
+          </div>
+
+          <div>
+            <h3 className="font-black text-white">
+              Season {season.seasonNumber}
+            </h3>
+
+            <p className="mt-1 text-[10px] text-gray-500">
+              {episodes.length} Episodes Available
+            </p>
+          </div>
+        </div>
+
+        <ChevronDown
+          size={20}
+          className={`shrink-0 text-gray-400 transition-transform ${
+            expanded ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {expanded && (
+        <div className="space-y-5 border-t border-white/10 p-4 sm:p-5">
+          {episodes.length > 0 ? (
+            episodes.map((episode) => {
+              const episodeVariants = Array.isArray(
+                episode.variants
+              )
+                ? episode.variants
+                : [];
+
+              const episodeTitle =
+                `${seriesTitle} - S${String(season.seasonNumber).padStart(2, "0")}E${String(episode.episodeNumber).padStart(2, "0")}`;
+
+              return (
+                <div
+                  key={`${season.seasonNumber}-${episode.episodeNumber}`}
+                  className="border-b border-white/[0.06] pb-5 last:border-0 last:pb-0"
+                >
+                  <div className="mb-3 flex items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-xs font-black text-gray-300">
+                      {String(episode.episodeNumber).padStart(2, "0")}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <h4 className="truncate text-sm font-bold text-gray-100">
+                        {episode.title ||
+                          `Episode ${episode.episodeNumber}`}
+                      </h4>
+
+                      <p className="mt-1 text-[10px] text-gray-500">
+                        {episodeVariants.length} Quality Options
+                      </p>
+                    </div>
+                  </div>
+
+                  {episodeVariants.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {episodeVariants.map((variant, index) => (
+                        <QualityCard
+                          key={`${variant.id}-${index}`}
+                          variant={variant}
+                          title={episodeTitle}
+                          index={index}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptyState message="No quality options available for this episode." />
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            <EmptyState message="No episodes available in this season." />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SeasonPackBlock({
+  pack,
+  seriesTitle,
+}: {
+  pack: SeasonPack;
+  seriesTitle: string;
+}) {
+  const variants = Array.isArray(pack.variants)
+    ? pack.variants
+    : [];
+
+  return (
+    <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.06] to-transparent p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-3">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
+          <Package size={21} />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <h3 className="font-black text-white">
+            {pack.title || `Season ${pack.seasonNumber} Complete`}
+          </h3>
+
+          <p className="mt-1 text-[10px] text-gray-500">
+            Complete Season Pack
+          </p>
+        </div>
+      </div>
+
+      {variants.length > 0 ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {variants.map((variant, index) => (
+            <QualityCard
+              key={`${variant.id}-${index}`}
+              variant={variant}
+              title={`${seriesTitle} - Season ${pack.seasonNumber} Complete`}
+              index={index}
+            />
+          ))}
+        </div>
+      ) : (
+        <EmptyState message="No season pack files available." />
+      )}
+    </div>
+  );
+}
+
+export default function MediaDetailView({ id }: Props) {
+  const [media, setMedia] = useState<MediaData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
+
+  async function loadMedia(signal?: AbortSignal) {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `/api/telegram/media/${encodeURIComponent(id)}`,
+        {
+          method: "GET",
+          cache: "no-store",
+          signal,
+          headers: {
+            Accept: "application/json",
+          },
+        }
+      );
+
+      const result = (await response.json()) as ApiResponse;
+
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(
+          result.message || "Unable to load media details."
+        );
+      }
+
+      setMedia(result.data);
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        err.name !== "AbortError"
+      ) {
+        setError(err.message);
+      }
+    } finally {
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadTMDB() {
-      setLoading(true);
-      setFailed(false);
-      setData(null);
-
-      try {
-        const searchParams = new URLSearchParams({
-          q: title,
-          type,
-        });
-
-        if (year) {
-          searchParams.set("year", String(year));
-        }
-
-        const searchResponse = await fetch(
-          `/api/tmdb/poster?${searchParams.toString()}`,
-          {
-            signal: controller.signal,
-            cache: "no-store",
-          }
-        );
-
-        const searchResult =
-          (await searchResponse.json()) as SearchResponse;
-
-        if (
-          !searchResponse.ok ||
-          !searchResult.success ||
-          !searchResult.found ||
-          !searchResult.data?.tmdbId
-        ) {
-          throw new Error("TMDB title not found.");
-        }
-
-        const detailsParams = new URLSearchParams({
-          id: String(searchResult.data.tmdbId),
-          type,
-        });
-
-        const detailsResponse = await fetch(
-          `/api/tmdb/details?${detailsParams.toString()}`,
-          {
-            signal: controller.signal,
-            cache: "no-store",
-          }
-        );
-
-        const detailsResult =
-          (await detailsResponse.json()) as DetailsResponse;
-
-        if (
-          !detailsResponse.ok ||
-          !detailsResult.success ||
-          !detailsResult.data
-        ) {
-          throw new Error(
-            detailsResult.message ||
-              "TMDB details are unavailable."
-          );
-        }
-
-        setData(detailsResult.data);
-      } catch (error) {
-        if (
-          error instanceof Error &&
-          error.name !== "AbortError"
-        ) {
-          console.error("[ChitroBari TMDB]", error);
-          setFailed(true);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    if (title.trim().length >= 2) {
-      void loadTMDB();
-    } else {
-      setLoading(false);
-      setFailed(true);
-    }
+    void loadMedia(controller.signal);
 
     return () => controller.abort();
-  }, [title, type, year]);
-
-  const isSeries = type === "series";
-  const MediaIcon = isSeries ? Tv : Film;
+  }, [id]);
 
   if (loading) {
     return (
-      <section className="mb-8 rounded-3xl border border-white/10 bg-[#101321] p-5">
-        <div className="animate-pulse">
-          <div className="mx-auto aspect-[2/3] w-56 rounded-2xl bg-white/10 sm:w-72" />
-          <div className="mx-auto mt-6 h-8 w-3/4 rounded bg-white/10" />
-          <div className="mx-auto mt-4 h-4 w-1/2 rounded bg-white/10" />
-          <div className="mt-8 h-24 rounded-2xl bg-white/5" />
+      <div className="min-h-[300px] bg-[#090910] px-4 py-12 text-white">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-6 flex items-center gap-3">
+            <Loader2 className="animate-spin text-red-400" size={23} />
+            <p className="text-sm font-semibold text-gray-400">
+              Loading available files...
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {[1, 2, 3, 4].map((item) => (
+              <div
+                key={item}
+                className="h-28 animate-pulse rounded-2xl border border-white/5 bg-white/[0.03]"
+              />
+            ))}
+          </div>
         </div>
-      </section>
+      </div>
     );
   }
 
-  if (!data) {
+  if (error || !media) {
     return (
-      <section className="mb-8 rounded-3xl border border-white/10 bg-[#101321] p-6 text-center">
-        <MediaIcon size={30} className="mx-auto text-red-400" />
-        <h2 className="mt-3 text-lg font-extrabold text-white">
-          TMDB Information
-        </h2>
-        <p className="mt-2 text-xs text-gray-400">
-          {failed
-            ? "TMDB title could not be matched."
-            : "Information unavailable."}
-        </p>
-        <div className="mt-5">
-          <NotAvailable label="TMDB information" />
+      <div className="min-h-[250px] bg-[#090910] px-4 py-12 text-white">
+        <div className="mx-auto max-w-xl rounded-2xl border border-red-500/20 bg-red-500/[0.05] p-6 text-center">
+          <XCircle size={34} className="mx-auto text-red-400" />
+
+          <h2 className="mt-4 text-lg font-black">
+            Unable to Load Files
+          </h2>
+
+          <p className="mt-2 text-xs leading-6 text-gray-400">
+            {error || "Media details are unavailable."}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => void loadMedia()}
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-xs font-black text-white transition hover:bg-red-500"
+          >
+            <RefreshCw size={14} />
+            TRY AGAIN
+          </button>
         </div>
-      </section>
+      </div>
     );
   }
 
-  const tmdbType = isSeries ? "tv" : "movie";
-  const tmdbUrl = `https://www.themoviedb.org/${tmdbType}/${data.tmdbId}`;
+  const isSeries = media.type === "series";
+
+  const movieVariants = Array.isArray(media.variants)
+    ? media.variants
+    : [];
+
+  const seasons = Array.isArray(media.seasons)
+    ? media.seasons
+    : [];
+
+  const seasonPacks = Array.isArray(media.seasonPacks)
+    ? media.seasonPacks
+    : [];
+
+  const totalVariants = isSeries
+    ? seasons.reduce(
+        (total, season) =>
+          total +
+          (Array.isArray(season.episodes)
+            ? season.episodes.reduce(
+                (count, episode) =>
+                  count +
+                  (Array.isArray(episode.variants)
+                    ? episode.variants.length
+                    : 0),
+                0
+              )
+            : 0),
+        seasonPacks.reduce(
+          (count, pack) =>
+            count +
+            (Array.isArray(pack.variants)
+              ? pack.variants.length
+              : 0),
+          0
+        )
+      )
+    : movieVariants.length;
 
   return (
-    <div className="mb-10 overflow-hidden text-white">
+    <main className="min-h-screen bg-[#090910] px-4 pb-16 pt-5 text-white sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        {/* DOWNLOAD AREA HEADER */}
+        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#171b29] via-[#111522] to-[#0b0e17] p-5 sm:p-7">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-red-600/10 blur-[75px]" />
 
-      {/* LARGE POSTER HERO */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#101321] shadow-2xl shadow-black/40">
+          <div className="relative flex flex-wrap items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/10 text-red-400">
+              {isSeries ? <Tv size={23} /> : <Film size={23} />}
+            </div>
 
-        {data.backdrop && (
-          <div className="pointer-events-none absolute inset-0">
-            <img
-              src={data.backdrop}
-              alt=""
-              className="h-full w-full object-cover opacity-20 blur-sm"
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#080a12]/50 via-[#080a12]/85 to-[#080a12]" />
-          </div>
-        )}
+            <div className="min-w-0 flex-1">
+              <p className="text-[9px] font-black tracking-[0.25em] text-red-400">
+                CHITROBARI LIBRARY
+              </p>
 
-        <div className="relative px-4 pb-7 pt-7 sm:px-8 sm:pb-9">
+              <h2 className="mt-1 text-xl font-black text-white sm:text-2xl">
+                {isSeries ? "Episodes & Downloads" : "Available Downloads"}
+              </h2>
 
-          {/* Verified Label */}
-          <div className="mb-6 flex justify-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-4 py-2 text-[10px] font-black tracking-[0.2em] text-red-300">
-              <Sparkles size={13} />
-              CHITROBARI FEATURED
+              <p className="mt-1 text-[11px] text-gray-500">
+                Select your preferred quality to continue.
+              </p>
+            </div>
+
+            <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[9px] font-black text-emerald-400">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 size={12} />
+                AVAILABLE
+              </span>
             </span>
           </div>
 
-          {/* BIG POSTER */}
-          <div className="relative mx-auto w-full max-w-[290px] sm:max-w-[350px]">
-
-            <div className="absolute -inset-3 rounded-[28px] bg-gradient-to-br from-red-600/30 via-purple-500/20 to-orange-400/20 blur-xl" />
-
-            <div className="relative overflow-hidden rounded-2xl border border-white/20 bg-[#171a25] shadow-2xl shadow-black/60">
-              {data.poster ? (
-                <img
-                  src={data.poster}
-                  alt={`${data.title} poster`}
-                  loading="eager"
-                  className="aspect-[2/3] w-full object-cover"
-                />
-              ) : (
-                <div className="flex aspect-[2/3] flex-col items-center justify-center text-gray-500">
-                  <ImageIcon size={45} />
-                  <span className="mt-3 text-xs font-bold">
-                    Poster Not Available
-                  </span>
-                </div>
-              )}
-
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent px-4 pb-4 pt-12">
-                <div className="flex items-center justify-center gap-2">
-                  <span className="rounded-full border border-white/20 bg-black/50 px-3 py-1.5 text-[10px] font-black tracking-wider text-white backdrop-blur">
-                    {isSeries ? "TV SERIES" : "MOVIE"}
-                  </span>
-                  <span className="rounded-full border border-red-400/40 bg-red-600/70 px-3 py-1.5 text-[10px] font-black tracking-wider text-white">
-                    TMDB
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* TITLE BELOW POSTER */}
-          <div className="mx-auto mt-8 max-w-3xl text-center">
-
-            <h1 className="break-words bg-gradient-to-r from-white via-red-200 to-orange-300 bg-clip-text text-3xl font-black leading-tight tracking-tight text-transparent sm:text-5xl">
-              {data.title}
-            </h1>
-
-            {data.releaseYear && (
-              <p className="mt-3 text-sm font-black tracking-[0.3em] text-red-400">
-                {data.releaseYear}
-              </p>
-            )}
-
-            {data.tagline && (
-              <p className="mx-auto mt-4 max-w-xl text-sm italic leading-6 text-gray-300 sm:text-base">
-                “{data.tagline}”
-              </p>
-            )}
-
-            {/* Rating and details */}
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-              <HeroBadge>
-                <Star
-                  size={14}
-                  className="fill-yellow-400 text-yellow-400"
-                />
-                {typeof data.rating === "number"
-                  ? `${data.rating.toFixed(1)} / 10`
-                  : "Rating N/A"}
-              </HeroBadge>
-
-              <HeroBadge>
-                <CalendarDays size={14} className="text-red-400" />
-                {data.releaseYear || "Year N/A"}
-              </HeroBadge>
-
-              {data.runtime ? (
-                <HeroBadge>
-                  <Clock3 size={14} className="text-red-400" />
-                  {data.runtime} min
-                </HeroBadge>
-              ) : null}
-
-              <HeroBadge>
-                <MediaIcon size={14} className="text-red-400" />
-                {isSeries ? "Series" : "Film"}
-              </HeroBadge>
-            </div>
-
-            {/* Genres */}
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {data.genres.length > 0 ? (
-                data.genres.map((genre) => (
-                  <span
-                    key={genre}
-                    className="rounded-full border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-[11px] font-bold text-red-200"
-                  >
-                    {genre}
-                  </span>
-                ))
-              ) : (
-                <span className="text-xs text-gray-500">
-                  Genre: Not Available
+          <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-white/[0.07] bg-black/20 p-3">
+              <div className="flex items-center gap-2 text-gray-500">
+                <Video size={14} />
+                <span className="text-[9px] font-bold uppercase tracking-wider">
+                  Files
                 </span>
-              )}
+              </div>
+
+              <p className="mt-2 text-xl font-black text-white">
+                {media.fileCount ?? totalVariants}
+              </p>
             </div>
 
-            {/* TMDB Button */}
-            <a
-              href={tmdbUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-red-500 px-6 py-3.5 text-xs font-black tracking-wider text-white shadow-lg shadow-red-950/40 transition hover:-translate-y-0.5 hover:from-red-500 hover:to-orange-500"
-            >
-              VIEW ON TMDB
-              <ExternalLink size={14} />
-            </a>
-          </div>
-        </div>
-      </section>
+            <div className="rounded-xl border border-white/[0.07] bg-black/20 p-3">
+              <div className="flex items-center gap-2 text-gray-500">
+                <MonitorPlay size={14} />
+                <span className="text-[9px] font-bold uppercase tracking-wider">
+                  Quality Options
+                </span>
+              </div>
 
-      {/* QUICK INFORMATION */}
-      <section className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-[#111522] p-4 text-center">
-          <Star size={19} className="mx-auto fill-yellow-400 text-yellow-400" />
-          <p className="mt-2 text-lg font-black text-white">
-            {data.rating !== null ? data.rating.toFixed(1) : "N/A"}
-          </p>
-          <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
-            TMDB Rating
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#111522] p-4 text-center">
-          <Award size={19} className="mx-auto text-red-400" />
-          <p className="mt-2 text-lg font-black text-white">
-            {data.voteCount.toLocaleString("en-IN")}
-          </p>
-          <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
-            Total Votes
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#111522] p-4 text-center">
-          <Clock3 size={19} className="mx-auto text-red-400" />
-          <p className="mt-2 text-lg font-black text-white">
-            {data.runtime ? `${data.runtime}m` : "N/A"}
-          </p>
-          <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
-            Runtime
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#111522] p-4 text-center">
-          <CalendarDays size={19} className="mx-auto text-red-400" />
-          <p className="mt-2 text-lg font-black text-white">
-            {data.releaseYear || "N/A"}
-          </p>
-          <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
-            Release Year
-          </p>
-        </div>
-      </section>
-
-      {/* MOVIE INFORMATION */}
-      {!isSeries && (
-        <Section
-          title="Movie Information"
-          subtitle="Complete movie details"
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <InfoItem
-              label="Release Date"
-              value={formatDate(data.releaseDate)}
-            />
-            <InfoItem
-              label="Original Title"
-              value={data.originalTitle || "Not Available"}
-            />
-            <InfoItem
-              label="TMDB Rating"
-              value={
-                data.rating !== null
-                  ? `${data.rating.toFixed(1)} / 10`
-                  : "Not Available"
-              }
-            />
-            <InfoItem
-              label="Total Votes"
-              value={data.voteCount.toLocaleString("en-IN")}
-            />
-            <InfoItem
-              label="Runtime"
-              value={
-                data.runtime
-                  ? `${data.runtime} minutes`
-                  : "Not Available"
-              }
-            />
-            <InfoItem
-              label="Status"
-              value={data.status || "Not Available"}
-            />
-          </div>
-        </Section>
-      )}
-
-      {/* SERIES INFORMATION */}
-      {isSeries && (
-        <Section
-          title="Series Information"
-          subtitle="Complete television series details"
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <InfoItem
-              label="First Air Date"
-              value={formatDate(data.releaseDate)}
-            />
-            <InfoItem
-              label="Last Air Date"
-              value={formatDate(data.lastAirDate)}
-            />
-            <InfoItem
-              label="Original Series Name"
-              value={data.originalTitle || "Not Available"}
-            />
-            <InfoItem
-              label="Series Status"
-              value={data.status || "Not Available"}
-            />
-            <InfoItem
-              label="Episode Runtime"
-              value={
-                data.runtime
-                  ? `${data.runtime} minutes`
-                  : "Not Available"
-              }
-            />
-            <InfoItem
-              label="TMDB Rating"
-              value={
-                data.rating !== null
-                  ? `${data.rating.toFixed(1)} / 10`
-                  : "Not Available"
-              }
-            />
-            <InfoItem
-              label="Total Votes"
-              value={data.voteCount.toLocaleString("en-IN")}
-            />
-          </div>
-        </Section>
-      )}
-
-      {/* STORY */}
-      <Section
-        title={isSeries ? "Series Story" : "Movie Story"}
-        subtitle="Synopsis and overview"
-      >
-        {data.overview ? (
-          <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#141827] to-[#0c0f18] p-5 sm:p-6">
-            <div className="mb-3 flex items-center gap-2 text-red-400">
-              <Clapperboard size={17} />
-              <span className="text-[10px] font-black tracking-[0.2em]">
-                STORYLINE
-              </span>
+              <p className="mt-2 text-xl font-black text-white">
+                {totalVariants}
+              </p>
             </div>
 
-            <p className="whitespace-pre-line text-sm leading-7 text-gray-300 sm:text-[15px]">
-              {data.overview}
-            </p>
+            <div className="col-span-2 rounded-xl border border-white/[0.07] bg-black/20 p-3 sm:col-span-1">
+              <div className="flex items-center gap-2 text-gray-500">
+                <HardDrive size={14} />
+                <span className="text-[9px] font-bold uppercase tracking-wider">
+                  Total Size
+                </span>
+              </div>
+
+              <p className="mt-2 text-xl font-black text-white">
+                {formatSize(media.fileSize)}
+              </p>
+            </div>
           </div>
-        ) : (
-          <NotAvailable label="Description" />
+        </div>
+
+        {/* MOVIE FILES */}
+        {!isSeries && (
+          <Section
+            title="Select Video Quality"
+            subtitle={`${movieVariants.length} available file options`}
+            icon={<Download size={20} />}
+          >
+            {movieVariants.length > 0 ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {movieVariants.map((variant, index) => (
+                  <QualityCard
+                    key={`${variant.id}-${index}`}
+                    variant={variant}
+                    title={`${media.title}${media.year ? ` (${media.year})` : ""}`}
+                    index={index}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyState message="No download files are currently available." />
+            )}
+          </Section>
         )}
-      </Section>
 
-      {/* BACKDROP GALLERY */}
-      <Section
-        title="Backdrop Gallery"
-        subtitle="Promotional artwork from TMDB"
-      >
-        {data.backdrops.length > 0 ? (
-          <>
-            <p className="mb-4 text-xs text-gray-500">
-              {data.backdrops.length} backdrop images available
-            </p>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {data.backdrops.slice(0, 15).map((image, index) => (
-                <a
-                  key={`${image.url}-${index}`}
-                  href={image.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111522] transition hover:border-red-500/40"
-                >
-                  <div className="overflow-hidden">
-                    <img
-                      src={image.url}
-                      alt={`${data.title} backdrop ${index + 1}`}
-                      loading="lazy"
-                      className="aspect-video w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between px-4 py-3">
-                    <p className="text-xs font-bold text-gray-300">
-                      Backdrop {index + 1}
-                    </p>
-                    <ExternalLink
-                      size={14}
-                      className="text-gray-500 transition group-hover:text-red-400"
-                    />
-                  </div>
-                </a>
+        {/* SERIES SEASON PACKS */}
+        {isSeries && seasonPacks.length > 0 && (
+          <Section
+            title="Complete Season Packs"
+            subtitle="Download an entire season in one file"
+            icon={<Package size={20} />}
+          >
+            <div className="space-y-4">
+              {seasonPacks.map((pack, index) => (
+                <SeasonPackBlock
+                  key={`${pack.seasonNumber}-${index}`}
+                  pack={pack}
+                  seriesTitle={media.title}
+                />
               ))}
             </div>
-          </>
-        ) : (
-          <NotAvailable label="TMDB backdrops" />
+          </Section>
         )}
-      </Section>
 
-      {/* TRAILER */}
-      <Section
-        title="Official Trailer"
-        subtitle="Watch the official video"
-      >
-        {data.trailer ? (
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111522]">
-            <div className="aspect-video bg-black">
-              <iframe
-                src={data.trailer.embedUrl}
-                title={data.trailer.name || "Official Trailer"}
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
+        {/* SERIES EPISODES */}
+        {isSeries && (
+          <Section
+            title="Browse Episodes"
+            subtitle={`${media.totalSeasons ?? seasons.length} seasons • ${media.totalEpisodes ?? 0} total episodes`}
+            icon={<Play size={20} />}
+          >
+            {seasons.length > 0 ? (
+              <div className="space-y-4">
+                {seasons.map((season) => (
+                  <EpisodeBlock
+                    key={season.seasonNumber}
+                    season={season}
+                    seriesTitle={media.title}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyState message="No episode information is currently available." />
+            )}
+          </Section>
+        )}
+
+        {/* LANGUAGE INFORMATION */}
+        {Array.isArray(media.languages) &&
+          media.languages.length > 0 && (
+            <Section
+              title="Available Catalogue Languages"
+              subtitle="Languages associated with the available files"
+              icon={<Languages size={20} />}
+            >
+              <div className="flex flex-wrap gap-2">
+                {media.languages.map((language) => (
+                  <span
+                    key={language}
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-gray-300"
+                  >
+                    {language}
+                  </span>
+                ))}
+              </div>
+            </Section>
+          )}
+
+        {/* SECURITY NOTE */}
+        <div className="mt-10 rounded-2xl border border-white/10 bg-gradient-to-r from-[#121725] to-[#10131c] p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+              <ShieldCheck size={20} />
             </div>
 
-            <div className="p-4">
-              <p className="text-sm font-bold text-white">
-                {data.trailer.name || "Official Trailer"}
+            <div>
+              <h3 className="text-sm font-black text-white">
+                Secure ChitroBari Links
+              </h3>
+
+              <p className="mt-2 text-xs leading-6 text-gray-400">
+                Choose a quality above to open its dedicated Watch Page.
+                You can then select Stream or Download. Temporary links
+                are generated when requested and remain valid for the
+                configured validity period.
               </p>
-
-              <a
-                href={data.trailer.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-xs font-black text-white transition hover:bg-red-500"
-              >
-                <Play size={14} fill="currentColor" />
-                WATCH ON YOUTUBE
-                <ExternalLink size={12} />
-              </a>
             </div>
-          </div>
-        ) : (
-          <NotAvailable label="Official trailer" />
-        )}
-      </Section>
-
-      {/* FOOTER NOTE */}
-      <div className="mt-9 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <div className="flex items-start gap-3">
-          <Info
-            size={18}
-            className="mt-0.5 shrink-0 text-red-400"
-          />
-
-          <div>
-            <h4 className="text-xs font-extrabold text-gray-200">
-              ABOUT THIS INFORMATION
-            </h4>
-            <p className="mt-2 text-[11px] leading-6 text-gray-500">
-              Movie and series metadata, ratings and artwork are
-              provided by TMDB. Backdrop images are promotional
-              artwork and are not actual movie screenshots.
-            </p>
           </div>
         </div>
 
-        <div className="mt-5 flex items-center justify-center gap-2 border-t border-white/10 pt-4 text-[9px] font-black tracking-[0.3em] text-gray-600">
-          <Sparkles size={12} />
+        <div className="mt-8 flex items-center justify-center gap-2 text-[9px] font-black tracking-[0.3em] text-gray-700">
+          <CalendarDays size={12} />
           CHITROBARI ENTERTAINMENT
         </div>
       </div>
-    </div>
+    </main>
   );
 }
