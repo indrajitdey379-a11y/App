@@ -4,54 +4,35 @@ import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-interface MediaVariant {
+interface BackendMediaData {
   id: string;
-  fileName?: string | null;
-  quality: string | null;
-  resolution: string | null;
-  source: string | null;
-  codec: string | null;
-  audio: string | null;
-  language: string | null;
-  fileSize: number;
-}
-
-interface Episode {
-  episodeNumber: number;
-  title: string;
-  variants: MediaVariant[];
-}
-
-interface Season {
-  seasonNumber: number;
-  episodes: Episode[];
-}
-
-interface SeasonPack {
-  seasonNumber: number;
-  title: string;
-  variants: MediaVariant[];
-}
-
-interface BackendMediaResponse {
-  success: boolean;
-  error?: string;
-  id?: string;
-  catalogId?: string;
+  catalogId: string;
   tmdbId?: number | null;
-  title?: string;
-  type?: "movie" | "series";
+  title: string;
+  type: "movie" | "series";
   year?: number | null;
   overview?: string;
   posterPath?: string | null;
   backdropPath?: string | null;
-  variants?: MediaVariant[];
-  seasons?: Season[];
-  seasonPacks?: SeasonPack[];
+  qualities?: string[];
+  sources?: string[];
+  languages?: string[];
+  variants?: unknown[];
+  seasons?: unknown[];
+  seasonPacks?: unknown[];
   totalSeasons?: number;
   totalEpisodes?: number;
   fileCount?: number;
   fileSize?: number;
+}
+
+interface BackendResponse {
+  success: boolean;
+  error?: string;
+  message?: string;
+  data?: BackendMediaData | {
+    data?: BackendMediaData;
+  };
 }
 
 function getConfiguration() {
@@ -102,10 +83,8 @@ export async function GET(
       signal: AbortSignal.timeout(25000),
     });
 
-    const result =
-      (await response.json().catch(() => null)) as
-        | BackendMediaResponse
-        | null;
+    const result = (await response.json().catch(() => null))
+      as BackendResponse | null;
 
     if (!response.ok) {
       return NextResponse.json(
@@ -113,40 +92,54 @@ export async function GET(
           success: false,
           message:
             result?.error ||
+            result?.message ||
             `Bot API returned HTTP ${response.status}.`,
         },
         { status: response.status }
       );
     }
 
-    if (
-      !result ||
-      result.success !== true ||
-      !result.id ||
-      !result.title ||
-      !["movie", "series"].includes(result.type || "")
-    ) {
+    if (!result || result.success !== true) {
       return NextResponse.json(
         {
           success: false,
           message:
-            result?.error || "Invalid media response from Bot API.",
+            result?.error ||
+            result?.message ||
+            "Invalid response from Bot API.",
         },
         { status: 502 }
       );
     }
 
-    // Backend sends fields at the top level, not inside result.data.
-    const data = {
-      ...result,
-      success: undefined,
-      error: undefined,
-    };
+    // Backend currently wraps the media object inside data.data.
+    // Also accept data directly for compatibility.
+    const payload = result.data;
+
+    const mediaData =
+      payload && "data" in payload && payload.data
+        ? payload.data
+        : payload as BackendMediaData | undefined;
+
+    if (
+      !mediaData ||
+      typeof mediaData.id !== "string" ||
+      typeof mediaData.title !== "string" ||
+      !["movie", "series"].includes(mediaData.type)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Invalid media details received from Bot API.",
+        },
+        { status: 502 }
+      );
+    }
 
     return NextResponse.json(
       {
         success: true,
-        data,
+        data: mediaData,
       },
       {
         status: 200,
