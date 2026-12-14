@@ -4,6 +4,35 @@ import { NextRequest, NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+interface RailwayVariant {
+  id: string;
+  fileName?: string | null;
+  quality: string | null;
+  resolution: string | null;
+  source: string | null;
+  codec: string | null;
+  audio: string | null;
+  language: string | null;
+  fileSize: number;
+}
+
+interface RailwayEpisode {
+  episodeNumber: number;
+  title: string;
+  variants: RailwayVariant[];
+}
+
+interface RailwaySeason {
+  seasonNumber: number;
+  episodes: RailwayEpisode[];
+}
+
+interface RailwaySeasonPack {
+  seasonNumber: number;
+  title: string;
+  variants: RailwayVariant[];
+}
+
 interface RailwayMediaResponse {
   success?: boolean;
   error?: string;
@@ -13,33 +42,9 @@ interface RailwayMediaResponse {
     title: string;
     type: "movie" | "series";
     year?: number | null;
-    variants?: Array<{
-      id: string;
-      quality: string | null;
-      resolution: string | null;
-      source: string | null;
-      codec: string | null;
-      audio: string | null;
-      language: string | null;
-      fileSize: number;
-    }>;
-    seasons?: Array<{
-      seasonNumber: number;
-      episodes: Array<{
-        episodeNumber: number;
-        title: string;
-        variants: Array<{
-          id: string;
-          quality: string | null;
-          resolution: string | null;
-          source: string | null;
-          codec: string | null;
-          audio: string | null;
-          language: string | null;
-          fileSize: number;
-        }>;
-      }>;
-    }>;
+    variants?: RailwayVariant[];
+    seasons?: RailwaySeason[];
+    seasonPacks?: RailwaySeasonPack[];
   };
 }
 
@@ -164,6 +169,8 @@ export async function GET(
       );
     }
 
+    // Keep the complete backend response.
+    // This includes fileName and seasonPacks.
     return NextResponse.json(
       {
         success: true,
@@ -173,6 +180,7 @@ export async function GET(
         status: 200,
         headers: {
           "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
         },
       }
     );
