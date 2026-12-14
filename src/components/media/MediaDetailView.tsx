@@ -99,17 +99,44 @@ function cleanFileName(value?: string | null): string {
     .trim();
 }
 
-/* Detect video quality from quality, resolution or filename. */
+/* Detect actual video quality without mistaking release years for quality. */
 function qualityNumber(variant: MediaVariant): number {
-  const value = [
-    variant.quality || "",
-    variant.resolution || "",
-    variant.fileName || "",
-  ].join(" ");
+  const quality = (variant.quality || "").toLowerCase().trim();
+  const resolution = (variant.resolution || "").toLowerCase().trim();
+  const fileName = (variant.fileName || "").toLowerCase();
 
-  const match = value.match(/(\d{3,4})\s*p?/i);
+  const explicitQuality = `${quality} ${resolution}`;
 
-  return match ? Number(match[1]) : 0;
+  // Explicit quality labels.
+  if (/\b2160\s*p?\b|\b4k\b/.test(explicitQuality)) return 2160;
+  if (/\b1440\s*p?\b|\b2k\b/.test(explicitQuality)) return 1440;
+  if (/\b1080\s*p?\b/.test(explicitQuality)) return 1080;
+  if (/\b720\s*p?\b/.test(explicitQuality)) return 720;
+  if (/\b576\s*p?\b/.test(explicitQuality)) return 576;
+  if (/\b540\s*p?\b/.test(explicitQuality)) return 540;
+  if (/\b480\s*p?\b/.test(explicitQuality)) return 480;
+  if (/\b360\s*p?\b/.test(explicitQuality)) return 360;
+
+  // Resolution formats such as 1920x1080.
+  const resolutionMatch = resolution.match(
+    /\b\d{3,4}\s*x\s*(2160|1440|1080|720|576|540|480|360)\b/
+  );
+
+  if (resolutionMatch) {
+    return Number(resolutionMatch[1]);
+  }
+
+  // Only accept explicit quality tokens in filenames.
+  const fileMatch = fileName.match(
+    /(?:^|[\s._()[\]-])(2160|1440|1080|720|576|540|480|360)\s*p(?:$|[\s._()[\]-])/i
+  );
+
+  if (fileMatch) {
+    return Number(fileMatch[1]);
+  }
+
+  // Never treat release years such as 2024 or 2025 as video quality.
+  return 0;
 }
 
 function qualityLabel(variant: MediaVariant): string {
@@ -128,7 +155,8 @@ function qualityLabel(variant: MediaVariant): string {
 }
 
 /* Prefer clean, descriptive filenames.
-   If equally good, prefer the larger file. */
+   If equally good, prefer the larger file.
+   File size is only a tie-breaker, not proof of better quality. */
 function variantScore(variant: MediaVariant): number {
   const original = variant.fileName || "";
   const cleaned = cleanFileName(original);
@@ -199,7 +227,6 @@ function groupSeasonPacks(
 
   for (const pack of packs || []) {
     const seasonNumber = Number(pack.seasonNumber) || 0;
-
     const existing = grouped.get(seasonNumber);
 
     if (existing) {
@@ -484,7 +511,6 @@ export default function MediaDetailView({
 
   const seasons = isSeries ? data.seasons || [] : [];
 
-  /* Important: merge duplicate season packs before displaying. */
   const seasonPacks = isSeries
     ? groupSeasonPacks(data.seasonPacks || [])
     : [];
@@ -508,8 +534,7 @@ export default function MediaDetailView({
 
   const totalFiles = isSeries
     ? seasonPacks.reduce(
-        (total, pack) =>
-          total + pack.variants.length,
+        (total, pack) => total + pack.variants.length,
         0
       ) +
       seasons.reduce(
@@ -517,7 +542,8 @@ export default function MediaDetailView({
           total +
           season.episodes.reduce(
             (episodeTotal, episode) =>
-              episodeTotal + sortVariants(episode.variants || []).length,
+              episodeTotal +
+              sortVariants(episode.variants || []).length,
             0
           ),
         0
