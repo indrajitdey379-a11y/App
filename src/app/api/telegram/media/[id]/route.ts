@@ -47,7 +47,10 @@ function getConfiguration() {
     throw new Error("Invalid Bot API URL.");
   }
 
-  return { baseUrl, apiKey };
+  return {
+    baseUrl,
+    apiKey,
+  };
 }
 
 export async function GET(
@@ -59,7 +62,10 @@ export async function GET(
 
     if (!id?.trim() || id.length > 200) {
       return NextResponse.json(
-        { success: false, message: "Invalid media ID." },
+        {
+          success: false,
+          message: "Invalid media ID.",
+        },
         { status: 400 }
       );
     }
@@ -81,8 +87,9 @@ export async function GET(
       signal: AbortSignal.timeout(25000),
     });
 
-    const result = (await response.json().catch(() => null))
-      as BackendResponse | null;
+    const result = (await response
+      .json()
+      .catch(() => null)) as BackendResponse | null;
 
     if (!response.ok) {
       return NextResponse.json(
@@ -121,7 +128,8 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          message: "Invalid media details received from Bot API.",
+          message:
+            "Invalid media details received from Bot API.",
         },
         { status: 502 }
       );
