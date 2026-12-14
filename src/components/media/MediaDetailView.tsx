@@ -4,7 +4,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
@@ -18,7 +17,6 @@ import {
   Package,
   Play,
   RefreshCw,
-  Search,
   ShieldCheck,
   Tv,
   Video,
@@ -102,10 +100,27 @@ function formatSize(bytes?: number): string {
 }
 
 function getQuality(variant: Variant): string {
-  return (
-    variant.quality ||
-    variant.resolution ||
-    "Original Quality"
+  return variant.quality || variant.resolution || "Original Quality";
+}
+
+function getQualityScore(variant: Variant): number {
+  const label = `${variant.quality || ""} ${variant.resolution || ""}`.toLowerCase();
+
+  if (/4k|2160/.test(label)) return 2160;
+  if (/1440/.test(label)) return 1440;
+  if (/1080/.test(label)) return 1080;
+  if (/720/.test(label)) return 720;
+  if (/576/.test(label)) return 576;
+  if (/480/.test(label)) return 480;
+  if (/360/.test(label)) return 360;
+  if (/240/.test(label)) return 240;
+
+  return 0;
+}
+
+function sortVariants(variants: Variant[]): Variant[] {
+  return [...variants].sort(
+    (a, b) => getQualityScore(b) - getQualityScore(a)
   );
 }
 
@@ -135,67 +150,33 @@ function QualityCard({
   const available = Boolean(variant.id);
 
   return (
-    <Link
-      href={
-        available
-          ? getWatchUrl(variant, title, quality)
-          : "#"
-      }
-      aria-disabled={!available}
-      onClick={(event) => {
-        if (!available) event.preventDefault();
-      }}
-      className={`group relative flex min-h-[104px] items-center gap-3 overflow-hidden rounded-2xl border p-4 transition duration-300 ${
-        available
-          ? "border-white/10 bg-gradient-to-br from-[#171b29] to-[#10131d] hover:-translate-y-1 hover:border-red-500/50 hover:shadow-xl hover:shadow-red-950/20"
-          : "cursor-not-allowed border-white/5 bg-white/[0.02] opacity-50"
-      }`}
-    >
-      <div className="absolute right-0 top-0 h-20 w-20 rounded-full bg-red-500/[0.04] blur-2xl transition group-hover:bg-red-500/10" />
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+      {available ? (
+        <Link
+          href={getWatchUrl(variant, title, quality)}
+          className="text-sm font-semibold text-sky-400 underline decoration-sky-400/40 underline-offset-4 transition hover:text-sky-300"
+        >
+          {quality}
+        </Link>
+      ) : (
+        <span className="text-sm font-semibold text-gray-500">
+          {quality}
+        </span>
+      )}
 
-      <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400 transition group-hover:scale-105">
-        <Video size={22} />
-      </div>
+      {index === 0 && available && (
+        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-emerald-400">
+          BEST QUALITY
+        </span>
+      )}
 
-      <div className="relative min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-base font-black text-white">
-            {quality}
-          </h4>
-
-          {index === 0 && (
-            <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[8px] font-black tracking-wider text-emerald-400">
-              BEST QUALITY
-            </span>
-          )}
-        </div>
-
-        <p className="mt-1 truncate text-[10px] font-medium text-gray-500">
-          {variant.source || "ChitroBari Server"}
-          {variant.codec ? ` • ${variant.codec}` : ""}
-        </p>
-
-        <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-gray-400">
-          {variant.language && (
-            <span className="flex items-center gap-1">
-              <Languages size={11} />
-              {variant.language}
-            </span>
-          )}
-
-          {variant.fileSize ? (
-            <span className="flex items-center gap-1">
-              <HardDrive size={11} />
-              {formatSize(variant.fileSize)}
-            </span>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-400 transition group-hover:border-red-500/30 group-hover:bg-red-500 group-hover:text-white">
-        <ArrowRight size={17} />
-      </div>
-    </Link>
+      <span className="text-[10px] text-gray-500">
+        {variant.source || "ChitroBari Server"}
+        {variant.codec ? ` • ${variant.codec}` : ""}
+        {variant.language ? ` • ${variant.language}` : ""}
+        {variant.fileSize ? ` • ${formatSize(variant.fileSize)}` : ""}
+      </span>
+    </div>
   );
 }
 
@@ -239,7 +220,6 @@ function EmptyState({ message }: { message: string }) {
   return (
     <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-5 py-8 text-center">
       <Video size={27} className="mx-auto text-gray-600" />
-
       <p className="mt-3 text-xs font-semibold text-gray-500">
         {message}
       </p>
@@ -295,9 +275,7 @@ function EpisodeBlock({
         <div className="space-y-5 border-t border-white/10 p-4 sm:p-5">
           {episodes.length > 0 ? (
             episodes.map((episode) => {
-              const episodeVariants = Array.isArray(
-                episode.variants
-              )
+              const episodeVariants = Array.isArray(episode.variants)
                 ? episode.variants
                 : [];
 
@@ -316,8 +294,7 @@ function EpisodeBlock({
 
                     <div className="min-w-0 flex-1">
                       <h4 className="truncate text-sm font-bold text-gray-100">
-                        {episode.title ||
-                          `Episode ${episode.episodeNumber}`}
+                        {episode.title || `Episode ${episode.episodeNumber}`}
                       </h4>
 
                       <p className="mt-1 text-[10px] text-gray-500">
@@ -327,8 +304,8 @@ function EpisodeBlock({
                   </div>
 
                   {episodeVariants.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {episodeVariants.map((variant, index) => (
+                    <div className="flex flex-col divide-y divide-white/[0.05]">
+                      {sortVariants(episodeVariants).map((variant, index) => (
                         <QualityCard
                           key={`${variant.id}-${index}`}
                           variant={variant}
@@ -359,9 +336,7 @@ function SeasonPackBlock({
   pack: SeasonPack;
   seriesTitle: string;
 }) {
-  const variants = Array.isArray(pack.variants)
-    ? pack.variants
-    : [];
+  const variants = Array.isArray(pack.variants) ? pack.variants : [];
 
   return (
     <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.06] to-transparent p-4 sm:p-5">
@@ -382,8 +357,8 @@ function SeasonPackBlock({
       </div>
 
       {variants.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {variants.map((variant, index) => (
+        <div className="flex flex-col divide-y divide-white/[0.05]">
+          {sortVariants(variants).map((variant, index) => (
             <QualityCard
               key={`${variant.id}-${index}`}
               variant={variant}
@@ -431,10 +406,7 @@ export default function MediaDetailView({ id }: Props) {
 
       setMedia(result.data);
     } catch (err) {
-      if (
-        err instanceof Error &&
-        err.name !== "AbortError"
-      ) {
+      if (err instanceof Error && err.name !== "AbortError") {
         setError(err.message);
       }
     } finally {
@@ -446,9 +418,7 @@ export default function MediaDetailView({ id }: Props) {
 
   useEffect(() => {
     const controller = new AbortController();
-
     void loadMedia(controller.signal);
-
     return () => controller.abort();
   }, [id]);
 
@@ -509,9 +479,7 @@ export default function MediaDetailView({ id }: Props) {
     ? media.variants
     : [];
 
-  const seasons = Array.isArray(media.seasons)
-    ? media.seasons
-    : [];
+  const seasons = Array.isArray(media.seasons) ? media.seasons : [];
 
   const seasonPacks = Array.isArray(media.seasonPacks)
     ? media.seasonPacks
@@ -534,9 +502,7 @@ export default function MediaDetailView({ id }: Props) {
         seasonPacks.reduce(
           (count, pack) =>
             count +
-            (Array.isArray(pack.variants)
-              ? pack.variants.length
-              : 0),
+            (Array.isArray(pack.variants) ? pack.variants.length : 0),
           0
         )
       )
@@ -545,7 +511,6 @@ export default function MediaDetailView({ id }: Props) {
   return (
     <main className="min-h-screen bg-[#090910] px-4 pb-16 pt-5 text-white sm:px-6">
       <div className="mx-auto max-w-6xl">
-        {/* DOWNLOAD AREA HEADER */}
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#171b29] via-[#111522] to-[#0b0e17] p-5 sm:p-7">
           <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-red-600/10 blur-[75px]" />
 
@@ -618,7 +583,6 @@ export default function MediaDetailView({ id }: Props) {
           </div>
         </div>
 
-        {/* MOVIE FILES */}
         {!isSeries && (
           <Section
             title="Select Video Quality"
@@ -626,8 +590,8 @@ export default function MediaDetailView({ id }: Props) {
             icon={<Download size={20} />}
           >
             {movieVariants.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {movieVariants.map((variant, index) => (
+              <div className="flex flex-col divide-y divide-white/[0.05]">
+                {sortVariants(movieVariants).map((variant, index) => (
                   <QualityCard
                     key={`${variant.id}-${index}`}
                     variant={variant}
@@ -642,7 +606,6 @@ export default function MediaDetailView({ id }: Props) {
           </Section>
         )}
 
-        {/* SERIES SEASON PACKS */}
         {isSeries && seasonPacks.length > 0 && (
           <Section
             title="Complete Season Packs"
@@ -661,7 +624,6 @@ export default function MediaDetailView({ id }: Props) {
           </Section>
         )}
 
-        {/* SERIES EPISODES */}
         {isSeries && (
           <Section
             title="Browse Episodes"
@@ -684,28 +646,25 @@ export default function MediaDetailView({ id }: Props) {
           </Section>
         )}
 
-        {/* LANGUAGE INFORMATION */}
-        {Array.isArray(media.languages) &&
-          media.languages.length > 0 && (
-            <Section
-              title="Available Catalogue Languages"
-              subtitle="Languages associated with the available files"
-              icon={<Languages size={20} />}
-            >
-              <div className="flex flex-wrap gap-2">
-                {media.languages.map((language) => (
-                  <span
-                    key={language}
-                    className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-gray-300"
-                  >
-                    {language}
-                  </span>
-                ))}
-              </div>
-            </Section>
-          )}
+        {Array.isArray(media.languages) && media.languages.length > 0 && (
+          <Section
+            title="Available Catalogue Languages"
+            subtitle="Languages associated with the available files"
+            icon={<Languages size={20} />}
+          >
+            <div className="flex flex-wrap gap-2">
+              {media.languages.map((language) => (
+                <span
+                  key={language}
+                  className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-gray-300"
+                >
+                  {language}
+                </span>
+              ))}
+            </div>
+          </Section>
+        )}
 
-        {/* SECURITY NOTE */}
         <div className="mt-10 rounded-2xl border border-white/10 bg-gradient-to-r from-[#121725] to-[#10131c] p-5">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
