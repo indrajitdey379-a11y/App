@@ -29,14 +29,6 @@ interface MediaVariant {
   fileSize: number;
 }
 
-interface MovieData {
-  id: string;
-  title: string;
-  type: "movie";
-  year: number | null;
-  variants: MediaVariant[];
-}
-
 interface EpisodeData {
   episodeNumber: number;
   title: string;
@@ -48,11 +40,26 @@ interface SeasonData {
   episodes: EpisodeData[];
 }
 
+interface SeasonPack {
+  seasonNumber: number;
+  title: string;
+  variants: MediaVariant[];
+}
+
+interface MovieData {
+  id: string;
+  title: string;
+  type: "movie";
+  year: number | null;
+  variants: MediaVariant[];
+}
+
 interface SeriesData {
   id: string;
   title: string;
   type: "series";
   seasons: SeasonData[];
+  seasonPacks?: SeasonPack[];
 }
 
 type DetailData = MovieData | SeriesData;
@@ -80,24 +87,106 @@ function formatFileSize(bytes: number): string {
   return `${size.toFixed(index >= 2 ? 2 : 1)} ${units[index]}`;
 }
 
+/* Remove @username from displayed filename only.
+   Original MongoDB filename is never modified. */
+function cleanFileName(value?: string | null): string {
+  if (!value) return "";
+
+  return value
+    .replace(/@[a-zA-Z0-9_]{3,}/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s._-]+|[\s._-]+$/g, "")
+    .trim();
+}
+
 function qualityNumber(variant: MediaVariant): number {
-  const value = variant.quality || variant.resolution || "";
-  const match = value.match(/(\d{3,4})/);
+  const value = [
+    variant.quality || "",
+    variant.resolution || "",
+    variant.fileName || "",
+  ].join(" ");
+
+  const match = value.match(/(\d{3,4})\s*p?/i);
+
   return match ? Number(match[1]) : 0;
 }
 
-function sortVariants(variants: MediaVariant[]) {
-  return [...variants].sort(
-    (a, b) => qualityNumber(b) - qualityNumber(a)
-  );
+function qualityLabel(variant: MediaVariant): string {
+  const value =
+    variant.quality?.trim() ||
+    variant.resolution?.trim() ||
+    "";
+
+  const number = qualityNumber(variant);
+
+  if (number > 0) {
+    return `${number}P`;
+  }
+
+  return value.toUpperCase() || "QUALITY NOT AVAILABLE";
 }
 
-function qualityLabel(variant: MediaVariant): string {
-  return (
-    variant.quality?.trim().toUpperCase() ||
-    variant.resolution?.trim().toUpperCase() ||
-    "QUALITY NOT AVAILABLE"
+/* Prefer clean, descriptive filenames.
+   If equally good, prefer the larger file. */
+function variantScore(variant: MediaVariant): number {
+  const original = variant.fileName || "";
+  const cleaned = cleanFileName(original);
+
+  let score = 0;
+
+  if (cleaned) score += 100;
+  if (!/@[a-zA-Z0-9_]{3,}/.test(original)) score += 100;
+
+  if (cleaned.length >= 20) score += 30;
+  if (variant.source) score += 10;
+  if (variant.codec) score += 10;
+  if (variant.language) score += 10;
+
+  score += Math.min(
+    20,
+    Math.floor(Math.log2(Math.max(1, variant.fileSize)) / 2)
   );
+
+  return score;
+}
+
+/* One best file per quality.
+   Display order: 480p -> 720p -> 1080p -> 2160p. */
+function sortVariants(
+  variants: MediaVariant[]
+): MediaVariant[] {
+  const groups = new Map<string, MediaVariant[]>();
+
+  for (const variant of variants || []) {
+    const number = qualityNumber(variant);
+    const key = number > 0 ? String(number) : "unknown";
+
+    const current = groups.get(key) || [];
+    current.push(variant);
+    groups.set(key, current);
+  }
+
+  const selected: MediaVariant[] = [];
+
+  for (const group of groups.values()) {
+    const ranked = [...group].sort((a, b) => {
+      return variantScore(b) - variantScore(a);
+    });
+
+    if (ranked.length > 0) {
+      selected.push(ranked[0]);
+    }
+  }
+
+  return selected.sort((a, b) => {
+    const qa = qualityNumber(a);
+    const qb = qualityNumber(b);
+
+    if (qa === 0) return 1;
+    if (qb === 0) return -1;
+
+    return qa - qb;
+  });
 }
 
 function EmptyFiles({ message }: { message: string }) {
@@ -111,11 +200,6 @@ function EmptyFiles({ message }: { message: string }) {
   );
 }
 
-/*
- * A quality row is intentionally displayed as a link-style item.
- * It does not start streaming or downloading yet.
- * The next-page quality route will be connected later.
- */
 function QualityLinkRow({
   variant,
 }: {
@@ -130,6 +214,8 @@ function QualityLinkRow({
     variant.language,
   ].filter(Boolean);
 
+  const fileName = cleanFileName(variant.fileName);
+
   return (
     <div className="border-b border-[#303030] px-2 py-5 text-center">
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
@@ -137,7 +223,9 @@ function QualityLinkRow({
           {qualityLabel(variant)}
         </span>
 
-        <span className="text-[20px] text-[#f5c542]">⚡</span>
+        <span className="text-[20px] text-[#f5c542]">
+          ⚡
+        </span>
 
         <span className="text-[20px] font-bold leading-8 text-[#1688f8] sm:text-[25px]">
           [{size}]
@@ -146,13 +234,13 @@ function QualityLinkRow({
 
       {details.length > 0 && (
         <p className="mt-2 break-words text-xs font-semibold leading-6 text-[#1688f8] sm:text-sm">
-          {details.join(" | ")}
+          {details.join(" | ").toUpperCase()}
         </p>
       )}
 
-      {variant.fileName && (
-        <p className="mt-2 break-all text-[11px] leading-5 text-[#999999]">
-          {variant.fileName}
+      {fileName && (
+        <p className="mt-2 break-words text-[11px] leading-5 text-[#999999]">
+          {fileName}
         </p>
       )}
     </div>
@@ -180,9 +268,9 @@ function EpisodeBlock({
 
       {variants.length > 0 ? (
         <div>
-          {variants.map((variant) => (
+          {variants.map((variant, index) => (
             <QualityLinkRow
-              key={variant.id}
+              key={variant.id || `${episode.episodeNumber}-${index}`}
               variant={variant}
             />
           ))}
@@ -192,6 +280,37 @@ function EpisodeBlock({
           No quality available for this episode.
         </p>
       )}
+    </article>
+  );
+}
+
+function SeasonPackBlock({
+  pack,
+}: {
+  pack: SeasonPack;
+}) {
+  const variants = sortVariants(pack.variants || []);
+
+  if (variants.length === 0) return null;
+
+  return (
+    <article className="mb-4 border border-[#303030] bg-[#080808]">
+      <div className="border-b border-[#303030] py-4 text-center">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#ff2929]">
+          Combined Season Pack
+        </p>
+
+        <h3 className="mt-1 text-base font-extrabold text-white">
+          {pack.title || `Season ${pack.seasonNumber} Complete`}
+        </h3>
+      </div>
+
+      {variants.map((variant, index) => (
+        <QualityLinkRow
+          key={variant.id || `pack-${pack.seasonNumber}-${index}`}
+          variant={variant}
+        />
+      ))}
     </article>
   );
 }
@@ -293,7 +412,7 @@ export default function MediaDetailView({
 
       if (result.data.type === "series") {
         setSelectedSeason(
-          result.data.seasons[0]?.seasonNumber ?? null
+          result.data.seasons?.[0]?.seasonNumber ?? null
         );
       } else {
         setSelectedSeason(null);
@@ -328,7 +447,9 @@ export default function MediaDetailView({
   }
 
   const isSeries = data.type === "series";
-  const seasons = isSeries ? data.seasons : [];
+
+  const seasons = isSeries ? data.seasons || [] : [];
+  const seasonPacks = isSeries ? data.seasonPacks || [] : [];
 
   const activeSeason = isSeries
     ? seasons.find(
@@ -343,23 +464,31 @@ export default function MediaDetailView({
       )
     : 0;
 
+  const movieVariants = !isSeries
+    ? sortVariants(data.variants || [])
+    : [];
+
   const totalFiles = isSeries
-    ? seasons.reduce(
+    ? seasonPacks.reduce(
+        (total, pack) =>
+          total + sortVariants(pack.variants || []).length,
+        0
+      ) +
+      seasons.reduce(
         (total, season) =>
           total +
           season.episodes.reduce(
             (episodeTotal, episode) =>
-              episodeTotal + episode.variants.length,
+              episodeTotal + sortVariants(episode.variants).length,
             0
           ),
         0
       )
-    : data.variants.length;
+    : movieVariants.length;
 
   return (
     <main className="relative bg-black px-3 pb-8 pt-2 text-white sm:px-6">
       <div className="mx-auto w-full max-w-5xl">
-        {/* File title and summary */}
         <section className="border-y border-[#303030] py-5 text-center">
           <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
             <span className="inline-flex items-center gap-2 border border-[#333333] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#dddddd]">
@@ -390,18 +519,17 @@ export default function MediaDetailView({
           )}
         </section>
 
-        {/* Movie download links */}
         {!isSeries && (
           <section className="mt-5">
             <h2 className="py-3 text-center text-2xl font-black italic tracking-wide text-[#ff2929] sm:text-3xl">
               : DOWNLOAD LINKS :
             </h2>
 
-            {data.variants.length > 0 ? (
+            {movieVariants.length > 0 ? (
               <div className="border-t border-[#303030]">
-                {sortVariants(data.variants).map((variant) => (
+                {movieVariants.map((variant, index) => (
                   <QualityLinkRow
-                    key={variant.id}
+                    key={variant.id || `movie-${index}`}
                     variant={variant}
                   />
                 ))}
@@ -412,7 +540,6 @@ export default function MediaDetailView({
           </section>
         )}
 
-        {/* Series: seasons and episodes are displayed separately */}
         {isSeries && (
           <section className="mt-5">
             <div className="border-y border-[#303030] py-4 text-center">
@@ -431,8 +558,25 @@ export default function MediaDetailView({
               </p>
             </div>
 
+            {seasonPacks.length > 0 && (
+              <div className="mt-5">
+                <h3 className="mb-3 text-center text-lg font-extrabold text-[#ff2929]">
+                  COMBINED SEASON PACKS
+                </h3>
+
+                {seasonPacks.map((pack, index) => (
+                  <SeasonPackBlock
+                    key={`${pack.seasonNumber}-${index}`}
+                    pack={pack}
+                  />
+                ))}
+              </div>
+            )}
+
             {seasons.length === 0 ? (
-              <EmptyFiles message="No seasons or episodes available." />
+              seasonPacks.length === 0 ? (
+                <EmptyFiles message="No seasons, episodes or combined packs available." />
+              ) : null
             ) : (
               <>
                 <div className="mt-4 flex gap-2 overflow-x-auto border-b border-[#303030] pb-4">
@@ -488,14 +632,13 @@ export default function MediaDetailView({
           </section>
         )}
 
-        {/* Footer note and navigation */}
         <div className="mt-7 border-t border-[#303030] pt-5">
           <p className="text-center text-xs leading-6 text-[#888888]">
             {isSeries
-              ? "Choose a season and episode to view the available file qualities."
-              : "Choose a quality from the available file list."}
+              ? "Choose a season, episode or combined pack to view available qualities."
+              : "Available qualities are displayed from lowest to highest."}
             <br />
-            Stream and Download options will be added on the next page.
+            Stream and Download options will be added separately.
           </p>
 
           <Link
