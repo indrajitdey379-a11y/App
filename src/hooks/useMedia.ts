@@ -161,19 +161,22 @@ export function useMedia(
           `/api/telegram/search?${params.toString()}`,
           {
             method: "GET",
-            headers: { Accept: "application/json" },
+            headers: {
+              Accept: "application/json",
+            },
             signal: controller.signal,
             cache: "no-store",
           }
         );
 
-        const result = await response.json().catch(() => null)
-          as SearchResponse | null;
+        const result = (await response
+          .json()
+          .catch(() => null)) as SearchResponse | null;
 
         if (!response.ok || !result?.success) {
           throw new Error(
             result?.message ||
-            `Unable to load catalogue (${response.status}).`
+              `Unable to load catalogue (${response.status}).`
           );
         }
 
@@ -189,11 +192,9 @@ export function useMedia(
           const sources = cleanStringArray(item.sources);
 
           return {
-            // Keep sample file ID for the existing detail API.
             _id: item.id,
             slug: item.id,
 
-            // Stable catalogue group identity.
             catalogId: item.catalogId,
             tmdbId: item.tmdbId,
 
@@ -260,7 +261,9 @@ export function useMedia(
         setMedia(mappedMedia);
 
         setTotal(safeNumber(result.pagination?.total));
-        setTotalPages(safeNumber(result.pagination?.totalPages));
+        setTotalPages(
+          safeNumber(result.pagination?.totalPages)
+        );
 
         setHasNextPage(
           result.pagination?.hasNextPage === true
