@@ -1,4 +1,3 @@
-File: "src/components/media/TMDBCastCrew.tsx"
 
 "use client";
 
