@@ -1,3 +1,4 @@
+File: "src/components/media/MediaDetailView.tsx"
 
 "use client";
 
@@ -7,7 +8,6 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
-  Clock3,
   Download,
   Film,
   HardDrive,
@@ -104,7 +104,8 @@ function getQuality(variant: Variant): string {
 }
 
 function getQualityScore(variant: Variant): number {
-  const label = `${variant.quality || ""} ${variant.resolution || ""}`.toLowerCase();
+  const label =
+    `${variant.quality || ""} ${variant.resolution || ""}`.toLowerCase();
 
   if (/4k|2160/.test(label)) return 2160;
   if (/1440/.test(label)) return 1440;
@@ -118,10 +119,102 @@ function getQualityScore(variant: Variant): number {
   return 0;
 }
 
+function getSourceScore(variant: Variant): number {
+  const source = String(variant.source || "")
+    .toUpperCase()
+    .replace(/[\s._-]+/g, "-");
+
+  const priorities: Record<string, number> = {
+    REMUX: 100,
+    "BLU-RAY": 95,
+    "BD-RIP": 85,
+    "WEB-DL": 80,
+    "WEB-RIP": 70,
+    "HD-RIP": 60,
+    HDRIP: 55,
+    HDTV: 50,
+    DVDRIP: 30,
+    HDCAM: 10,
+    HDTS: 5,
+    CAM: 0,
+  };
+
+  return priorities[source] ?? 20;
+}
+
+function getVariantRank(variant: Variant) {
+  const fileName = String(variant.fileName || "");
+
+  return {
+    hasAt: fileName.includes("@"),
+    sourceScore: getSourceScore(variant),
+    fileSize: variant.fileSize || 0,
+    fileNameLength: fileName.length,
+  };
+}
+
+/**
+ * One file per quality.
+ * Prefer filenames without @.
+ * Then prefer better source and larger file.
+ * Display order: lowest quality to highest quality.
+ */
 function sortVariants(variants: Variant[]): Variant[] {
-  return [...variants].sort(
-    (a, b) => getQualityScore(b) - getQualityScore(a)
-  );
+  const selected = new Map<string, Variant>();
+
+  for (const variant of variants) {
+    if (!variant.id) continue;
+
+    const score = getQualityScore(variant);
+    const key =
+      score > 0 ? String(score) : `unknown:${variant.id}`;
+
+    const current = selected.get(key);
+
+    if (!current) {
+      selected.set(key, variant);
+      continue;
+    }
+
+    const currentRank = getVariantRank(current);
+    const nextRank = getVariantRank(variant);
+
+    let shouldReplace = false;
+
+    if (currentRank.hasAt && !nextRank.hasAt) {
+      shouldReplace = true;
+    } else if (currentRank.hasAt === nextRank.hasAt) {
+      if (nextRank.sourceScore > currentRank.sourceScore) {
+        shouldReplace = true;
+      } else if (
+        nextRank.sourceScore === currentRank.sourceScore &&
+        nextRank.fileSize > currentRank.fileSize
+      ) {
+        shouldReplace = true;
+      } else if (
+        nextRank.sourceScore === currentRank.sourceScore &&
+        nextRank.fileSize === currentRank.fileSize &&
+        nextRank.fileNameLength < currentRank.fileNameLength
+      ) {
+        shouldReplace = true;
+      }
+    }
+
+    if (shouldReplace) {
+      selected.set(key, variant);
+    }
+  }
+
+  return [...selected.values()].sort((a, b) => {
+    const scoreA = getQualityScore(a);
+    const scoreB = getQualityScore(b);
+
+    if (scoreA === 0 && scoreB === 0) return 0;
+    if (scoreA === 0) return 1;
+    if (scoreB === 0) return -1;
+
+    return scoreA - scoreB;
+  });
 }
 
 function getWatchUrl(
@@ -141,41 +234,43 @@ function QualityCard({
   variant,
   title,
   index,
+  total,
 }: {
   variant: Variant;
   title: string;
   index: number;
+  total: number;
 }) {
   const quality = getQuality(variant);
   const available = Boolean(variant.id);
+  const isBest = available && index === total - 1;
+
+  const details = [
+    variant.codec,
+    variant.fileSize ? formatSize(variant.fileSize) : null,
+  ].filter(Boolean);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+    <div className="border-b border-[#303030] py-4 text-center last:border-b-0">
       {available ? (
         <Link
           href={getWatchUrl(variant, title, quality)}
-          className="text-sm font-semibold text-sky-400 underline decoration-sky-400/40 underline-offset-4 transition hover:text-sky-300"
+          className="inline-block text-xl font-bold text-[#1685e5] no-underline transition hover:text-[#48a5ff] sm:text-2xl"
         >
           {quality}
+          {details.length > 0 ? ` ${details.join(" ")}` : ""}
         </Link>
       ) : (
-        <span className="text-sm font-semibold text-gray-500">
+        <span className="text-lg font-semibold text-gray-500">
           {quality}
         </span>
       )}
 
-      {index === 0 && available && (
-        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-emerald-400">
+      {isBest && (
+        <span className="ml-2 inline-block text-[10px] font-black text-emerald-400">
           BEST QUALITY
         </span>
       )}
-
-      <span className="text-[10px] text-gray-500">
-        {variant.source || "ChitroBari Server"}
-        {variant.codec ? ` • ${variant.codec}` : ""}
-        {variant.language ? ` • ${variant.language}` : ""}
-        {variant.fileSize ? ` • ${formatSize(variant.fileSize)}` : ""}
-      </span>
     </div>
   );
 }
@@ -275,9 +370,11 @@ function EpisodeBlock({
         <div className="space-y-5 border-t border-white/10 p-4 sm:p-5">
           {episodes.length > 0 ? (
             episodes.map((episode) => {
-              const episodeVariants = Array.isArray(episode.variants)
-                ? episode.variants
-                : [];
+              const episodeVariants = sortVariants(
+                Array.isArray(episode.variants)
+                  ? episode.variants
+                  : []
+              );
 
               const episodeTitle =
                 `${seriesTitle} - S${String(season.seasonNumber).padStart(2, "0")}E${String(episode.episodeNumber).padStart(2, "0")}`;
@@ -304,13 +401,14 @@ function EpisodeBlock({
                   </div>
 
                   {episodeVariants.length > 0 ? (
-                    <div className="flex flex-col divide-y divide-white/[0.05]">
-                      {sortVariants(episodeVariants).map((variant, index) => (
+                    <div>
+                      {episodeVariants.map((variant, index) => (
                         <QualityCard
                           key={`${variant.id}-${index}`}
                           variant={variant}
                           title={episodeTitle}
                           index={index}
+                          total={episodeVariants.length}
                         />
                       ))}
                     </div>
@@ -336,7 +434,9 @@ function SeasonPackBlock({
   pack: SeasonPack;
   seriesTitle: string;
 }) {
-  const variants = Array.isArray(pack.variants) ? pack.variants : [];
+  const variants = sortVariants(
+    Array.isArray(pack.variants) ? pack.variants : []
+  );
 
   return (
     <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/[0.06] to-transparent p-4 sm:p-5">
@@ -357,13 +457,14 @@ function SeasonPackBlock({
       </div>
 
       {variants.length > 0 ? (
-        <div className="flex flex-col divide-y divide-white/[0.05]">
-          {sortVariants(variants).map((variant, index) => (
+        <div>
+          {variants.map((variant, index) => (
             <QualityCard
               key={`${variant.id}-${index}`}
               variant={variant}
               title={`${seriesTitle} - Season ${pack.seasonNumber} Complete`}
               index={index}
+              total={variants.length}
             />
           ))}
         </div>
@@ -475,11 +576,13 @@ export default function MediaDetailView({ id }: Props) {
 
   const isSeries = media.type === "series";
 
-  const movieVariants = Array.isArray(media.variants)
-    ? media.variants
-    : [];
+  const movieVariants = sortVariants(
+    Array.isArray(media.variants) ? media.variants : []
+  );
 
-  const seasons = Array.isArray(media.seasons) ? media.seasons : [];
+  const seasons = Array.isArray(media.seasons)
+    ? media.seasons
+    : [];
 
   const seasonPacks = Array.isArray(media.seasonPacks)
     ? media.seasonPacks
@@ -493,16 +596,20 @@ export default function MediaDetailView({ id }: Props) {
             ? season.episodes.reduce(
                 (count, episode) =>
                   count +
-                  (Array.isArray(episode.variants)
-                    ? episode.variants.length
-                    : 0),
+                  sortVariants(
+                    Array.isArray(episode.variants)
+                      ? episode.variants
+                      : []
+                  ).length,
                 0
               )
             : 0),
         seasonPacks.reduce(
           (count, pack) =>
             count +
-            (Array.isArray(pack.variants) ? pack.variants.length : 0),
+            sortVariants(
+              Array.isArray(pack.variants) ? pack.variants : []
+            ).length,
           0
         )
       )
@@ -586,17 +693,18 @@ export default function MediaDetailView({ id }: Props) {
         {!isSeries && (
           <Section
             title="Select Video Quality"
-            subtitle={`${movieVariants.length} available file options`}
+            subtitle={`${movieVariants.length} quality options available`}
             icon={<Download size={20} />}
           >
             {movieVariants.length > 0 ? (
-              <div className="flex flex-col divide-y divide-white/[0.05]">
-                {sortVariants(movieVariants).map((variant, index) => (
+              <div>
+                {movieVariants.map((variant, index) => (
                   <QualityCard
                     key={`${variant.id}-${index}`}
                     variant={variant}
                     title={`${media.title}${media.year ? ` (${media.year})` : ""}`}
                     index={index}
+                    total={movieVariants.length}
                   />
                 ))}
               </div>
