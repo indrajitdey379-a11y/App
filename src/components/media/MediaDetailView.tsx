@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -81,6 +82,10 @@ interface ApiResponse {
   data?: MediaData;
 }
 
+/* =========================================
+   FILE SIZE
+========================================= */
+
 function formatSize(bytes?: number): string {
   if (!bytes || bytes <= 0) return "Size unavailable";
 
@@ -95,6 +100,10 @@ function formatSize(bytes?: number): string {
 
   return `${size.toFixed(index >= 2 ? 2 : 1)} ${units[index]}`;
 }
+
+/* =========================================
+   QUALITY DETECTION
+========================================= */
 
 function getQuality(variant: Variant): string {
   return variant.quality || variant.resolution || "Original Quality";
@@ -115,6 +124,10 @@ function getQualityScore(variant: Variant): number {
 
   return 0;
 }
+
+/* =========================================
+   SOURCE PRIORITY
+========================================= */
 
 function getSourceScore(variant: Variant): number {
   const source = String(variant.source || "")
@@ -150,12 +163,18 @@ function getVariantRank(variant: Variant) {
   };
 }
 
-/**
- * One file per quality.
- * Prefer filenames without @.
- * Then prefer better source and larger file.
- * Display order: lowest quality to highest quality.
- */
+/* =========================================
+   REMOVE DUPLICATE QUALITY FILES
+
+   - One file per recognised resolution.
+   - Prefer filenames without @.
+   - Prefer better source.
+   - Prefer larger file when source is equal.
+   - Unknown quality files stay before recognised
+     qualities so the highest recognised quality
+     can receive BEST QUALITY.
+========================================= */
+
 function sortVariants(variants: Variant[]): Variant[] {
   const selected = new Map<string, Variant>();
 
@@ -206,13 +225,19 @@ function sortVariants(variants: Variant[]): Variant[] {
     const scoreA = getQualityScore(a);
     const scoreB = getQualityScore(b);
 
+    // Unknown quality files first.
     if (scoreA === 0 && scoreB === 0) return 0;
-    if (scoreA === 0) return 1;
-    if (scoreB === 0) return -1;
+    if (scoreA === 0) return -1;
+    if (scoreB === 0) return 1;
 
+    // Recognised quality: lowest to highest.
     return scoreA - scoreB;
   });
 }
+
+/* =========================================
+   WATCH URL
+========================================= */
 
 function getWatchUrl(
   variant: Variant,
@@ -226,6 +251,10 @@ function getWatchUrl(
 
   return `/watch/${encodeURIComponent(variant.id)}?${params.toString()}`;
 }
+
+/* =========================================
+   SOURCE LABEL
+========================================= */
 
 function getSourceLabel(variant: Variant): string | null {
   const direct = String(variant.source || "").trim();
@@ -244,6 +273,10 @@ function getSourceLabel(variant: Variant): string | null {
 
   return match[1].replace(/[ .]+/g, "-");
 }
+
+/* =========================================
+   LANGUAGE LABEL
+========================================= */
 
 function getLanguageLabel(variant: Variant): string | null {
   const direct = String(variant.language || "").trim();
@@ -265,6 +298,10 @@ function getLanguageLabel(variant: Variant): string | null {
   return value.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+/* =========================================
+   QUALITY EMOJI
+========================================= */
+
 function getQualityEmoji(variant: Variant): string {
   const score = getQualityScore(variant);
 
@@ -274,6 +311,15 @@ function getQualityEmoji(variant: Variant): string {
 
   return "🎬";
 }
+
+/* =========================================
+   QUALITY CARD
+
+   Only the highest recognised resolution
+   receives BEST QUALITY.
+
+   No NEXT BEST QUALITY label.
+========================================= */
 
 function QualityCard({
   variant,
@@ -288,7 +334,13 @@ function QualityCard({
 }) {
   const quality = getQuality(variant);
   const available = Boolean(variant.id);
-  const isBest = available && index === total - 1;
+
+  const qualityScore = getQualityScore(variant);
+
+  const isBest =
+    available &&
+    qualityScore > 0 &&
+    index === total - 1;
 
   const details = [
     getSourceLabel(variant),
@@ -301,14 +353,26 @@ function QualityCard({
       {available ? (
         <Link
           href={getWatchUrl(variant, title, quality)}
-          className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold tracking-wide text-[#1685e5] no-underline transition hover:text-[#58b0ff] sm:text-base"
+          className="group flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl px-2.5 py-3 text-base font-extrabold tracking-wide text-[#1685e5] no-underline transition-all duration-300 hover:bg-blue-500/[0.06] hover:text-[#69bdff] hover:shadow-[0_0_16px_rgba(22,133,229,0.10)] motion-safe:hover:-translate-y-[1px] sm:text-lg"
         >
-          <span>{getQualityEmoji(variant)}</span>
-          <span>{quality}</span>
+          <span className="shrink-0 transition-transform duration-300 group-hover:scale-110">
+            {getQualityEmoji(variant)}
+          </span>
+
+          <span className="shrink-0">
+            {quality}
+          </span>
 
           {details.length > 0 && (
-            <span className="text-xs font-medium tracking-normal text-[#75b9f3]">
+            <span className="text-xs font-semibold tracking-normal text-[#75b9f3] sm:text-sm">
               · {details.join(" · ")}
+            </span>
+          )}
+
+          {isBest && (
+            <span className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[9px] font-black tracking-wider text-emerald-400">
+              <CheckCircle2 size={11} />
+              BEST QUALITY
             </span>
           )}
         </Link>
@@ -317,15 +381,13 @@ function QualityCard({
           {quality}
         </span>
       )}
-
-      {isBest && (
-        <span className="ml-2 inline-block text-[9px] font-black tracking-wider text-emerald-400">
-          BEST QUALITY
-        </span>
-      )}
     </div>
   );
 }
+
+/* =========================================
+   SECTION
+========================================= */
 
 function Section({
   title,
@@ -363,16 +425,25 @@ function Section({
   );
 }
 
+/* =========================================
+   EMPTY STATE
+========================================= */
+
 function EmptyState({ message }: { message: string }) {
   return (
     <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-5 py-8 text-center">
       <Video size={27} className="mx-auto text-gray-600" />
+
       <p className="mt-3 text-xs font-semibold text-gray-500">
         {message}
       </p>
     </div>
   );
 }
+
+/* =========================================
+   EPISODE BLOCK
+========================================= */
 
 function EpisodeBlock({
   season,
@@ -479,6 +550,10 @@ function EpisodeBlock({
   );
 }
 
+/* =========================================
+   SEASON PACK BLOCK
+========================================= */
+
 function SeasonPackBlock({
   pack,
   seriesTitle,
@@ -527,10 +602,18 @@ function SeasonPackBlock({
   );
 }
 
+/* =========================================
+   MAIN COMPONENT
+========================================= */
+
 export default function MediaDetailView({ id }: Props) {
   const [media, setMedia] = useState<MediaData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  /* =======================================
+     LOAD MEDIA
+  ======================================= */
 
   async function loadMedia(signal?: AbortSignal) {
     setLoading(true);
@@ -571,16 +654,26 @@ export default function MediaDetailView({ id }: Props) {
 
   useEffect(() => {
     const controller = new AbortController();
+
     void loadMedia(controller.signal);
+
     return () => controller.abort();
   }, [id]);
+
+  /* =======================================
+     LOADING SCREEN
+  ======================================= */
 
   if (loading) {
     return (
       <div className="min-h-[300px] bg-[#090910] px-4 py-12 text-white">
         <div className="mx-auto max-w-6xl">
           <div className="mb-6 flex items-center gap-3">
-            <Loader2 className="animate-spin text-red-400" size={23} />
+            <Loader2
+              className="animate-spin text-red-400"
+              size={23}
+            />
+
             <p className="text-sm font-semibold text-gray-400">
               Loading available files...
             </p>
@@ -599,11 +692,18 @@ export default function MediaDetailView({ id }: Props) {
     );
   }
 
+  /* =======================================
+     ERROR SCREEN
+  ======================================= */
+
   if (error || !media) {
     return (
       <div className="min-h-[250px] bg-[#090910] px-4 py-12 text-white">
         <div className="mx-auto max-w-xl rounded-2xl border border-red-500/20 bg-red-500/[0.05] p-6 text-center">
-          <XCircle size={34} className="mx-auto text-red-400" />
+          <XCircle
+            size={34}
+            className="mx-auto text-red-400"
+          />
 
           <h2 className="mt-4 text-lg font-black">
             Unable to Load Files
@@ -625,6 +725,10 @@ export default function MediaDetailView({ id }: Props) {
       </div>
     );
   }
+
+  /* =======================================
+     PREPARE MEDIA DATA
+  ======================================= */
 
   const isSeries = media.type === "series";
 
@@ -667,9 +771,16 @@ export default function MediaDetailView({ id }: Props) {
       )
     : movieVariants.length;
 
+  /* =======================================
+     PAGE
+  ======================================= */
+
   return (
     <main className="min-h-screen bg-[#090910] px-4 pb-16 pt-5 text-white sm:px-6">
       <div className="mx-auto max-w-6xl">
+
+        {/* LIBRARY HEADER */}
+
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#171b29] via-[#111522] to-[#0b0e17] p-5 sm:p-7">
           <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-red-600/10 blur-[75px]" />
 
@@ -684,7 +795,9 @@ export default function MediaDetailView({ id }: Props) {
               </p>
 
               <h2 className="mt-1 text-xl font-black text-white sm:text-2xl">
-                {isSeries ? "Episodes & Downloads" : "Available Downloads"}
+                {isSeries
+                  ? "Episodes & Downloads"
+                  : "Available Downloads"}
               </h2>
 
               <p className="mt-1 text-[11px] text-gray-500">
@@ -700,10 +813,13 @@ export default function MediaDetailView({ id }: Props) {
             </span>
           </div>
 
+          {/* SUMMARY CARDS */}
+
           <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-white/[0.07] bg-black/20 p-3">
               <div className="flex items-center gap-2 text-gray-500">
                 <Video size={14} />
+
                 <span className="text-[9px] font-bold uppercase tracking-wider">
                   Files
                 </span>
@@ -717,6 +833,7 @@ export default function MediaDetailView({ id }: Props) {
             <div className="rounded-xl border border-white/[0.07] bg-black/20 p-3">
               <div className="flex items-center gap-2 text-gray-500">
                 <MonitorPlay size={14} />
+
                 <span className="text-[9px] font-bold uppercase tracking-wider">
                   Quality Options
                 </span>
@@ -730,6 +847,7 @@ export default function MediaDetailView({ id }: Props) {
             <div className="col-span-2 rounded-xl border border-white/[0.07] bg-black/20 p-3 sm:col-span-1">
               <div className="flex items-center gap-2 text-gray-500">
                 <HardDrive size={14} />
+
                 <span className="text-[9px] font-bold uppercase tracking-wider">
                   Total Size
                 </span>
@@ -741,6 +859,8 @@ export default function MediaDetailView({ id }: Props) {
             </div>
           </div>
         </div>
+
+        {/* MOVIE QUALITY OPTIONS */}
 
         {!isSeries && (
           <Section
@@ -766,6 +886,8 @@ export default function MediaDetailView({ id }: Props) {
           </Section>
         )}
 
+        {/* COMPLETE SEASON PACKS */}
+
         {isSeries && seasonPacks.length > 0 && (
           <Section
             title="Complete Season Packs"
@@ -783,6 +905,8 @@ export default function MediaDetailView({ id }: Props) {
             </div>
           </Section>
         )}
+
+        {/* SERIES EPISODES */}
 
         {isSeries && (
           <Section
@@ -806,24 +930,29 @@ export default function MediaDetailView({ id }: Props) {
           </Section>
         )}
 
-        {Array.isArray(media.languages) && media.languages.length > 0 && (
-          <Section
-            title="Available Catalogue Languages"
-            subtitle="Languages associated with the available files"
-            icon={<Languages size={20} />}
-          >
-            <div className="flex flex-wrap gap-2">
-              {media.languages.map((language) => (
-                <span
-                  key={language}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-gray-300"
-                >
-                  {language}
-                </span>
-              ))}
-            </div>
-          </Section>
-        )}
+        {/* CATALOGUE LANGUAGES */}
+
+        {Array.isArray(media.languages) &&
+          media.languages.length > 0 && (
+            <Section
+              title="Available Catalogue Languages"
+              subtitle="Languages associated with the available files"
+              icon={<Languages size={20} />}
+            >
+              <div className="flex flex-wrap gap-2">
+                {media.languages.map((language) => (
+                  <span
+                    key={language}
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-bold text-gray-300"
+                  >
+                    {language}
+                  </span>
+                ))}
+              </div>
+            </Section>
+          )}
+
+        {/* SECURE LINKS INFORMATION */}
 
         <div className="mt-10 rounded-2xl border border-white/10 bg-gradient-to-r from-[#121725] to-[#10131c] p-5">
           <div className="flex items-start gap-3">
@@ -846,10 +975,13 @@ export default function MediaDetailView({ id }: Props) {
           </div>
         </div>
 
+        {/* FOOTER */}
+
         <div className="mt-10 border-t border-white/10 pt-7 text-center">
           <p className="text-sm font-bold tracking-[0.18em] text-[#75b9f3]">
             THANKS FOR VISITING
           </p>
+
           <p className="mt-2 text-[9px] font-black tracking-[0.3em] text-gray-600">
             CHITROBARI ENTERTAINMENT
           </p>
