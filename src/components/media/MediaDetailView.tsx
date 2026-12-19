@@ -1,10 +1,8 @@
-
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  CalendarDays,
   CheckCircle2,
   ChevronDown,
   Download,
@@ -229,6 +227,54 @@ function getWatchUrl(
   return `/watch/${encodeURIComponent(variant.id)}?${params.toString()}`;
 }
 
+function getSourceLabel(variant: Variant): string | null {
+  const direct = String(variant.source || "").trim();
+
+  if (direct) {
+    return direct.toUpperCase().replace(/[._-]+/g, "-");
+  }
+
+  const fileName = String(variant.fileName || "").toUpperCase();
+
+  const match = fileName.match(
+    /\b(WEB[- .]?DL|WEB[- .]?RIP|BLU[- .]?RAY|BD[- .]?RIP|HDRIP|HD[- .]?RIP|HDTV|DVDRIP|HDCAM|HDTS|CAM|REMUX)\b/
+  );
+
+  if (!match) return null;
+
+  return match[1].replace(/[ .]+/g, "-");
+}
+
+function getLanguageLabel(variant: Variant): string | null {
+  const direct = String(variant.language || "").trim();
+
+  if (direct) return direct;
+
+  const fileName = String(variant.fileName || "");
+
+  const match = fileName.match(
+    /\b(Hindi|Bengali|Bangla|English|Tamil|Telugu|Malayalam|Kannada|Marathi|Punjabi|Gujarati|Japanese|Korean|Chinese|Spanish|French|Arabic|Dual Audio|Multi Audio)\b/i
+  );
+
+  if (!match) return null;
+
+  const value = match[1].toLowerCase();
+
+  if (value === "bangla") return "Bengali";
+
+  return value.replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function getQualityEmoji(variant: Variant): string {
+  const score = getQualityScore(variant);
+
+  if (score >= 2160) return "💎";
+  if (score >= 1080) return "🔥";
+  if (score >= 720) return "📺";
+
+  return "🎬";
+}
+
 function QualityCard({
   variant,
   title,
@@ -245,28 +291,35 @@ function QualityCard({
   const isBest = available && index === total - 1;
 
   const details = [
-    variant.codec,
+    getSourceLabel(variant),
+    getLanguageLabel(variant),
     variant.fileSize ? formatSize(variant.fileSize) : null,
   ].filter(Boolean);
 
   return (
-    <div className="border-b border-[#303030] py-4 text-center last:border-b-0">
+    <div className="border-b border-[#303030]/70 py-2.5 text-left last:border-b-0">
       {available ? (
         <Link
           href={getWatchUrl(variant, title, quality)}
-          className="inline-block text-xl font-bold text-[#1685e5] no-underline transition hover:text-[#48a5ff] sm:text-2xl"
+          className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-bold tracking-wide text-[#1685e5] no-underline transition hover:text-[#58b0ff] sm:text-base"
         >
-          {quality}
-          {details.length > 0 ? ` ${details.join(" ")}` : ""}
+          <span>{getQualityEmoji(variant)}</span>
+          <span>{quality}</span>
+
+          {details.length > 0 && (
+            <span className="text-xs font-medium tracking-normal text-[#75b9f3]">
+              · {details.join(" · ")}
+            </span>
+          )}
         </Link>
       ) : (
-        <span className="text-lg font-semibold text-gray-500">
+        <span className="text-sm font-semibold text-gray-500">
           {quality}
         </span>
       )}
 
       {isBest && (
-        <span className="ml-2 inline-block text-[10px] font-black text-emerald-400">
+        <span className="ml-2 inline-block text-[9px] font-black tracking-wider text-emerald-400">
           BEST QUALITY
         </span>
       )}
@@ -793,9 +846,13 @@ export default function MediaDetailView({ id }: Props) {
           </div>
         </div>
 
-        <div className="mt-8 flex items-center justify-center gap-2 text-[9px] font-black tracking-[0.3em] text-gray-700">
-          <CalendarDays size={12} />
-          CHITROBARI ENTERTAINMENT
+        <div className="mt-10 border-t border-white/10 pt-7 text-center">
+          <p className="text-sm font-bold tracking-[0.18em] text-[#75b9f3]">
+            THANKS FOR VISITING
+          </p>
+          <p className="mt-2 text-[9px] font-black tracking-[0.3em] text-gray-600">
+            CHITROBARI ENTERTAINMENT
+          </p>
         </div>
       </div>
     </main>
