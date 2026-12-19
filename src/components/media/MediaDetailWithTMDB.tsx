@@ -1,4 +1,3 @@
-File: "src/components/media/MediaDetailWithTMDB.tsx"
 
 "use client";
 
