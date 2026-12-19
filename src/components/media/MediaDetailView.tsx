@@ -1,4 +1,3 @@
-File: "src/components/media/MediaDetailView.tsx"
 
 "use client";
 
