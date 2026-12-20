@@ -106,12 +106,16 @@ function formatSize(bytes?: number): string {
 ========================================= */
 
 function getQuality(variant: Variant): string {
+  const score = getQualityScore(variant);
+
+  if (score > 0) return `${score}p`;
+
   return variant.quality || variant.resolution || "Original Quality";
 }
 
 function getQualityScore(variant: Variant): number {
   const label =
-    `${variant.quality || ""} ${variant.resolution || ""}`.toLowerCase();
+    `${variant.quality || ""} ${variant.resolution || ""} ${variant.fileName || ""}`.toLowerCase();
 
   if (/4k|2160/.test(label)) return 2160;
   if (/1440/.test(label)) return 1440;
@@ -170,25 +174,29 @@ function getVariantRank(variant: Variant) {
    - Prefer filenames without @.
    - Prefer better source.
    - Prefer larger file when source is equal.
-   - Unknown quality files stay before recognised
-     qualities so the highest recognised quality
-     can receive BEST QUALITY.
+   - If recognised qualities exist, hide unknown.
+   - If no recognised quality exists, show one
+     Original Quality entry.
 ========================================= */
 
 function sortVariants(variants: Variant[]): Variant[] {
-  const selected = new Map<string, Variant>();
+  const known = new Map<number, Variant>();
+  const unknown: Variant[] = [];
 
   for (const variant of variants) {
     if (!variant.id) continue;
 
     const score = getQualityScore(variant);
-    const key =
-      score > 0 ? String(score) : `unknown:${variant.id}`;
 
-    const current = selected.get(key);
+    if (score === 0) {
+      unknown.push(variant);
+      continue;
+    }
+
+    const current = known.get(score);
 
     if (!current) {
-      selected.set(key, variant);
+      known.set(score, variant);
       continue;
     }
 
@@ -217,22 +225,38 @@ function sortVariants(variants: Variant[]): Variant[] {
     }
 
     if (shouldReplace) {
-      selected.set(key, variant);
+      known.set(score, variant);
     }
   }
 
-  return [...selected.values()].sort((a, b) => {
-    const scoreA = getQualityScore(a);
-    const scoreB = getQualityScore(b);
+  if (known.size > 0) {
+    return [...known.values()].sort(
+      (a, b) => getQualityScore(a) - getQualityScore(b)
+    );
+  }
 
-    // Unknown quality files first.
-    if (scoreA === 0 && scoreB === 0) return 0;
-    if (scoreA === 0) return -1;
-    if (scoreB === 0) return 1;
+  if (unknown.length === 0) return [];
 
-    // Recognised quality: lowest to highest.
-    return scoreA - scoreB;
+  const best = unknown.reduce((current, next) => {
+    const a = getVariantRank(current);
+    const b = getVariantRank(next);
+
+    if (a.hasAt !== b.hasAt) {
+      return b.hasAt ? current : next;
+    }
+
+    if (b.sourceScore !== a.sourceScore) {
+      return b.sourceScore > a.sourceScore ? next : current;
+    }
+
+    if (b.fileSize !== a.fileSize) {
+      return b.fileSize > a.fileSize ? next : current;
+    }
+
+    return b.fileNameLength < a.fileNameLength ? next : current;
   });
+
+  return [best];
 }
 
 /* =========================================
@@ -313,12 +337,15 @@ function getQualityEmoji(variant: Variant): string {
 }
 
 /* =========================================
-   QUALITY CARD
+   QUALITY LINK
 
-   Only the highest recognised resolution
-   receives BEST QUALITY.
-
-   No NEXT BEST QUALITY label.
+   - Existing list layout preserved.
+   - Larger resolution text.
+   - CSS animation connected through
+     cb-quality-link.
+   - Only highest recognised quality
+     receives BEST QUALITY.
+   - No NEXT BEST QUALITY label.
 ========================================= */
 
 function QualityCard({
@@ -334,7 +361,6 @@ function QualityCard({
 }) {
   const quality = getQuality(variant);
   const available = Boolean(variant.id);
-
   const qualityScore = getQualityScore(variant);
 
   const isBest =
@@ -353,7 +379,7 @@ function QualityCard({
       {available ? (
         <Link
           href={getWatchUrl(variant, title, quality)}
-          className="group flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl px-2.5 py-3 text-base font-extrabold tracking-wide text-[#1685e5] no-underline transition-all duration-300 hover:bg-blue-500/[0.06] hover:text-[#69bdff] hover:shadow-[0_0_16px_rgba(22,133,229,0.10)] motion-safe:hover:-translate-y-[1px] sm:text-lg"
+          className="cb-quality-link group flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl px-2.5 py-3 text-xl font-extrabold tracking-wide text-[#2563eb] no-underline sm:text-2xl"
         >
           <span className="shrink-0 transition-transform duration-300 group-hover:scale-110">
             {getQualityEmoji(variant)}
@@ -364,7 +390,7 @@ function QualityCard({
           </span>
 
           {details.length > 0 && (
-            <span className="text-xs font-semibold tracking-normal text-[#75b9f3] sm:text-sm">
+            <span className="text-sm font-semibold tracking-normal text-[#93c5fd] sm:text-base">
               · {details.join(" · ")}
             </span>
           )}
