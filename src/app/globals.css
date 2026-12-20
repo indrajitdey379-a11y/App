@@ -2183,3 +2183,36 @@ button {
     animation: none !important;
   }
 }
+/* CHITROBARI QUALITY LINK ANIMATION */
+
+@keyframes cb-quality-glow {
+  0%, 100% {
+    text-shadow: 0 0 5px rgba(37, 99, 235, 0.12);
+  }
+  50% {
+    text-shadow:
+      0 0 8px rgba(37, 99, 235, 0.30),
+      0 0 14px rgba(56, 189, 248, 0.15);
+  }
+}
+
+.cb-quality-link {
+  animation: cb-quality-glow 3s ease-in-out infinite;
+  transition:
+    color 250ms ease,
+    text-shadow 250ms ease,
+    transform 250ms ease;
+}
+
+.cb-quality-link:hover {
+  color: #60a5fa !important;
+  transform: translateX(3px);
+  text-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-quality-link {
+    animation: none;
+    transition: none;
+  }
+}
