@@ -53,16 +53,6 @@ interface CrewMember {
   profile: string | null;
 }
 
-interface SimilarItem {
-  id: number;
-  title: string;
-  releaseYear: number | null;
-  poster: string | null;
-  backdrop: string | null;
-  rating: number | null;
-  overview: string;
-}
-
 interface SpokenLanguage {
   code: string;
   name: string;
@@ -99,7 +89,6 @@ interface DetailsData {
   } | null;
   cast?: CastMember[];
   crew?: CrewMember[];
-  similar?: SimilarItem[];
   spokenLanguages?: SpokenLanguage[];
   originalLanguage?: string | null;
   productionCountries?: ProductionCountry[];
@@ -239,67 +228,6 @@ function PersonCard({
         </p>
       </div>
     </div>
-  );
-}
-
-function SimilarCard({
-  item,
-  type,
-}: {
-  item: SimilarItem;
-  type: "movie" | "series";
-}) {
-  const tmdbType = type === "series" ? "tv" : "movie";
-  const tmdbUrl = `https://www.themoviedb.org/${tmdbType}/${item.id}`;
-
-  return (
-    <a
-      href={tmdbUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#121522] transition duration-300 hover:-translate-y-1 hover:border-red-500/40"
-    >
-      <div className="relative aspect-[2/3] overflow-hidden bg-[#1b2030]">
-        {item.poster ? (
-          <img
-            src={item.poster}
-            alt={item.title}
-            loading="lazy"
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-gray-600">
-            <Film size={32} />
-          </div>
-        )}
-
-        {item.rating !== null && (
-          <div className="absolute left-2 top-2 flex items-center gap-1 rounded-lg border border-white/10 bg-black/75 px-2 py-1 text-[10px] font-black text-yellow-400 backdrop-blur">
-            <Star size={11} fill="currentColor" />
-            {item.rating.toFixed(1)}
-          </div>
-        )}
-
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent" />
-      </div>
-
-      <div className="p-3">
-        <h4 className="line-clamp-2 min-h-9 text-xs font-black leading-5 text-white sm:text-sm">
-          {item.title}
-        </h4>
-
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="text-[10px] text-gray-500">
-            {item.releaseYear || "Year N/A"}
-          </span>
-
-          <ExternalLink
-            size={12}
-            className="shrink-0 text-gray-500 transition group-hover:text-red-400"
-          />
-        </div>
-      </div>
-    </a>
   );
 }
 
@@ -519,10 +447,6 @@ export default function TMDBMediaInfo({
 
   const cast = Array.isArray(data.cast) ? data.cast : [];
   const crew = Array.isArray(data.crew) ? data.crew : [];
-
-  const similar = Array.isArray(data.similar)
-    ? data.similar
-    : [];
 
   const spokenLanguages = Array.isArray(data.spokenLanguages)
     ? data.spokenLanguages
@@ -854,22 +778,7 @@ export default function TMDBMediaInfo({
         </Section>
       )}
 
-      {/* SIMILAR MOVIES */}
-      <Section
-        title="You May Also Like"
-        subtitle="Similar movies and series selected from TMDB"
-        icon={<Film size={21} />}
-      >
-        {similar.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {similar.map((item) => (
-              <SimilarCard key={item.id} item={item} type={type} />
-            ))}
-          </div>
-        ) : (
-          <NotAvailable label="Similar titles" />
-        )}
-      </Section>
+      {/* UPPER SIMILAR MOVIES SECTION REMOVED */}
 
       {/* AUDIO AND LANGUAGE INFORMATION */}
       <Section
