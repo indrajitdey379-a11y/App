@@ -1,3 +1,4 @@
+
 name: ChitroBari Android APK
 
 on:
@@ -49,6 +50,55 @@ jobs:
 
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Configure ChitroBari Deep Link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+
+          deep_link = """
+                  <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="@string/custom_url_scheme" />
+                  </intent-filter>
+          """
+
+          if "android:scheme=\"@string/custom_url_scheme\"" not in content:
+              content, count = re.subn(
+                  r"</activity>",
+                  deep_link + "\n        </activity>",
+                  content,
+                  count=1
+              )
+              if count != 1:
+                  raise RuntimeError("Could not add Deep Link intent-filter")
+              manifest.write_text(content)
+
+          strings = Path("android/app/src/main/res/values/strings.xml")
+          string_content = strings.read_text()
+
+          string_content, count = re.subn(
+              r'(<string name="custom_url_scheme">).*?(</string>)',
+              r'\g<1>chitrobari\g<2>',
+              string_content,
+              count=1
+          )
+
+          if count == 0:
+              string_content = string_content.replace(
+                  "</resources>",
+                  '    <string name="custom_url_scheme">chitrobari</string>\n</resources>'
+              )
+
+          strings.write_text(string_content)
+          print("ChitroBari Deep Link configured.")
+          PY
 
       - name: Sync Android
         run: npx cap sync android
