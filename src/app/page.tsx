@@ -21,6 +21,7 @@ import {
   getCapacitorAuthToken,
   isNativePlatform,
 } from "better-auth-capacitor/client";
+import NativeGuestLogin from "@/components/auth/NativeGuestLogin";
 
 type LoginMode = "choose" | "email" | "admin";
 
@@ -190,7 +191,9 @@ export default function LoginPage() {
     setPassword("");
     setAdminPassword("");
   }
-
+  if (isNativePlatform()) {
+  return <NativeGuestLogin />;
+  }
   return (
     <main className="cb-login">
       <div className="cb-background" />
