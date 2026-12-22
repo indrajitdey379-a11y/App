@@ -19,6 +19,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -27,91 +28,13 @@ jobs:
           java-version: 21
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Install Capacitor
-        run: npm install @capacitor/core @capacitor/android @capacitor/cli
+      - name: Build Next.js
+        run: npm run build
 
-      - name: Create Capacitor configuration
+      - name: Stop if static Android bundle is not configured
         run: |
-          mkdir -p www
-          echo '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' > www/index.html
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.chitrobari.app",
-            "appName": "ChitroBari",
-            "webDir": "www",
-            "server": {
-              "url": "https://app-zeta-ebon.vercel.app",
-              "cleartext": false
-            }
-          }
-          EOF
-
-      - name: Add Android platform
-        run: npx cap add android
-
-      - name: Configure ChitroBari Deep Link
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          content = manifest.read_text()
-
-          deep_link = """
-                  <intent-filter>
-                      <action android:name="android.intent.action.VIEW" />
-                      <category android:name="android.intent.category.DEFAULT" />
-                      <category android:name="android.intent.category.BROWSABLE" />
-                      <data android:scheme="@string/custom_url_scheme" />
-                  </intent-filter>
-          """
-
-          if "android:scheme=\"@string/custom_url_scheme\"" not in content:
-              content, count = re.subn(
-                  r"</activity>",
-                  deep_link + "\n        </activity>",
-                  content,
-                  count=1
-              )
-              if count != 1:
-                  raise RuntimeError("Could not add Deep Link intent-filter")
-              manifest.write_text(content)
-
-          strings = Path("android/app/src/main/res/values/strings.xml")
-          string_content = strings.read_text()
-
-          string_content, count = re.subn(
-              r'(<string name="custom_url_scheme">).*?(</string>)',
-              r'\g<1>chitrobari\g<2>',
-              string_content,
-              count=1
-          )
-
-          if count == 0:
-              string_content = string_content.replace(
-                  "</resources>",
-                  '    <string name="custom_url_scheme">chitrobari</string>\n</resources>'
-              )
-
-          strings.write_text(string_content)
-          print("ChitroBari Deep Link configured.")
-          PY
-
-      - name: Sync Android
-        run: npx cap sync android
-
-      - name: Build APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ChitroBari-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
+          echo "Android offline bundle is not configured yet."
+          echo "Do not build a remote WebView APK as an offline app."
+          exit 1
