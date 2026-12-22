@@ -2,7 +2,10 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
-import { withCapacitor } from "better-auth-capacitor/client";
+import {
+  withCapacitor,
+  isNativePlatform,
+} from "better-auth-capacitor/client";
 
 export const authClient = createAuthClient(
   withCapacitor(
@@ -15,6 +18,14 @@ export const authClient = createAuthClient(
     }
   )
 );
+
+// Check whether ChitroBari is running as a native app.
+if (typeof window !== "undefined") {
+  console.log(
+    "CHITROBARI NATIVE CHECK:",
+    isNativePlatform()
+  );
+}
 
 export const {
   signIn,
