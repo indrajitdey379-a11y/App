@@ -14,6 +14,8 @@ import {
   playButtonSound,
 } from "./lib/sound-manager";
 
+import InternetStatus from "./components/InternetStatus";
+
 const STORAGE_KEY = "chitrobari_guest_session";
 
 interface GuestSession {
@@ -46,7 +48,6 @@ export default function App() {
     }
   }, []);
 
-  // Opening sound and audio unlock.
   useEffect(() => {
     playOpeningSound();
 
@@ -54,31 +55,17 @@ export default function App() {
       void unlockAudio();
     };
 
-    document.addEventListener(
-      "pointerdown",
-      handleFirstInteraction,
-      { passive: true }
-    );
-
-    document.addEventListener(
-      "keydown",
-      handleFirstInteraction
-    );
+    document.addEventListener("pointerdown", handleFirstInteraction, {
+      passive: true,
+    });
+    document.addEventListener("keydown", handleFirstInteraction);
 
     return () => {
-      document.removeEventListener(
-        "pointerdown",
-        handleFirstInteraction
-      );
-
-      document.removeEventListener(
-        "keydown",
-        handleFirstInteraction
-      );
+      document.removeEventListener("pointerdown", handleFirstInteraction);
+      document.removeEventListener("keydown", handleFirstInteraction);
     };
   }, []);
 
-  // Play a short sound when an app button is clicked.
   useEffect(() => {
     const handleButtonClick = (event: MouseEvent) => {
       const target = event.target;
@@ -96,11 +83,7 @@ export default function App() {
     document.addEventListener("click", handleButtonClick, true);
 
     return () => {
-      document.removeEventListener(
-        "click",
-        handleButtonClick,
-        true
-      );
+      document.removeEventListener("click", handleButtonClick, true);
     };
   }, []);
 
@@ -156,163 +139,167 @@ export default function App() {
   }
 
   return (
-    <main className="cb-login">
-      <div className="cb-background" />
-      <div className="cb-overlay" />
+    <>
+      <InternetStatus />
 
-      <section className="cb-content">
-        <div className="cb-brand">
-          <div className="cb-logo">
-            <Film size={52} />
+      <main className="cb-login">
+        <div className="cb-background" />
+        <div className="cb-overlay" />
+
+        <section className="cb-content">
+          <div className="cb-brand">
+            <div className="cb-logo">
+              <Film size={52} />
+            </div>
+
+            <h1 className="cb-brand-title">CHITROBARI</h1>
+
+            <p className="cb-tagline">
+              ENTER YOUR CINEMATIC UNIVERSE
+            </p>
+
+            <div className="cb-brand-line">
+              <span />
+              <UserRound size={15} />
+              <span />
+            </div>
           </div>
 
-          <h1 className="cb-brand-title">CHITROBARI</h1>
-
-          <p className="cb-tagline">
-            ENTER YOUR CINEMATIC UNIVERSE
-          </p>
-
-          <div className="cb-brand-line">
-            <span />
-            <UserRound size={15} />
-            <span />
-          </div>
-        </div>
-
-        <div className="cb-panel">
-          {step === "notice" && (
-            <>
-              <div className="cb-heading">
-                <h2>IMPORTANT NOTICE</h2>
-                <p>Before continuing to ChitroBari</p>
-              </div>
-
-              <div className="cb-notice">
-                <div className="cb-notice-title">
-                  <ShieldCheck size={20} />
-                  <strong>Guest Access Information</strong>
+          <div className="cb-panel">
+            {step === "notice" && (
+              <>
+                <div className="cb-heading">
+                  <h2>IMPORTANT NOTICE</h2>
+                  <p>Before continuing to ChitroBari</p>
                 </div>
 
-                <p>
-                  Please continue as a Guest and enter your name
-                  to access the ChitroBari Android app.
-                </p>
+                <div className="cb-notice">
+                  <div className="cb-notice-title">
+                    <ShieldCheck size={20} />
+                    <strong>Guest Access Information</strong>
+                  </div>
 
-                <p>
-                  Google authorization and website account login
-                  are not available in the Android app.
-                </p>
+                  <p>
+                    Please continue as a Guest and enter your name
+                    to access the ChitroBari Android app.
+                  </p>
 
-                <p>
-                  Your Guest session and personal activity will
-                  be stored locally on this device.
-                </p>
-              </div>
+                  <p>
+                    Google authorization and website account login
+                    are not available in the Android app.
+                  </p>
 
-              <button
-                className="cb-submit-button"
-                onClick={() => setStep("name")}
-              >
-                CONTINUE AS GUEST
-                <ArrowRight size={19} />
-              </button>
-            </>
-          )}
-
-          {step === "name" && (
-            <>
-              <div className="cb-heading">
-                <h2>GUEST ACCESS</h2>
-                <p>Enter your name to continue</p>
-              </div>
-
-              <form
-                className="cb-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  continueAsGuest();
-                }}
-              >
-                <label htmlFor="guest-name">Your Name</label>
-
-                <div className="cb-input-wrap">
-                  <UserRound size={19} />
-
-                  <input
-                    id="guest-name"
-                    type="text"
-                    placeholder="Enter your name"
-                    value={name}
-                    maxLength={40}
-                    onChange={(event) => {
-                      setName(event.target.value);
-                      setError("");
-                    }}
-                    required
-                  />
+                  <p>
+                    Your Guest session and personal activity will
+                    be stored locally on this device.
+                  </p>
                 </div>
 
-                {error && <p className="cb-error">{error}</p>}
-
-                <button type="submit" className="cb-submit-button">
-                  ENTER CHITROBARI
+                <button
+                  className="cb-submit-button"
+                  onClick={() => setStep("name")}
+                >
+                  CONTINUE AS GUEST
                   <ArrowRight size={19} />
                 </button>
-              </form>
+              </>
+            )}
 
-              <button
-                className="cb-back-button"
-                onClick={() => {
-                  setStep("notice");
-                  setError("");
-                }}
-              >
-                ← Back
-              </button>
-            </>
-          )}
+            {step === "name" && (
+              <>
+                <div className="cb-heading">
+                  <h2>GUEST ACCESS</h2>
+                  <p>Enter your name to continue</p>
+                </div>
 
-          {step === "home" && (
-            <div className="cb-home-welcome">
-              <Film size={42} />
+                <form
+                  className="cb-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    continueAsGuest();
+                  }}
+                >
+                  <label htmlFor="guest-name">Your Name</label>
 
-              <h2>WELCOME TO CHITROBARI</h2>
+                  <div className="cb-input-wrap">
+                    <UserRound size={19} />
 
-              <p>Hello, {guest?.name || "Guest"}!</p>
+                    <input
+                      id="guest-name"
+                      type="text"
+                      placeholder="Enter your name"
+                      value={name}
+                      maxLength={40}
+                      onChange={(event) => {
+                        setName(event.target.value);
+                        setError("");
+                      }}
+                      required
+                    />
+                  </div>
 
-              <div className="cb-network-status">
-                {online ? (
-                  <span>Internet connected</span>
-                ) : (
-                  <>
-                    <WifiOff size={18} />
-                    <span>Offline mode</span>
-                  </>
-                )}
+                  {error && <p className="cb-error">{error}</p>}
+
+                  <button type="submit" className="cb-submit-button">
+                    ENTER CHITROBARI
+                    <ArrowRight size={19} />
+                  </button>
+                </form>
+
+                <button
+                  className="cb-back-button"
+                  onClick={() => {
+                    setStep("notice");
+                    setError("");
+                  }}
+                >
+                  ← Back
+                </button>
+              </>
+            )}
+
+            {step === "home" && (
+              <div className="cb-home-welcome">
+                <Film size={42} />
+
+                <h2>WELCOME TO CHITROBARI</h2>
+
+                <p>Hello, {guest?.name || "Guest"}!</p>
+
+                <div className="cb-network-status">
+                  {online ? (
+                    <span>Internet connected</span>
+                  ) : (
+                    <>
+                      <WifiOff size={18} />
+                      <span>Offline mode</span>
+                    </>
+                  )}
+                </div>
+
+                <p className="cb-home-message">
+                  Your Guest session is saved on this device.
+                </p>
+
+                <button
+                  className="cb-back-button"
+                  onClick={logoutGuest}
+                >
+                  EXIT GUEST SESSION
+                </button>
               </div>
+            )}
+          </div>
 
-              <p className="cb-home-message">
-                Your Guest session is saved on this device.
-              </p>
-
-              <button
-                className="cb-back-button"
-                onClick={logoutGuest}
-              >
-                EXIT GUEST SESSION
-              </button>
-            </div>
-          )}
-        </div>
-
-        <footer className="cb-footer">
-          <p>CHITROBARI</p>
-          <span>ENTERTAINMENT • MOVIES • WEB SERIES</span>
-          <small>
-            © {new Date().getFullYear()} ChitroBari. All rights reserved.
-          </small>
-        </footer>
-      </section>
-    </main>
+          <footer className="cb-footer">
+            <p>CHITROBARI</p>
+            <span>ENTERTAINMENT • MOVIES • WEB SERIES</span>
+            <small>
+              © {new Date().getFullYear()} ChitroBari. All rights reserved.
+            </small>
+          </footer>
+        </section>
+      </main>
+    </>
   );
 }
