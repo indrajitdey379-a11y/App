@@ -4,26 +4,35 @@ import { getJsonWithCache } from "./offline-cache";
 const API_BASE = "https://app-zeta-ebon.vercel.app";
 
 export type MediaItem = {
-  _id?: string;
-  catalogId?: string;
-  tmdbId?: number | null;
+  id: string;
+  catalogId: string;
+  tmdbId: number | null;
   title: string;
-  slug?: string;
+  originalFileName?: string;
+  tmdbQuery?: string;
   type: "movie" | "series";
-  poster?: string;
-  backdrop?: string;
-  thumbnail?: string;
+  year: number | null;
   overview?: string;
-  description?: string;
-  releaseYear?: number;
-  rating?: number;
-  genres?: string[];
-  languages?: string[];
-  quality?: string;
+  poster?: string | null;
+  backdrop?: string | null;
+  quality: string | null;
   qualities?: string[];
-  resolution?: string;
+  print?: string | null;
+  source?: string | null;
+  sources?: string[];
+  codec?: string | null;
+  audio?: string | null;
+  resolution?: string | null;
+  language?: string | null;
+  languages?: string[];
+  episodes?: string[];
+  seasons?: number[];
+  seasonPackCount?: number;
+  hasCover?: boolean;
   totalSeasons?: number;
   totalEpisodes?: number;
+  fileCount?: number;
+  fileSize?: number;
 };
 
 export type MediaResponse = {
@@ -51,13 +60,13 @@ export async function getMedia(options?: {
   if (options?.search) params.set("q", options.search);
 
   params.set("page", String(options?.page ?? 1));
-  params.set("limit", String(options?.limit ?? 12));
+  params.set("limit", String(options?.limit ?? 20));
 
   const query = params.toString();
 
   return getJsonWithCache<MediaResponse>(
     `media_${query}`,
-    `${API_BASE}/api/media?${query}`,
+    `${API_BASE}/api/telegram/search?${query}`,
     5 * 60 * 1000
   );
 }
