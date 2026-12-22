@@ -38,6 +38,7 @@ export default function LoginPage() {
 
   const clearError = () => setError("");
 
+  
   async function handleGoogleLogin() {
     try {
       setLoading(true);
@@ -48,14 +49,20 @@ export default function LoginPage() {
           storagePrefix: "better-auth",
         });
 
-        await authClient.signIn.social({
+        let attempts = 0;
+        let poll: number | undefined;
+
+        void authClient.signIn.social({
           provider: "google",
           callbackURL: "/auth/callback",
+        }).catch((err) => {
+          if (poll !== undefined) window.clearInterval(poll);
+          console.error("Native Google login error:", err);
+          setLoading(false);
+          setError("Google Login শুরু করা যাচ্ছে না।");
         });
 
-        let attempts = 0;
-
-        const poll = window.setInterval(async () => {
+        poll = window.setInterval(async () => {
           attempts++;
 
           try {
@@ -64,19 +71,19 @@ export default function LoginPage() {
             });
 
             if (token && token !== tokenBefore) {
-              window.clearInterval(poll);
+              if (poll !== undefined) window.clearInterval(poll);
               router.push("/home");
               return;
             }
 
             if (attempts >= 120) {
-              window.clearInterval(poll);
+              if (poll !== undefined) window.clearInterval(poll);
               setLoading(false);
               setError("Google Login সম্পন্ন হয়নি। আবার চেষ্টা করুন।");
             }
-          } catch (error) {
-            window.clearInterval(poll);
-            console.error("Native Google login error:", error);
+          } catch (err) {
+            if (poll !== undefined) window.clearInterval(poll);
+            console.error("Native Google login error:", err);
             setLoading(false);
             setError("Google Login-এ সমস্যা হয়েছে।");
           }
@@ -96,6 +103,7 @@ export default function LoginPage() {
       setLoading(false);
     }
   }
+
 
 
   async function handleEmailLogin(event: FormEvent<HTMLFormElement>) {
