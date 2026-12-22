@@ -1,27 +1,66 @@
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Cinzel:wght@600;700;800;900&display=swap");
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Rajdhani:wght@500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================
+   CHITROBARI GLOBAL THEME
+========================================== */
+
+:root {
+  --background: #09090f;
+  --surface: #14141f;
+  --surface-light: #1d1d2b;
+
+  --primary: #8b5cf6;
+  --primary-hover: #7c3aed;
+
+  --text: #f8fafc;
+  --muted: #9ca3af;
+  --border: #292938;
+
+  --cb-animation-fast: 180ms;
+  --cb-animation-normal: 350ms;
+  --cb-animation-slow: 650ms;
+
+  --cb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================
+   GLOBAL RESET
+========================================== */
 
 * {
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
-  margin: 0;
-  min-height: 100%;
-  width: 100%;
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #383849 var(--background);
 }
 
 body {
-  background: #080611;
-  color: #ffffff;
-  font-family: "Inter", Arial, sans-serif;
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: 'Inter', Arial, sans-serif;
+  min-height: 100vh;
   overflow-x: hidden;
 }
 
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -29,27 +68,1558 @@ button {
   cursor: pointer;
 }
 
-.cb-login {
+::selection {
+  background: var(--primary);
+  color: white;
+}
+
+/* ==========================================
+   SCROLLBAR
+========================================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #383849;
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* ==========================================
+   COMMON LAYOUT
+========================================== */
+
+.container {
+  width: min(1400px, 94%);
+  margin-inline: auto;
+}
+
+.section-title {
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+
+.text-muted {
+  color: var(--muted);
+}
+
+.glass {
+  background: rgba(20, 20, 31, 0.88);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+}
+
+/* ==========================================
+   BUTTONS
+========================================== */
+
+.primary-button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-weight: 700;
+
+  transition:
+    background 0.2s ease,
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.primary-button:hover {
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.25);
+}
+
+.primary-button:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================
+   PAGE ENTRANCE ANIMATIONS
+========================================== */
+
+@keyframes cb-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cb-fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cb-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(35px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cb-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(-35px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cb-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cb-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Animation Classes */
+
+.cb-animate-fade {
+  animation: cb-fade-in 600ms var(--cb-ease) both;
+}
+
+.cb-animate-up {
+  animation: cb-fade-up 700ms var(--cb-ease) both;
+}
+
+.cb-animate-down {
+  animation: cb-fade-down 650ms var(--cb-ease) both;
+}
+
+.cb-animate-left {
+  animation: cb-slide-left 650ms var(--cb-ease) both;
+}
+
+.cb-animate-right {
+  animation: cb-slide-right 650ms var(--cb-ease) both;
+}
+
+.cb-animate-zoom {
+  animation: cb-zoom-in 650ms var(--cb-ease) both;
+}
+
+.cb-animate-pop {
+  animation: cb-pop-in 500ms var(--cb-ease) both;
+}
+
+/* ==========================================
+   STAGGERED ANIMATIONS
+========================================== */
+
+.cb-delay-1 {
+  animation-delay: 100ms;
+}
+
+.cb-delay-2 {
+  animation-delay: 200ms;
+}
+
+.cb-delay-3 {
+  animation-delay: 300ms;
+}
+
+.cb-delay-4 {
+  animation-delay: 400ms;
+}
+
+.cb-delay-5 {
+  animation-delay: 500ms;
+}
+
+.cb-delay-6 {
+  animation-delay: 600ms;
+}
+
+/* ==========================================
+   FLOATING EFFECTS
+========================================== */
+
+@keyframes cb-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes cb-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(12px, -18px, 0);
+  }
+}
+
+.cb-float {
+  animation: cb-float 4s ease-in-out infinite;
+}
+
+.cb-float-slow {
+  animation: cb-float-slow 8s ease-in-out infinite;
+}
+
+/* ==========================================
+   GLOW EFFECTS
+========================================== */
+
+@keyframes cb-glow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.12);
+  }
+
+  50% {
+    box-shadow: 0 0 28px rgba(139, 92, 246, 0.38);
+  }
+}
+
+@keyframes cb-border-glow {
+  0%, 100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.cb-glow {
+  animation: cb-glow 3s ease-in-out infinite;
+}
+
+.cb-border-glow {
+  animation: cb-border-glow 2.5s ease-in-out infinite;
+}
+
+/* ==========================================
+   GRADIENT ANIMATIONS
+========================================== */
+
+@keyframes cb-gradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.cb-gradient-text {
+  background: linear-gradient(
+    90deg,
+    #a78bfa,
+    #e879f9,
+    #818cf8,
+    #a78bfa
+  );
+
+  background-size: 300% 300%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+
+  animation: cb-gradient 6s ease infinite;
+}
+
+.cb-gradient-bg {
+  background-size: 200% 200%;
+  animation: cb-gradient 8s ease infinite;
+}
+
+/* ==========================================
+   LOADING ANIMATIONS
+========================================== */
+
+@keyframes cb-shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+@keyframes cb-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes cb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cb-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.cb-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.11) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+
+  background-size: 1000px 100%;
+  animation: cb-shimmer 2s linear infinite;
+}
+
+.cb-pulse {
+  animation: cb-pulse 1.8s ease-in-out infinite;
+}
+
+.cb-spin {
+  animation: cb-spin 1s linear infinite;
+}
+
+.cb-bounce {
+  animation: cb-bounce 1.5s ease-in-out infinite;
+}
+
+/* ==========================================
+   CARD INTERACTIONS
+========================================== */
+
+.cb-card {
+  transition:
+    transform 400ms var(--cb-ease),
+    border-color 350ms ease,
+    box-shadow 400ms ease,
+    background-color 350ms ease;
+}
+
+.cb-card:hover {
+  transform: translateY(-7px);
+  border-color: rgba(139, 92, 246, 0.45);
+
+  box-shadow:
+    0 15px 35px rgba(0, 0, 0, 0.22),
+    0 0 25px rgba(139, 92, 246, 0.10);
+}
+
+.cb-card-image {
+  transition: transform 700ms var(--cb-ease);
+}
+
+.cb-card:hover .cb-card-image {
+  transform: scale(1.06);
+}
+
+/* ==========================================
+   BUTTON INTERACTIONS
+========================================== */
+
+.cb-button {
   position: relative;
+  overflow: hidden;
+
+  transition:
+    transform 250ms var(--cb-ease),
+    box-shadow 250ms ease,
+    background-color 250ms ease;
+}
+
+.cb-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.20);
+}
+
+.cb-button:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================
+   BACKGROUND EFFECTS
+========================================== */
+
+@keyframes cb-orbit {
+  from {
+    transform: rotate(0deg) translateX(12px) rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg) translateX(12px) rotate(-360deg);
+  }
+}
+
+@keyframes cb-light-move {
+  0%, 100% {
+    transform: translate3d(-10px, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(20px, -15px, 0);
+  }
+}
+
+.cb-orbit {
+  animation: cb-orbit 12s linear infinite;
+}
+
+.cb-light {
+  animation: cb-light-move 9s ease-in-out infinite;
+}
+
+/* ==========================================
+   MENU AND MODAL ANIMATIONS
+========================================== */
+
+@keyframes cb-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cb-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cb-menu-in {
+  animation: cb-menu-in 300ms var(--cb-ease) both;
+}
+
+.cb-modal-in {
+  animation: cb-modal-in 400ms var(--cb-ease) both;
+}
+
+/* ==========================================
+   SCROLL REVEAL CLASS
+========================================== */
+
+.cb-reveal {
+  opacity: 0;
+  transform: translateY(25px);
+
+  transition:
+    opacity 700ms var(--cb-ease),
+    transform 700ms var(--cb-ease);
+}
+
+.cb-reveal.cb-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 640px) {
+  .section-title {
+    font-size: 20px;
+  }
+
+  .container {
+    width: 92%;
+  }
+
+  .cb-card:hover {
+    transform: translateY(-3px);
+  }
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .cb-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================
+   CHITROBARI - SCROLL REVEAL ENGINE
+========================================== */
+
+.cb-scroll-reveal {
+  opacity: 0;
+  transform: translateY(30px);
+
+  transition:
+    opacity var(--cb-reveal-duration, 700ms) var(--cb-ease),
+    transform var(--cb-reveal-duration, 700ms) var(--cb-ease);
+
+  transition-delay: var(--cb-reveal-delay, 0ms);
+
+  will-change: opacity, transform;
+}
+
+/* Fade Up */
+
+.cb-scroll-reveal[data-animation="up"] {
+  transform: translateY(35px);
+}
+
+/* Fade Down */
+
+.cb-scroll-reveal[data-animation="down"] {
+  transform: translateY(-35px);
+}
+
+/* Slide Left */
+
+.cb-scroll-reveal[data-animation="left"] {
+  transform: translateX(45px);
+}
+
+/* Slide Right */
+
+.cb-scroll-reveal[data-animation="right"] {
+  transform: translateX(-45px);
+}
+
+/* Zoom */
+
+.cb-scroll-reveal[data-animation="zoom"] {
+  transform: scale(0.90);
+}
+
+/* Fade Only */
+
+.cb-scroll-reveal[data-animation="fade"] {
+  transform: none;
+}
+
+/* Visible State */
+
+.cb-scroll-reveal.cb-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+/* Smooth Reveal for Images */
+
+.cb-scroll-reveal img {
+  transition: transform 700ms var(--cb-ease);
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-scroll-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
+
+
+/* =========================================
+   CHITROBARI - HDHUB4U STYLE HEADER
+========================================= */
+
+.cb-site-header {
+  background: #000000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.35);
+}
+
+.cb-header-inner {
+  position: relative;
+}
+
+.cb-menu-button {
+  border-radius: 5px;
+  border-color: #eeeeee;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.cb-menu-button:hover {
+  background: #1b1b1b;
+  border-color: #f4c542;
+}
+
+/* Centered Logo */
+
+.cb-header-brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
   justify-content: center;
+  width: min(55%, 230px);
+}
+
+.cb-logo-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 230px;
+  line-height: 0;
+  animation: cb-logo-soft-glow 4s ease-in-out infinite;
+}
+
+.cb-logo-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 53px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.cb-logo-compact {
+  width: 165px;
+  max-width: 165px;
+}
+
+.cb-logo-compact .cb-logo-image {
+  max-height: 43px;
+}
+
+/* Very subtle logo glow */
+
+@keyframes cb-logo-soft-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 1px rgba(255, 40, 40, 0.12));
+  }
+
+  50% {
+    filter:
+      drop-shadow(0 0 4px rgba(255, 40, 40, 0.28))
+      drop-shadow(0 0 3px rgba(255, 205, 40, 0.18));
+  }
+}
+
+/* Mobile Header */
+
+@media (max-width: 640px) {
+  .cb-header-inner {
+    height: 62px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .cb-header-brand {
+    width: min(56%, 185px);
+  }
+
+  .cb-logo-link {
+    max-width: 185px;
+  }
+
+  .cb-logo-image {
+    max-height: 43px;
+  }
+
+  .cb-menu-button {
+    width: 39px;
+    height: 39px;
+  }
+}
+
+/* Respect reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-logo-link {
+    animation: none;
+  }
+}
+
+/* ==========================================
+   CHITROBARI NEXT LEVEL CINEMATIC THEME
+========================================== */
+
+.cb-cinematic-page {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(91, 33, 182, .13), transparent 42%),
+    radial-gradient(ellipse at 88% 65%, rgba(49, 25, 110, .15), transparent 45%),
+    linear-gradient(145deg, #080610, #10091d 48%, #080711);
+}
+
+.cb-cinematic-page::before,
+.cb-cinematic-page::after {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.cb-cinematic-page::before {
+  background:
+    radial-gradient(ellipse at 25% 30%, rgba(104, 45, 190, .12), transparent 35%),
+    radial-gradient(ellipse at 75% 70%, rgba(64, 35, 150, .10), transparent 38%);
+  filter: blur(45px);
+  animation: cbDeepPurpleDrift 22s ease-in-out infinite alternate;
+}
+
+.cb-cinematic-page::after {
+  background:
+    radial-gradient(ellipse at 65% 20%, rgba(139, 35, 65, .045), transparent 30%),
+    radial-gradient(ellipse at 20% 80%, rgba(83, 45, 160, .07), transparent 35%);
+  filter: blur(65px);
+  animation: cbDeepPurpleDrift 28s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes cbDeepPurpleDrift {
+  0% {
+    transform: translate3d(-1%, -1%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.5%, 1%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(-.5%, 1.5%, 0) scale(1.02);
+  }
+}
+
+/* CINEMATIC CARD */
+
+.cb-cinematic-card {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(150deg, #191326, #100e19 70%);
+  border-color: rgba(167, 139, 250, .13);
+  box-shadow:
+    0 8px 25px rgba(0, 0, 0, .28),
+    inset 0 1px rgba(255, 255, 255, .035);
+}
+
+.cb-cinematic-card:hover {
+  border-color: rgba(167, 139, 250, .42);
+  box-shadow:
+    0 14px 35px rgba(0, 0, 0, .42),
+    0 0 22px rgba(124, 58, 237, .13);
+}
+
+/* RED FIRE AROUND POSTER */
+
+.cb-poster-frame {
+  isolation: isolate;
+  padding: 2px;
+  border-radius: 12px;
+  overflow: visible;
+}
+
+.cb-fire-frame {
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 14px;
+  background:
+    conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      rgba(255, 35, 20, .20) 35deg,
+      rgba(255, 95, 25, .82) 65deg,
+      rgba(160, 10, 20, .15) 105deg,
+      transparent 145deg,
+      rgba(255, 45, 20, .65) 205deg,
+      rgba(255, 125, 35, .18) 245deg,
+      transparent 300deg,
+      rgba(255, 35, 20, .55) 340deg,
+      transparent 360deg
+    );
+  filter: blur(5px);
+  opacity: .56;
+  animation: cbFireRotate 13s linear infinite;
+  transition: opacity .35s ease, filter .35s ease;
+}
+
+.cb-poster-frame::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 70, 35, .20);
+  box-shadow:
+    0 0 8px rgba(255, 45, 20, .13),
+    inset 0 0 8px rgba(255, 45, 20, .08);
+  pointer-events: none;
+}
+
+.cb-cinematic-card:hover .cb-fire-frame {
+  opacity: .9;
+  filter: blur(6px);
+}
+
+@keyframes cbFireRotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.cb-poster-inner {
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .35);
+}
+
+.cb-poster-image {
+  transition: transform 800ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: scale(1.055);
+}
+
+/* LOGO FALLBACK */
+
+.cb-no-thumbnail {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(111, 55, 190, .24), transparent 48%),
+    linear-gradient(145deg, #20152e, #100d1b 55%, #090811);
+}
+
+.cb-placeholder-orb {
+  position: absolute;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  filter: blur(48px);
+  pointer-events: none;
+}
+
+.cb-orb-a {
+  top: 15%;
+  left: -15%;
+  background: rgba(124, 58, 237, .22);
+  animation: cbFallbackFloat 9s ease-in-out infinite alternate;
+}
+
+.cb-orb-b {
+  right: -15%;
+  bottom: 12%;
+  background: rgba(190, 25, 55, .14);
+  animation: cbFallbackFloat 11s ease-in-out infinite alternate-reverse;
+}
+
+.cb-fallback-logo {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .45);
+}
+
+.cb-brand-fallback {
+  font-family: 'Cinzel', serif;
+}
+
+.cb-unavailable-label {
+  font-family: 'Rajdhani', sans-serif;
+  text-shadow: 0 0 12px rgba(255, 40, 40, .24);
+}
+
+.cb-loading-line > div {
+  animation: cbLoadingMove 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes cbLoadingMove {
+  from { transform: translateX(-25%); }
+  to { transform: translateX(125%); }
+}
+
+@keyframes cbFallbackFloat {
+  from { transform: translate3d(0, -8px, 0) scale(.95); }
+  to { transform: translate3d(12px, 10px, 0) scale(1.08); }
+}
+
+/* STYLISH TYPOGRAPHY */
+
+.cb-title-font {
+  font-family: 'Rajdhani', 'Inter', sans-serif;
+  letter-spacing: .025em;
+}
+
+.cb-year-font {
+  font-family: 'Rajdhani', sans-serif;
+  color: #f5c96b;
+  text-shadow: 0 0 10px rgba(245, 201, 107, .15);
+}
+
+.cb-quality-badge {
+  font-family: 'Rajdhani', sans-serif;
+  color: #d8f6ff;
+  background: linear-gradient(110deg, rgba(8, 100, 145, .94), rgba(31, 66, 150, .94));
+  border: 1px solid rgba(103, 220, 255, .30);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, .3), 0 0 12px rgba(14, 165, 233, .15);
+}
+
+.cb-metadata-panel {
+  background: linear-gradient(145deg, rgba(35, 25, 54, .95), rgba(18, 16, 29, .98));
+  border: 1px solid rgba(167, 139, 250, .15);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .035);
+}
+
+.cb-meta-row {
+  font-family: 'Rajdhani', sans-serif;
+  letter-spacing: .035em;
+}
+
+.cb-print-color {
+  color: #c4a5ff;
+  text-shadow: 0 0 10px rgba(167, 139, 250, .14);
+}
+
+.cb-episode-color {
+  color: #f0a6ed;
+  text-shadow: 0 0 10px rgba(232, 121, 249, .12);
+}
+
+.cb-quality-color {
+  color: #75dfff;
+  text-shadow: 0 0 10px rgba(56, 189, 248, .12);
+}
+
+.cb-files-color {
+  color: #a5e8b6;
+}
+
+.cb-view-button {
+  background: linear-gradient(110deg, #6d28d9, #9333ea);
+  border: 1px solid rgba(221, 214, 254, .24);
+  box-shadow: 0 5px 18px rgba(76, 29, 149, .35);
+}
+
+/* MOBILE AND ACCESSIBILITY */
+
+@media (max-width: 380px) {
+  .cb-poster-frame {
+    padding: 1.5px;
+  }
+
+  .cb-fire-frame {
+    filter: blur(3px);
+    opacity: .48;
+  }
+
+  .cb-card-details {
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-cinematic-page::before,
+  .cb-cinematic-page::after,
+  .cb-fire-frame,
+  .cb-placeholder-orb,
+  .cb-loading-line > div {
+    animation: none !important;
+  }
+
+  .cb-poster-image {
+    transition: none !important;
+  }
+}
+
+/* =========================================
+   CHITROBARI - SUBTLE MOBILE FIRE THEME
+   Lightweight: no rotation, no moving background
+========================================= */
+
+.cb-cinematic-page {
+  position: relative;
+  isolation: isolate;
+  background: #080608 !important;
+}
+
+/* Bottom and side fire glow */
+.cb-cinematic-page::before {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  height: 210px;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(ellipse at 5% 100%,
+      rgba(255, 35, 10, 0.30), transparent 55%),
+    radial-gradient(ellipse at 35% 100%,
+      rgba(180, 15, 10, 0.22), transparent 60%),
+    radial-gradient(ellipse at 70% 100%,
+      rgba(255, 45, 5, 0.25), transparent 58%),
+    radial-gradient(ellipse at 100% 100%,
+      rgba(200, 20, 10, 0.30), transparent 55%);
+
+  opacity: 0.65;
+  animation: cbSoftFireGlow 7s ease-in-out infinite alternate;
+}
+
+/* Remove the old moving purple background */
+.cb-cinematic-page::after {
+  display: none !important;
+}
+
+/* Keep page content above the fire */
+.cb-cinematic-page > .relative {
+  position: relative;
+  z-index: 1;
+}
+
+/* Very slow brightness change only */
+@keyframes cbSoftFireGlow {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.75;
+  }
+}
+
+/* Poster border stays static */
+.cb-fire-frame {
+  animation: none !important;
+  transform: none !important;
+  filter: blur(3px) !important;
+  opacity: 0.28 !important;
+  background: linear-gradient(
+    135deg,
+    rgba(150, 15, 10, 0.35),
+    rgba(255, 55, 20, 0.55),
+    rgba(120, 10, 10, 0.30)
+  ) !important;
+}
+
+/* No extra fire on hover */
+.cb-cinematic-card:hover .cb-fire-frame {
+  opacity: 0.32 !important;
+  filter: blur(3px) !important;
+}
+
+/* No poster zoom animation */
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: none !important;
+}
+
+/* Disable unnecessary floating effects */
+.cb-placeholder-orb {
+  animation: none !important;
+}
+
+/* Accessibility: stop animation when requested */
+@media (prefers-reduced-motion: reduce) {
+  .cb-cinematic-page::before {
+    animation: none !important;
+  }
+}
+/* ==========================================
+   CHITROBARI FIRE CINEMATIC THEME
+   Static fire - Mobile friendly
+========================================== */
+
+.cb-cinematic-page {
+  position: relative;
+  isolation: isolate;
+  background: #050303 !important;
+  color: #ffffff;
+}
+
+/* REAL FIRE BACKGROUND IMAGE */
+.cb-cinematic-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.12),
+      rgba(0, 0, 0, 0.18)
+    ),
+    url("/chitrobari-fire-bg.png");
+
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* CHITROBARI LOGO WATERMARK */
+.cb-cinematic-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image: url("/chitrobari-logo.png");
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: min(78vw, 480px);
+
+  opacity: 0.055;
+}
+
+/* KEEP CONTENT ABOVE BACKGROUND */
+.cb-cinematic-page > .relative {
+  position: relative;
+  z-index: 2;
+}
+
+/* REMOVE OLD PURPLE LIGHT EFFECTS */
+.cb-cinematic-page > .pointer-events-none.fixed {
+  display: none !important;
+}
+
+/* CINEMATIC CARDS */
+.cb-cinematic-card {
+  background: rgba(10, 5, 5, 0.90) !important;
+  border-color: rgba(255, 55, 35, 0.35) !important;
+  box-shadow:
+    0 8px 25px rgba(0, 0, 0, 0.65),
+    0 0 12px rgba(255, 30, 10, 0.12) !important;
+}
+
+/* RED POSTER BORDER - STATIC */
+.cb-fire-frame {
+  animation: none !important;
+  transform: none !important;
+  filter: blur(4px) !important;
+  opacity: 0.55 !important;
+
+  background: linear-gradient(
+    135deg,
+    rgba(255, 35, 15, 0.65),
+    rgba(130, 0, 0, 0.25),
+    rgba(255, 85, 20, 0.55)
+  ) !important;
+}
+
+.cb-cinematic-card:hover .cb-fire-frame {
+  opacity: 0.60 !important;
+}
+
+/* NO POSTER ZOOM */
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: none !important;
+}
+
+/* DARK NOTICE AND SEARCH PANELS */
+.cb-cinematic-page .bg-\[\#151111\],
+.cb-cinematic-page .bg-\[\#111111\] {
+  background-color: rgba(8, 5, 5, 0.92) !important;
+}
+
+/* MOBILE OPTIMIZATION */
+@media (max-width: 640px) {
+  .cb-cinematic-page::before {
+    background-position: center center;
+    background-size: cover;
+  }
+
+  .cb-cinematic-page::after {
+    background-size: 82vw;
+    opacity: 0.045;
+  }
+
+  .cb-fire-frame {
+    filter: blur(3px) !important;
+  }
+}
+
+/* REDUCE MOTION */
+@media (prefers-reduced-motion: reduce) {
+  .cb-cinematic-page *,
+  .cb-cinematic-page *::before,
+  .cb-cinematic-page *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* CHITROBARI - FINAL STATIC FIRE BACKGROUND */
+
+.cb-cinematic-page {
+  position: relative !important;
+  isolation: isolate;
+  background: #050303 !important;
+}
+
+/* Fire image */
+.cb-cinematic-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(
+      rgba(0, 0, 0, 0.12),
+      rgba(0, 0, 0, 0.12)
+    ),
+    url("/chitrobari-fire-bg.png");
+
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* Faint ChitroBari watermark */
+.cb-cinematic-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+
+  background-image: url("/chitrobari-logo.png");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: min(78vw, 480px);
+  opacity: 0.055;
+}
+
+/* Content stays above background */
+.cb-cinematic-page > .relative {
+  position: relative;
+  z-index: 2;
+}
+
+/* Remove old purple effects */
+.cb-cinematic-page > .pointer-events-none.fixed {
+  display: none !important;
+}
+
+/* Static red poster glow */
+.cb-fire-frame {
+  animation: none !important;
+  transform: none !important;
+  opacity: 0.55 !important;
+}
+
+/* No poster zoom */
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: none !important;
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .cb-cinematic-page::before {
+    background-position: center;
+    background-size: cover;
+  }
+
+  .cb-cinematic-page::after {
+    background-size: 82vw;
+  }
+}
+/* ==========================================
+   CHITROBARI - ACTUAL FIRE BACKGROUND
+   Static image - No animation
+========================================== */
+
+.cb-cinematic-page {
+  position: relative !important;
+  isolation: isolate;
+  background-color: #050303 !important;
+
+  /* Fire image directly on main page */
+  background-image:
+    linear-gradient(
+      rgba(0, 0, 0, 0.32),
+      rgba(0, 0, 0, 0.48)
+    ),
+    url("/chitrobari-fire-bg.png") !important;
+
+  background-position: center top;
+  background-size: 100% auto;
+  background-repeat: repeat-y;
+  background-attachment: scroll;
+}
+
+/* Disable old pseudo background */
+.cb-cinematic-page::before {
+  display: none !important;
+}
+
+/* Logo watermark */
+.cb-cinematic-page::after {
+  content: "";
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image: url("/chitrobari-logo.png");
+  background-position: center 35%;
+  background-repeat: no-repeat;
+  background-size: min(78vw, 480px);
+
+  opacity: 0.055;
+}
+
+/* Main content above watermark */
+.cb-cinematic-page > .relative {
+  position: relative;
+  z-index: 2;
+}
+
+/* Remove old light effects */
+.cb-cinematic-page > .pointer-events-none.fixed {
+  display: none !important;
+}
+
+/* Dark transparent cards */
+.cb-cinematic-card {
+  background: rgba(8, 5, 5, 0.84) !important;
+  border-color: rgba(255, 65, 35, 0.30) !important;
+}
+
+/* No animation or zoom */
+.cb-fire-frame {
+  animation: none !important;
+  transform: none !important;
+}
+
+.cb-cinematic-card:hover .cb-poster-image {
+  transform: none !important;
+}
+
+.cb-placeholder-orb {
+  animation: none !important;
+}
+/* ==========================================
+   CHITROBARI - SHARED FIRE PAGE THEME
+   Search / Movies / Series
+   Static background - Mobile optimized
+========================================== */
+
+.cb-fire-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  overflow: hidden;
+  color: #fff;
+  background-color: #050303;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(3, 2, 2, 0.48),
+      rgba(3, 2, 2, 0.72)
+    ),
+    url("/chitrobari-fire-bg.png");
+  background-position: center top;
+  background-size: 100% auto;
+  background-repeat: repeat-y;
+  background-attachment: scroll;
+}
+
+/* Faint ChitroBari watermark */
+.cb-fire-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("/chitrobari-logo.png");
+  background-position: center 180px;
+  background-size: min(78vw, 460px);
+  background-repeat: no-repeat;
+  opacity: 0.045;
+}
+
+/* Keep page content above the background */
+.cb-fire-page > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Glass panels */
+.cb-fire-panel {
+  background: rgba(8, 5, 5, 0.82);
+  border: 1px solid rgba(255, 75, 45, 0.24);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Aesthetic headings */
+.cb-fire-heading {
+  font-family: "Cinzel", Georgia, serif;
+  letter-spacing: 0.025em;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.8);
+}
+
+.cb-fire-eyebrow {
+  color: #ff9b75;
+  font-family: "Rajdhani", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Search and collection labels */
+.cb-fire-page h2,
+.cb-fire-page h3 {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+/* Mobile background */
+@media (max-width: 640px) {
+  .cb-fire-page {
+    background-size: auto 720px;
+    background-position: center top;
+  }
+
+  .cb-fire-page::before {
+    background-size: 82vw;
+    background-position: center 150px;
+    opacity: 0.04;
+  }
+}
+
+/* Reduce unnecessary movement */
+@media (prefers-reduced-motion: reduce) {
+  .cb-fire-page *,
+  .cb-fire-page *::before,
+  .cb-fire-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* ==========================================
+   CHITROBARI LOGIN - FIRST PAINT FIX
+   Load essential login styles before hydration
+========================================== */
+
+.cb-login {
+  position: relative;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 35px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  isolation: isolate;
+  padding: 35px 16px;
   background: #080611;
   color: #fff;
+  isolation: isolate;
 }
 
 .cb-background {
   position: fixed;
   inset: 0;
   z-index: -3;
-  background:
-    radial-gradient(ellipse at 50% 25%, #28113d 0%, transparent 48%),
-    linear-gradient(110deg, #080513, #16091f, #080513);
+  background-image:
+    linear-gradient(
+      110deg,
+      rgba(8, 5, 19, 0.91),
+      rgba(14, 5, 24, 0.73),
+      rgba(8, 5, 19, 0.94)
+    ),
+    url("/chitrobari-fire-bg.png");
+  background-size: cover;
+  background-position: center;
 }
 
 .cb-overlay {
@@ -69,6 +1639,13 @@ button {
     );
 }
 
+.cb-stars {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
 .cb-content {
   position: relative;
   z-index: 1;
@@ -80,58 +1657,6 @@ button {
 .cb-brand {
   text-align: center;
   margin-bottom: 23px;
-}
-
-.cb-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 12px;
-  width: 76px;
-  height: 76px;
-  border: 1px solid rgba(206, 158, 255, 0.3);
-  border-radius: 22px;
-  color: #d8b4ff;
-  background: rgba(30, 15, 48, 0.75);
-  box-shadow: 0 0 35px rgba(143, 60, 207, 0.2);
-  animation: cb-logo-glow 4s ease-in-out infinite;
-}
-
-.cb-brand-title {
-  margin: 0;
-  color: #f3e7ff;
-  font-family: "Cinzel", Georgia, serif;
-  font-size: 27px;
-  font-weight: 900;
-  letter-spacing: 3px;
-  text-shadow: 0 0 20px rgba(183, 137, 230, 0.3);
-}
-
-.cb-tagline {
-  margin: 9px 0 0;
-  color: #bba4d5;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2.5px;
-}
-
-.cb-brand-line {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 17px;
-  color: #c59af0;
-}
-
-.cb-brand-line span {
-  width: 65px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #a76bd5);
-}
-
-.cb-brand-line span:last-child {
-  background: linear-gradient(90deg, #a76bd5, transparent);
 }
 
 .cb-panel {
@@ -146,7 +1671,6 @@ button {
     0 22px 75px rgba(0, 0, 0, 0.43),
     0 0 35px rgba(143, 60, 207, 0.11),
     inset 0 1px rgba(255, 255, 255, 0.06);
-  animation: cb-panel-in 550ms ease both;
 }
 
 .cb-heading {
@@ -154,7 +1678,7 @@ button {
   margin-bottom: 27px;
 }
 
-.cb-heading h2 {
+.cb-heading h1 {
   margin: 0;
   color: #fff;
   font-size: 19px;
@@ -168,33 +1692,16 @@ button {
   font-size: 12px;
 }
 
-.cb-notice {
-  padding: 16px;
-  border: 1px solid rgba(249, 115, 22, 0.25);
-  border-radius: 13px;
-  background: rgba(0, 0, 0, 0.3);
-}
-
-.cb-notice-title {
+.cb-options,
+.cb-form {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 13px;
-  color: #fdba74;
-  font-size: 13px;
+  flex-direction: column;
+  gap: 13px;
 }
 
-.cb-notice p {
-  margin: 0 0 12px;
-  color: #d1cbd9;
-  font-size: 12px;
-  line-height: 1.9;
-}
-
-.cb-notice p:last-child {
-  margin-bottom: 0;
-}
-
+.cb-google-button,
+.cb-secondary-button,
+.cb-admin-button,
 .cb-submit-button {
   width: 100%;
   min-height: 54px;
@@ -202,40 +1709,36 @@ button {
   align-items: center;
   justify-content: center;
   gap: 13px;
-  margin-top: 19px;
-  padding: 0 17px;
-  border: 1px solid #bd83ed;
   border-radius: 12px;
-  background: linear-gradient(110deg, #7435a5, #9d4bc6);
-  color: #fff;
+  padding: 0 17px;
   font-size: 13px;
   font-weight: 800;
-  transition:
-    transform 250ms ease,
-    box-shadow 250ms ease,
-    filter 250ms ease;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.cb-submit-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.25);
-  filter: brightness(1.1);
+.cb-google-button {
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: #fff;
+  color: #20192b;
 }
 
-.cb-submit-button:active {
-  transform: scale(0.97);
+.cb-secondary-button {
+  border: 1px solid rgba(183, 137, 230, 0.34);
+  background: rgba(114, 60, 155, 0.16);
+  color: #f5eaff;
 }
 
-.cb-form {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
+.cb-admin-button {
+  border: 1px solid rgba(211, 170, 255, 0.3);
+  background: rgba(30, 19, 48, 0.65);
+  color: #d9b5ff;
 }
 
-.cb-form label {
-  color: #e7d8f5;
-  font-size: 12px;
-  font-weight: 700;
+.cb-submit-button {
+  border: 1px solid #bd83ed;
+  background: linear-gradient(110deg, #7435a5, #9d4bc6);
+  color: #fff;
 }
 
 .cb-input-wrap {
@@ -250,11 +1753,6 @@ button {
   color: #ad83d4;
 }
 
-.cb-input-wrap:focus-within {
-  border-color: #a76bd5;
-  box-shadow: 0 0 0 3px rgba(167, 107, 213, 0.12);
-}
-
 .cb-input-wrap input {
   width: 100%;
   min-width: 0;
@@ -266,12 +1764,7 @@ button {
   font-size: 13px;
 }
 
-.cb-input-wrap input::placeholder {
-  color: #887b98;
-}
-
 .cb-error {
-  margin: 0;
   padding: 11px 12px;
   border: 1px solid rgba(255, 91, 112, 0.3);
   border-radius: 9px;
@@ -280,71 +1773,12 @@ button {
   font-size: 11px;
 }
 
-.cb-back-button {
-  display: block;
-  margin: 16px auto 0;
-  padding: 9px 15px;
-  border: 1px solid rgba(183, 137, 230, 0.25);
-  border-radius: 9px;
-  background: rgba(114, 60, 155, 0.12);
-  color: #d8c2ef;
-  font-size: 12px;
-  font-weight: 700;
-  transition: background 200ms ease;
-}
-
-.cb-back-button:hover {
-  background: rgba(114, 60, 155, 0.28);
-}
-
-.cb-home-welcome {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 13px;
-  color: #d8b4ff;
-}
-
-.cb-home-welcome h2 {
-  margin: 5px 0 0;
-  color: #fff;
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: 1px;
-}
-
-.cb-home-welcome p {
-  margin: 0;
-  color: #c7b9d5;
-  font-size: 13px;
-}
-
-.cb-network-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 15px;
-  border: 1px solid rgba(183, 137, 230, 0.25);
-  border-radius: 30px;
-  background: rgba(114, 60, 155, 0.15);
-  color: #d8b4ff;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.cb-home-message {
-  line-height: 1.7;
-}
-
 .cb-footer {
   margin-top: 23px;
   text-align: center;
 }
 
 .cb-footer p {
-  margin: 0 0 7px;
   color: #d9c0f1;
   font-size: 11px;
   font-weight: 900;
@@ -354,29 +1788,8 @@ button {
 .cb-footer span,
 .cb-footer small {
   display: block;
-  margin-top: 5px;
   color: #8e7e9d;
   font-size: 9px;
-}
-
-@keyframes cb-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes cb-logo-glow {
-  0%, 100% {
-    box-shadow: 0 0 18px rgba(143, 60, 207, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 32px rgba(143, 60, 207, 0.35);
-  }
 }
 
 @media (max-width: 480px) {
@@ -389,21 +1802,417 @@ button {
     border-radius: 19px;
   }
 
-  .cb-heading h2 {
+  .cb-heading h1 {
     font-size: 17px;
   }
+}
+/* ==========================================
+   CHITROBARI PREMIUM CINEMATIC LOADER
+========================================== */
 
-  .cb-brand-title {
-    font-size: 24px;
+.cb-new-loader {
+  --loader-gold: #ffc34d;
+  --loader-orange: #ff762e;
+  --loader-red: #bd1724;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 360px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at center, #28100d 0%, #100707 48%, #050303 100%);
+  color: #fff;
+  font-family: "Cinzel", Georgia, serif;
+}
+
+.cb-loader-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.cb-loader-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.cb-loader-glow {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  filter: blur(85px);
+  opacity: .25;
+  animation: cbLoaderGlow 5s ease-in-out infinite alternate;
+}
+
+.cb-loader-glow-left {
+  left: -120px;
+  bottom: -100px;
+  background: #d52c13;
+}
+
+.cb-loader-glow-right {
+  right: -120px;
+  top: -100px;
+  background: #ffb52e;
+  animation-delay: 1.5s;
+}
+
+@keyframes cbLoaderGlow {
+  from { transform: scale(.85); opacity: .14; }
+  to { transform: scale(1.2); opacity: .34; }
+}
+
+.cb-loader-film {
+  position: absolute;
+  top: -40%;
+  width: 90px;
+  height: 180%;
+  opacity: .045;
+  border-left: 2px dashed #ffc34d;
+  border-right: 2px dashed #ffc34d;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 28px,
+    rgba(255,195,77,.7) 29px 32px,
+    transparent 33px 58px
+  );
+  transform: rotate(25deg);
+}
+
+.cb-loader-film-left {
+  left: 9%;
+}
+
+.cb-loader-film-right {
+  right: 9%;
+  transform: rotate(-25deg);
+}
+
+.cb-loader-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(440px, 92%);
+  padding: 35px 18px;
+  text-align: center;
+}
+
+/* C LOGO */
+
+.cb-loader-logo-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 170px;
+  height: 170px;
+  margin-bottom: 8px;
+  animation: cbLoaderFloat 3s ease-in-out infinite;
+}
+
+.cb-loader-logo {
+  position: relative;
+  z-index: 2;
+  width: 132px;
+  height: 132px;
+  overflow: visible;
+  filter:
+    drop-shadow(0 0 8px rgba(255,190,65,.48))
+    drop-shadow(0 0 22px rgba(255,90,20,.26));
+  animation: cbLoaderLogoGlow 2.8s ease-in-out infinite;
+}
+
+@keyframes cbLoaderFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes cbLoaderLogoGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 7px rgba(255,190,65,.35));
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 17px rgba(255,190,65,.85))
+      drop-shadow(0 0 32px rgba(255,80,20,.45));
   }
 }
 
+.cb-loader-orbit {
+  position: absolute;
+  width: 158px;
+  height: 158px;
+  border: 1px solid rgba(255,195,77,.22);
+  border-radius: 50%;
+}
+
+.cb-loader-orbit-one {
+  border-top-color: var(--loader-gold);
+  border-bottom-color: rgba(255,195,77,.06);
+  animation: cbLoaderRotate 7s linear infinite;
+}
+
+.cb-loader-orbit-two {
+  width: 144px;
+  height: 144px;
+  border-right: 2px solid rgba(255,100,40,.65);
+  border-left: 2px solid transparent;
+  animation: cbLoaderRotate 5s linear infinite reverse;
+}
+
+@keyframes cbLoaderRotate {
+  to { transform: rotate(360deg); }
+}
+
+/* BRAND */
+
+.cb-loader-brand {
+  margin: 5px 0 0;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: clamp(28px, 7vw, 37px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  line-height: 1.25;
+  color: #fff0c5;
+  text-shadow:
+    0 0 8px rgba(255,190,65,.42),
+    0 0 24px rgba(255,90,20,.22);
+}
+
+.cb-loader-brand strong {
+  color: var(--loader-gold);
+  font-weight: 900;
+}
+
+.cb-loader-tagline {
+  margin: 8px 0 27px;
+  color: #c99a70;
+  font-family: "Rajdhani", sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 4px;
+}
+
+/* LETTER BY LETTER LOADING */
+
+.cb-loader-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 39px;
+  margin-bottom: 20px;
+  color: #fff0d0;
+  font-family: "Rajdhani", sans-serif;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-shadow: 0 0 12px rgba(255,160,65,.55);
+}
+
+.cb-loader-loading span {
+  display: inline-block;
+  animation: cbLoaderLetter 1.15s ease-in-out infinite;
+}
+
+@keyframes cbLoaderLetter {
+  0%, 100% {
+    transform: translateY(0);
+    color: #fff0d0;
+    text-shadow: 0 0 5px rgba(255,160,65,.3);
+  }
+  50% {
+    transform: translateY(-9px);
+    color: #ffc34d;
+    text-shadow:
+      0 0 9px rgba(255,195,77,.9),
+      0 0 19px rgba(255,90,20,.45);
+  }
+}
+
+/* FILM REEL PROGRESS */
+
+.cb-loader-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(330px, 100%);
+  height: 47px;
+}
+
+.cb-loader-reel {
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  animation: cbLoaderRotate 4s linear infinite;
+  filter: drop-shadow(0 0 7px rgba(255,180,55,.55));
+}
+
+.cb-loader-reel svg {
+  width: 100%;
+  height: 100%;
+  fill: #ffbd48;
+  stroke: #ffe4a0;
+  stroke-width: 1.5;
+}
+
+.cb-loader-reel circle:first-child {
+  fill: transparent;
+  stroke-width: 3;
+}
+
+.cb-loader-track {
+  position: relative;
+  flex: 1;
+  height: 15px;
+  overflow: hidden;
+  border: 1px solid rgba(255,195,77,.7);
+  border-radius: 30px;
+  background: rgba(0,0,0,.65);
+  box-shadow:
+    inset 0 2px 5px rgba(0,0,0,.7),
+    0 0 12px rgba(255,100,30,.15);
+}
+
+.cb-loader-fill {
+  position: relative;
+  width: 45%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    #9e171b,
+    #f04424,
+    #ffc34d
+  );
+  box-shadow: 0 0 12px rgba(255,120,35,.7);
+  animation: cbLoaderIndeterminate 2.4s ease-in-out infinite;
+}
+
+.cb-loader-chevrons {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: 100%;
+  height: 100%;
+  color: rgba(255,245,210,.9);
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+@keyframes cbLoaderIndeterminate {
+  0% { transform: translateX(-105%); }
+  50% { transform: translateX(120%); }
+  100% { transform: translateX(245%); }
+}
+
+/* PLEASE WAIT */
+
+.cb-loader-wait {
+  margin: 20px 0 0;
+  color: #d8b88d;
+  font-family: "Rajdhani", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  animation: cbLoaderWait 1.8s ease-in-out infinite;
+}
+
+.cb-loader-wait span {
+  color: var(--loader-gold);
+  font-size: 10px;
+}
+
+@keyframes cbLoaderWait {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+
+/* MOBILE */
+
+@media (max-width: 480px) {
+  .cb-loader-content {
+    padding: 25px 14px;
+  }
+
+  .cb-loader-logo-wrap {
+    width: 150px;
+    height: 150px;
+  }
+
+  .cb-loader-logo {
+    width: 116px;
+    height: 116px;
+  }
+
+  .cb-loader-orbit {
+    width: 140px;
+    height: 140px;
+  }
+
+  .cb-loader-orbit-two {
+    width: 126px;
+    height: 126px;
+  }
+
+  .cb-loader-progress {
+    width: min(290px, 100%);
+  }
+}
+
+/* ACCESSIBILITY */
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .cb-new-loader *,
+  .cb-new-loader *::before,
+  .cb-new-loader *::after {
+    animation: none !important;
+  }
+}
+/* CHITROBARI QUALITY LINK ANIMATION */
+
+@keyframes cb-quality-glow {
+  0%, 100% {
+    text-shadow: 0 0 5px rgba(37, 99, 235, 0.12);
+  }
+  50% {
+    text-shadow:
+      0 0 8px rgba(37, 99, 235, 0.30),
+      0 0 14px rgba(56, 189, 248, 0.15);
+  }
+}
+
+.cb-quality-link {
+  animation: cb-quality-glow 3s ease-in-out infinite;
+  transition:
+    color 250ms ease,
+    text-shadow 250ms ease,
+    transform 250ms ease;
+}
+
+.cb-quality-link:hover {
+  color: #60a5fa !important;
+  transform: translateX(3px);
+  text-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-quality-link {
+    animation: none;
+    transition: none;
   }
 }
