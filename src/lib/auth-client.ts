@@ -2,9 +2,19 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
+import { withCapacitor } from "better-auth-capacitor/client";
 
-// Auth API একই ওয়েবসাইটে চলছে।
-export const authClient = createAuthClient();
+export const authClient = createAuthClient(
+  withCapacitor(
+    {
+      baseURL: "https://app-zeta-ebon.vercel.app",
+    },
+    {
+      scheme: "chitrobari",
+      storagePrefix: "better-auth",
+    }
+  )
+);
 
 export const {
   signIn,
