@@ -4,17 +4,26 @@ import { getJsonWithCache } from "./offline-cache";
 const API_BASE = "https://app-zeta-ebon.vercel.app";
 
 export type MediaItem = {
-  _id: string;
+  _id?: string;
+  catalogId?: string;
+  tmdbId?: number | null;
   title: string;
-  description?: string;
+  slug?: string;
   type: "movie" | "series";
-  posterUrl?: string;
   poster?: string;
-  backdropUrl?: string;
+  backdrop?: string;
   thumbnail?: string;
+  overview?: string;
+  description?: string;
+  releaseYear?: number;
+  rating?: number;
   genres?: string[];
   languages?: string[];
-  year?: number | string;
+  quality?: string;
+  qualities?: string[];
+  resolution?: string;
+  totalSeasons?: number;
+  totalEpisodes?: number;
 };
 
 export type MediaResponse = {
