@@ -17,6 +17,10 @@ import {
   Loader2,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import {
+  getCapacitorAuthToken,
+  isNativePlatform,
+} from "better-auth-capacitor/client";
 
 type LoginMode = "choose" | "email" | "admin";
 
@@ -39,16 +43,60 @@ export default function LoginPage() {
       setLoading(true);
       clearError();
 
+      if (isNativePlatform()) {
+        const tokenBefore = await getCapacitorAuthToken({
+          storagePrefix: "better-auth",
+        });
+
+        await authClient.signIn.social({
+          provider: "google",
+          callbackURL: "/auth/callback",
+        });
+
+        let attempts = 0;
+
+        const poll = window.setInterval(async () => {
+          attempts++;
+
+          try {
+            const token = await getCapacitorAuthToken({
+              storagePrefix: "better-auth",
+            });
+
+            if (token && token !== tokenBefore) {
+              window.clearInterval(poll);
+              router.push("/home");
+              return;
+            }
+
+            if (attempts >= 120) {
+              window.clearInterval(poll);
+              setLoading(false);
+              setError("Google Login সম্পন্ন হয়নি। আবার চেষ্টা করুন।");
+            }
+          } catch (error) {
+            window.clearInterval(poll);
+            console.error("Native Google login error:", error);
+            setLoading(false);
+            setError("Google Login-এ সমস্যা হয়েছে।");
+          }
+        }, 500);
+
+        return;
+      }
+
       await authClient.signIn.social({
         provider: "google",
         callbackURL: "/home",
       });
+
     } catch (err) {
       console.error("Google login error:", err);
       setError("Google Login করা যাচ্ছে না। আবার চেষ্টা করুন।");
       setLoading(false);
     }
   }
+
 
   async function handleEmailLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
