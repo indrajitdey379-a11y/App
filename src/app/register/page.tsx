@@ -16,6 +16,10 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import {
+  getCapacitorAuthToken,
+  isNativePlatform,
+} from "better-auth-capacitor/client";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -94,6 +98,51 @@ export default function RegisterPage() {
     setGoogleLoading(true);
 
     try {
+      if (isNativePlatform()) {
+        const tokenBefore = await getCapacitorAuthToken({
+          storagePrefix: "better-auth",
+        });
+
+        void authClient.signIn.social({
+          provider: "google",
+          callbackURL: "/auth/callback",
+        });
+
+        let attempts = 0;
+
+        const poll = window.setInterval(async () => {
+          attempts++;
+
+          try {
+            const token = await getCapacitorAuthToken({
+              storagePrefix: "better-auth",
+            });
+
+            if (token && token !== tokenBefore) {
+              window.clearInterval(poll);
+              window.location.href = "/home";
+              return;
+            }
+
+            if (attempts >= 120) {
+              window.clearInterval(poll);
+              setGoogleLoading(false);
+              setError(
+                "Google Registration সম্পন্ন হয়নি। আবার চেষ্টা করুন।"
+              );
+            }
+          } catch (error) {
+            window.clearInterval(poll);
+            console.error("Native Google registration error:", error);
+            setGoogleLoading(false);
+            setError("Google Registration-এ সমস্যা হয়েছে।");
+          }
+        }, 500);
+
+        return;
+      }
+
+      // Normal Website Google Registration
       const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/home",
