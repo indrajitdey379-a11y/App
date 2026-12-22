@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -35,10 +35,15 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [nativeStatus, setNativeStatus] = useState("Checking...");
+
+  useEffect(() => {
+    const native = isNativePlatform();
+    setNativeStatus(native ? "NATIVE: TRUE" : "NATIVE: FALSE");
+  }, []);
 
   const clearError = () => setError("");
 
-  
   async function handleGoogleLogin() {
     try {
       setLoading(true);
@@ -103,8 +108,6 @@ export default function LoginPage() {
       setLoading(false);
     }
   }
-
-
 
   async function handleEmailLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -208,6 +211,17 @@ export default function LoginPage() {
       </div>
 
       <section className="cb-content">
+        <p
+          style={{
+            color: "yellow",
+            textAlign: "center",
+            fontWeight: "bold",
+            marginBottom: "12px",
+          }}
+        >
+          {nativeStatus}
+        </p>
+
         <div className="cb-brand">
           <div className="cb-logo">
             <Image
