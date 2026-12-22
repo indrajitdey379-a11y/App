@@ -8,6 +8,12 @@ import {
   Film,
 } from "lucide-react";
 
+import {
+  unlockAudio,
+  playOpeningSound,
+  playButtonSound,
+} from "./lib/sound-manager";
+
 const STORAGE_KEY = "chitrobari_guest_session";
 
 interface GuestSession {
@@ -21,6 +27,7 @@ export default function App() {
   const [name, setName] = useState("");
   const [guest, setGuest] = useState<GuestSession | null>(null);
   const [error, setError] = useState("");
+  const [online, setOnline] = useState(navigator.onLine);
 
   useEffect(() => {
     try {
@@ -37,6 +44,76 @@ export default function App() {
     } catch {
       localStorage.removeItem(STORAGE_KEY);
     }
+  }, []);
+
+  // Opening sound and audio unlock.
+  useEffect(() => {
+    playOpeningSound();
+
+    const handleFirstInteraction = () => {
+      void unlockAudio();
+    };
+
+    document.addEventListener(
+      "pointerdown",
+      handleFirstInteraction,
+      { passive: true }
+    );
+
+    document.addEventListener(
+      "keydown",
+      handleFirstInteraction
+    );
+
+    return () => {
+      document.removeEventListener(
+        "pointerdown",
+        handleFirstInteraction
+      );
+
+      document.removeEventListener(
+        "keydown",
+        handleFirstInteraction
+      );
+    };
+  }, []);
+
+  // Play a short sound when an app button is clicked.
+  useEffect(() => {
+    const handleButtonClick = (event: MouseEvent) => {
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      const button = target.closest("button");
+
+      if (!button || button.disabled) return;
+      if (button.dataset.noSound === "true") return;
+
+      playButtonSound();
+    };
+
+    document.addEventListener("click", handleButtonClick, true);
+
+    return () => {
+      document.removeEventListener(
+        "click",
+        handleButtonClick,
+        true
+      );
+    };
+  }, []);
+
+  useEffect(() => {
+    const updateStatus = () => setOnline(navigator.onLine);
+
+    window.addEventListener("online", updateStatus);
+    window.addEventListener("offline", updateStatus);
+
+    return () => {
+      window.removeEventListener("online", updateStatus);
+      window.removeEventListener("offline", updateStatus);
+    };
   }, []);
 
   function continueAsGuest() {
@@ -77,20 +154,6 @@ export default function App() {
     setName("");
     setStep("notice");
   }
-
-  const [online, setOnline] = useState(navigator.onLine);
-
-  useEffect(() => {
-    const updateStatus = () => setOnline(navigator.onLine);
-
-    window.addEventListener("online", updateStatus);
-    window.addEventListener("offline", updateStatus);
-
-    return () => {
-      window.removeEventListener("online", updateStatus);
-      window.removeEventListener("offline", updateStatus);
-    };
-  }, []);
 
   return (
     <main className="cb-login">
@@ -215,9 +278,7 @@ export default function App() {
 
               <h2>WELCOME TO CHITROBARI</h2>
 
-              <p>
-                Hello, {guest?.name || "Guest"}!
-              </p>
+              <p>Hello, {guest?.name || "Guest"}!</p>
 
               <div className="cb-network-status">
                 {online ? (
