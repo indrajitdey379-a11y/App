@@ -1,6 +1,7 @@
 
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { capacitor } from "better-auth-capacitor";
 import { mongoClient } from "@/lib/mongodb";
 
 const databaseName =
@@ -16,9 +17,11 @@ export const auth = betterAuth({
 
   baseURL: "https://app-zeta-ebon.vercel.app",
 
-trustedOrigins: [
-  "https://app-zeta-ebon.vercel.app",
-],
+  trustedOrigins: [
+    "https://app-zeta-ebon.vercel.app",
+    "chitrobari://",
+  ],
+
   secret: process.env.BETTER_AUTH_SECRET,
 
   emailAndPassword: {
@@ -33,4 +36,8 @@ trustedOrigins: [
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     },
   },
+
+  plugins: [
+    capacitor(),
+  ],
 });
