@@ -23,6 +23,7 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @CapacitorPlugin(name = "NativeMedia")
@@ -109,6 +110,8 @@ public class NativeMediaPlugin extends Plugin {
             new OneTimeWorkRequest.Builder(DownloadWorker.class)
                 .setInputData(input)
                 .addTag("chitrobari_download")
+                .addTag("cb_title:" + title)
+                .addTag("cb_filename:" + fileName)
                 .build();
 
         WorkManager.getInstance(getContext()).enqueue(request);
@@ -132,17 +135,24 @@ public class NativeMediaPlugin extends Plugin {
                     JSArray downloads = new JSArray();
 
                     for (WorkInfo info : infos) {
-                        Data input = info.getInputData();
+                        Set<String> tags = info.getTags();
+                        String title = "ChitroBari";
+                        String fileName = "";
+
+                        for (String tag : tags) {
+                            if (tag.startsWith("cb_title:")) {
+                                title = tag.substring("cb_title:".length());
+                            } else if (tag.startsWith("cb_filename:")) {
+                                fileName = tag.substring("cb_filename:".length());
+                            }
+                        }
+
                         Data progress = info.getProgress();
 
                         JSObject item = new JSObject();
                         item.put("id", info.getId().toString());
-                        item.put("title", input.getString(
-                            DownloadWorker.KEY_TITLE
-                        ));
-                        item.put("fileName", input.getString(
-                            DownloadWorker.KEY_FILE_NAME
-                        ));
+                        item.put("title", title);
+                        item.put("fileName", fileName);
 
                         String status;
 
@@ -165,19 +175,25 @@ public class NativeMediaPlugin extends Plugin {
                         }
 
                         item.put("status", status);
-                        item.put("progress", info.getState()
-                            == WorkInfo.State.SUCCEEDED
-                            ? 100
-                            : progress.getInt(
-                                DownloadWorker.KEY_PROGRESS, 0
-                            ));
 
-                        item.put("downloadedBytes", progress.getLong(
-                            "downloadedBytes", 0
-                        ));
-                        item.put("totalBytes", progress.getLong(
-                            "totalBytes", 0
-                        ));
+                        item.put(
+                            "progress",
+                            info.getState() == WorkInfo.State.SUCCEEDED
+                                ? 100
+                                : progress.getInt(
+                                    DownloadWorker.KEY_PROGRESS, 0
+                                )
+                        );
+
+                        item.put(
+                            "downloadedBytes",
+                            progress.getLong("downloadedBytes", 0)
+                        );
+
+                        item.put(
+                            "totalBytes",
+                            progress.getLong("totalBytes", 0)
+                        );
 
                         downloads.put(item);
                     }
@@ -198,10 +214,12 @@ public class NativeMediaPlugin extends Plugin {
 
         try {
             UUID downloadId = UUID.fromString(id);
+
             WorkManager.getInstance(getContext())
                 .cancelWorkById(downloadId);
 
             call.resolve();
+
         } catch (Exception e) {
             call.reject("Invalid download ID", e);
         }
@@ -227,6 +245,7 @@ public class NativeMediaPlugin extends Plugin {
             player.release();
             player = null;
         }
+
         playerDialog = null;
     }
 
