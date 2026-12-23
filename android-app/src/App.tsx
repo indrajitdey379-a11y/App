@@ -6,10 +6,7 @@ import {
   ShieldCheck,
   WifiOff,
   Film,
-  X,
   LogOut,
-  Star,
-  Calendar,
 } from "lucide-react";
 
 import {
@@ -20,7 +17,11 @@ import {
 
 import InternetStatus from "./components/InternetStatus";
 import HomePage from "./components/HomePage";
+import MediaDetailPage from "./components/media/MediaDetailPage";
+import WatchActionPage from "./components/WatchActionPage";
+
 import type { Media } from "./types/media";
+import type { Variant } from "./lib/android-detail-api";
 
 const STORAGE_KEY = "chitrobari_guest_session";
 
@@ -30,13 +31,22 @@ interface GuestSession {
   createdAt: string;
 }
 
+interface SelectedFile {
+  variant: Variant;
+  title: string;
+  quality: string;
+}
+
 export default function App() {
   const [step, setStep] = useState<"notice" | "name" | "home">("notice");
   const [name, setName] = useState("");
   const [guest, setGuest] = useState<GuestSession | null>(null);
   const [error, setError] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
+
   const [selectedMedia, setSelectedMedia] = useState<Media | null>(null);
+  const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
+  const [fileError, setFileError] = useState("");
 
   useEffect(() => {
     try {
@@ -145,8 +155,50 @@ export default function App() {
     setGuest(null);
     setName("");
     setSelectedMedia(null);
+    setSelectedFile(null);
+    setFileError("");
     setStep("notice");
   }
+
+  function openFile(
+    variant: Variant,
+    title: string,
+    quality: string
+  ) {
+    if (!online) {
+      setFileError(
+        "You are offline. Connect to the internet to generate a Stream or Download link."
+      );
+      return;
+    }
+
+    if (!variant.id) {
+      setFileError("This file does not have a valid file ID.");
+      return;
+    }
+
+    setFileError("");
+    setSelectedFile({
+      variant,
+      title,
+      quality,
+    });
+  }
+
+  function backToDetails() {
+    setSelectedFile(null);
+    setFileError("");
+  }
+
+  function backToHome() {
+    setSelectedFile(null);
+    setSelectedMedia(null);
+    setFileError("");
+  }
+
+  const mediaId = selectedMedia
+    ? String(selectedMedia._id || selectedMedia.slug || "")
+    : "";
 
   return (
     <>
@@ -281,7 +333,6 @@ export default function App() {
         </main>
       ) : (
         <div className="min-h-screen bg-[#090909]">
-          {/* GUEST TOP BAR */}
           <div className="relative z-40 flex items-center justify-between border-b border-orange-500/20 bg-black px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
               <UserRound size={19} className="shrink-0 text-orange-400" />
@@ -311,97 +362,39 @@ export default function App() {
             </button>
           </div>
 
-          {/* WEBSITE HOME PAGE */}
-          <HomePage onOpenMedia={setSelectedMedia} />
+          {selectedFile ? (
+            <WatchActionPage
+              fileId={selectedFile.variant.id}
+              title={selectedFile.title}
+              quality={selectedFile.quality}
+              onBack={backToDetails}
+            />
+          ) : selectedMedia ? (
+            <>
+              <MediaDetailPage
+                id={mediaId}
+                onBack={backToHome}
+                onSelectFile={openFile}
+              />
 
-          {/* TEMPORARY MEDIA DETAILS PANEL */}
-          {selectedMedia && (
-            <div
-              className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/90 p-4 backdrop-blur-sm"
-              onClick={() => setSelectedMedia(null)}
-            >
-              <section
-                role="dialog"
-                aria-modal="true"
-                aria-label={`${selectedMedia.title} details`}
-                className="relative my-auto w-full max-w-lg overflow-hidden rounded-2xl border border-orange-500/30 bg-[#111014] shadow-2xl"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  onClick={() => setSelectedMedia(null)}
-                  aria-label="Close details"
-                  className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white"
-                >
-                  <X size={21} />
-                </button>
-
-                {(selectedMedia.backdrop || selectedMedia.poster) && (
-                  <img
-                    src={selectedMedia.backdrop || selectedMedia.poster}
-                    alt={selectedMedia.title}
-                    className="h-52 w-full object-cover"
-                  />
-                )}
-
-                <div className="p-5">
-                  <span className="text-[10px] font-black tracking-widest text-orange-400">
-                    {selectedMedia.type === "series" ? "WEB SERIES" : "MOVIE"}
-                  </span>
-
-                  <h2 className="mt-2 text-2xl font-black text-white">
-                    {selectedMedia.title}
-                  </h2>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-gray-300">
-                    {selectedMedia.releaseYear && (
-                      <span className="flex items-center gap-1.5">
-                        <Calendar size={14} />
-                        {selectedMedia.releaseYear}
-                      </span>
-                    )}
-
-                    {typeof selectedMedia.rating === "number" && (
-                      <span className="flex items-center gap-1.5 text-yellow-400">
-                        <Star size={14} fill="currentColor" />
-                        {selectedMedia.rating.toFixed(1)}
-                      </span>
-                    )}
-                  </div>
-
-                  {selectedMedia.overview && (
-                    <p className="mt-4 text-sm leading-7 text-gray-300">
-                      {selectedMedia.overview}
-                    </p>
-                  )}
-
-                  {selectedMedia.qualities?.length ? (
-                    <div className="mt-5">
-                      <p className="mb-2 text-[10px] font-black tracking-widest text-orange-300">
-                        AVAILABLE QUALITIES
-                      </p>
-
-                      <div className="flex flex-wrap gap-2">
-                        {selectedMedia.qualities.map((quality) => (
-                          <span
-                            key={quality}
-                            className="rounded-lg border border-orange-500/30 bg-orange-950/30 px-3 py-2 text-xs font-bold text-orange-200"
-                          >
-                            {quality}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <p className="mt-5 rounded-lg border border-white/10 bg-black/40 p-3 text-xs leading-6 text-gray-400">
-                    This is a temporary details preview. The original
-                    ChitroBari movie and series details screen will be
-                    integrated separately.
+              {fileError && (
+                <div className="fixed inset-x-4 bottom-5 z-[120] mx-auto max-w-lg rounded-xl border border-red-500/30 bg-[#180d10] p-4 shadow-2xl">
+                  <p className="text-sm leading-6 text-red-200">
+                    {fileError}
                   </p>
+
+                  <button
+                    type="button"
+                    onClick={() => setFileError("")}
+                    className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-black text-white"
+                  >
+                    CLOSE
+                  </button>
                 </div>
-              </section>
-            </div>
+              )}
+            </>
+          ) : (
+            <HomePage onOpenMedia={setSelectedMedia} />
           )}
         </div>
       )}
