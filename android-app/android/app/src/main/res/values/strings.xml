@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ChitroBari</string>
+    <string name="title_activity_main">ChitroBari</string>
+    <string name="package_name">com.chitrobari.app</string>
+    <string name="custom_url_scheme">com.chitrobari.app</string>
+</resources>
