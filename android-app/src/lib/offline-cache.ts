@@ -6,40 +6,84 @@ type CacheEntry<T> = {
   data: T;
 };
 
+function readCache<T>(storageKey: string): CacheEntry<T> | null {
+  try {
+    const saved = localStorage.getItem(storageKey);
+
+    if (!saved) return null;
+
+    const parsed = JSON.parse(saved) as CacheEntry<T>;
+
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== "number" ||
+      parsed.data === undefined ||
+      parsed.data === null
+    ) {
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveCache<T>(storageKey: string, data: T): void {
+  try {
+    const entry: CacheEntry<T> = {
+      savedAt: Date.now(),
+      data,
+    };
+
+    localStorage.setItem(storageKey, JSON.stringify(entry));
+  } catch {
+    // Keep the fresh response even if local storage is full.
+  }
+}
+
 export async function getJsonWithCache<T>(
   cacheKey: string,
   url: string,
   maxAgeMs = 24 * 60 * 60 * 1000
 ): Promise<{ data: T; fromCache: boolean }> {
   const storageKey = CACHE_PREFIX + cacheKey;
+  const cached = readCache<T>(storageKey);
 
-  let cached: CacheEntry<T> | null = null;
-
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      cached = JSON.parse(saved) as CacheEntry<T>;
+  // Offline mode: never make a network request.
+  if (!navigator.onLine) {
+    if (cached) {
+      return {
+        data: cached.data,
+        fromCache: true,
+      };
     }
-  } catch {
-    cached = null;
+
+    throw new Error(
+      "You are offline. No saved content is available."
+    );
   }
 
+  // Use fresh cached data when available.
   const cacheIsFresh =
-    cached !== null && Date.now() - cached.savedAt < maxAgeMs;
-
-  if (!navigator.onLine && cached) {
-    return { data: cached.data, fromCache: true };
-  }
+    cached !== null &&
+    Date.now() - cached.savedAt >= 0 &&
+    Date.now() - cached.savedAt < maxAgeMs;
 
   if (cacheIsFresh && cached) {
-    return { data: cached.data, fromCache: true };
+    return {
+      data: cached.data,
+      fromCache: true,
+    };
   }
 
   try {
     const response = await fetch(url, {
       method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store"
+      headers: {
+        Accept: "application/json",
+      },
+      cache: "no-store",
     });
 
     if (!response.ok) {
@@ -48,20 +92,19 @@ export async function getJsonWithCache<T>(
 
     const data = (await response.json()) as T;
 
-    try {
-      const entry: CacheEntry<T> = {
-        savedAt: Date.now(),
-        data
-      };
-      localStorage.setItem(storageKey, JSON.stringify(entry));
-    } catch {
-      // Keep the fresh response even if local storage is full.
-    }
+    saveCache(storageKey, data);
 
-    return { data, fromCache: false };
+    return {
+      data,
+      fromCache: false,
+    };
   } catch (error) {
+    // If the request fails, use older saved data when available.
     if (cached) {
-      return { data: cached.data, fromCache: true };
+      return {
+        data: cached.data,
+        fromCache: true,
+      };
     }
 
     throw error;
