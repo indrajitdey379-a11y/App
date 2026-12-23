@@ -7,6 +7,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,11 +18,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -27,14 +34,35 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install Python image library
+        run: pip install Pillow
 
-      - name: Build Next.js
+      - name: Install Android app dependencies
+        working-directory: android-app
+        run: npm install --no-audit --no-fund
+
+      - name: Build Android web app
+        working-directory: android-app
         run: npm run build
 
-      - name: Stop if static Android bundle is not configured
+      - name: Sync Capacitor
+        working-directory: android-app
+        run: npx cap sync android
+
+      - name: Generate ChitroBari app icons
+        working-directory: android-app
+        run: python scripts/generate_android_icons.py
+
+      - name: Build Debug APK
+        working-directory: android-app/android
         run: |
-          echo "Android offline bundle is not configured yet."
-          echo "Do not build a remote WebView APK as an offline app."
-          exit 1
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChitroBari-Android-APK
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
