@@ -3,15 +3,20 @@ package com.chitrobari.app;
 
 import android.content.Context;
 import android.os.Environment;
+import android.os.Build;
+import android.content.pm.ServiceInfo;
+import android.app.NotificationManager;
 
 import androidx.annotation.NonNull;
 import androidx.work.Data;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
+import androidx.work.ForegroundInfo;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.concurrent.ExecutionException;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -25,11 +30,47 @@ public class DownloadWorker extends Worker {
     public static final String KEY_TITLE = "title";
     public static final String KEY_PROGRESS = "progress";
 
+    private int notificationId;
+
     public DownloadWorker(
         @NonNull Context context,
         @NonNull WorkerParameters params
     ) {
         super(context, params);
+        notificationId = Math.abs(getId().hashCode());
+        if (notificationId == 0) notificationId = 2401;
+    }
+
+    private ForegroundInfo createForegroundInfo(
+        String title,
+        int progress
+    ) {
+        android.app.Notification notification =
+            DownloadNotification.build(
+                getApplicationContext(),
+                title,
+                progress,
+                false
+            );
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return new ForegroundInfo(
+                notificationId,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            );
+        }
+
+        return new ForegroundInfo(notificationId, notification);
+    }
+
+    private void updateNotification(
+        String title,
+        int progress
+    ) throws ExecutionException, InterruptedException {
+        setForegroundAsync(
+            createForegroundInfo(title, progress)
+        ).get();
     }
 
     @NonNull
@@ -37,6 +78,7 @@ public class DownloadWorker extends Worker {
     public Result doWork() {
         String url = getInputData().getString(KEY_URL);
         String fileName = getInputData().getString(KEY_FILE_NAME);
+        String title = getInputData().getString(KEY_TITLE);
 
         if (url == null || fileName == null) {
             return Result.failure();
@@ -55,70 +97,105 @@ public class DownloadWorker extends Worker {
 
         File output = new File(directory, fileName);
 
-        OkHttpClient client = new OkHttpClient.Builder()
-            .build();
+        try {
+            updateNotification(title, 0);
 
-        Request request = new Request.Builder()
-            .url(url)
-            .build();
+            OkHttpClient client = new OkHttpClient.Builder()
+                .build();
 
-        try (Response response = client.newCall(request).execute()) {
+            Request request = new Request.Builder()
+                .url(url)
+                .build();
 
-            if (!response.isSuccessful()) {
-                return Result.retry();
-            }
+            try (Response response = client.newCall(request).execute()) {
 
-            ResponseBody body = response.body();
-
-            if (body == null) {
-                return Result.failure();
-            }
-
-            long totalBytes = body.contentLength();
-            long downloadedBytes = 0;
-
-            try (
-                InputStream input = body.byteStream();
-                FileOutputStream outputStream =
-                    new FileOutputStream(output, false)
-            ) {
-                byte[] buffer = new byte[64 * 1024];
-                int count;
-
-                while ((count = input.read(buffer)) != -1) {
-
-                    if (isStopped()) {
-                        outputStream.flush();
-                        output.delete();
-                        return Result.failure();
-                    }
-
-                    outputStream.write(buffer, 0, count);
-                    downloadedBytes += count;
-
-                    int progress = totalBytes > 0
-                        ? (int) ((downloadedBytes * 100) / totalBytes)
-                        : 0;
-
-                    Data progressData = new Data.Builder()
-                        .putInt(KEY_PROGRESS, progress)
-                        .putLong("downloadedBytes", downloadedBytes)
-                        .putLong("totalBytes", totalBytes)
-                        .build();
-
-                    setProgressAsync(progressData);
+                if (!response.isSuccessful()) {
+                    return Result.retry();
                 }
 
-                outputStream.flush();
+                ResponseBody body = response.body();
+
+                if (body == null) {
+                    return Result.failure();
+                }
+
+                long totalBytes = body.contentLength();
+                long downloadedBytes = 0;
+                int lastProgress = -1;
+
+                try (
+                    InputStream input = body.byteStream();
+                    FileOutputStream outputStream =
+                        new FileOutputStream(output, false)
+                ) {
+                    byte[] buffer = new byte[64 * 1024];
+                    int count;
+
+                    while ((count = input.read(buffer)) != -1) {
+
+                        if (isStopped()) {
+                            outputStream.flush();
+                            output.delete();
+                            return Result.failure();
+                        }
+
+                        outputStream.write(buffer, 0, count);
+                        downloadedBytes += count;
+
+                        int progress = totalBytes > 0
+                            ? (int) ((downloadedBytes * 100) / totalBytes)
+                            : 0;
+
+                        Data progressData = new Data.Builder()
+                            .putInt(KEY_PROGRESS, progress)
+                            .putLong("downloadedBytes", downloadedBytes)
+                            .putLong("totalBytes", totalBytes)
+                            .build();
+
+                        setProgressAsync(progressData);
+
+                        if (progress != lastProgress) {
+                            updateNotification(title, progress);
+                            lastProgress = progress;
+                        }
+                    }
+
+                    outputStream.flush();
+                }
+            }
+
+            NotificationManager manager =
+                (NotificationManager) getApplicationContext()
+                    .getSystemService(Context.NOTIFICATION_SERVICE);
+
+            if (manager != null) {
+                manager.notify(
+                    notificationId,
+                    DownloadNotification.build(
+                        getApplicationContext(),
+                        title,
+                        100,
+                        true
+                    )
+                );
             }
 
             return Result.success(
                 new Data.Builder()
                     .putString("savedPath", output.getAbsolutePath())
-                    .putString(KEY_TITLE, getInputData().getString(KEY_TITLE))
+                    .putString(KEY_TITLE, title)
                     .putInt(KEY_PROGRESS, 100)
                     .build()
             );
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            output.delete();
+            return Result.failure();
+
+        } catch (ExecutionException e) {
+            output.delete();
+            return Result.failure();
 
         } catch (Exception e) {
             output.delete();
