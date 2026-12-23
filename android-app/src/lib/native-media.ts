@@ -1,0 +1,49 @@
+
+import { registerPlugin } from "@capacitor/core";
+
+export interface StreamOptions {
+  url: string;
+  title: string;
+  quality: string;
+}
+
+export interface DownloadOptions {
+  url: string;
+  title: string;
+  quality: string;
+  fileName: string;
+}
+
+export interface DownloadTask {
+  id: string;
+  title: string;
+  fileName: string;
+  status: "queued" | "downloading" | "paused" | "completed" | "cancelled" | "failed";
+  progress: number;
+  downloadedBytes: number;
+  totalBytes: number;
+}
+
+export interface NativeMediaPlugin {
+  openStream(options: StreamOptions): Promise<void>;
+
+  startDownload(options: DownloadOptions): Promise<{
+    downloadId: string;
+  }>;
+
+  pauseDownload(options: { downloadId: string }): Promise<void>;
+
+  resumeDownload(options: { downloadId: string }): Promise<void>;
+
+  cancelDownload(options: { downloadId: string }): Promise<void>;
+
+  getDownloads(): Promise<{
+    downloads: DownloadTask[];
+  }>;
+
+  saveToGallery(options: { downloadId: string }): Promise<void>;
+}
+
+const NativeMedia = registerPlugin<NativeMediaPlugin>("NativeMedia");
+
+export default NativeMedia;
