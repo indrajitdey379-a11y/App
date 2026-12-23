@@ -6,14 +6,24 @@ import android.view.Window;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
+import androidx.work.Data;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkInfo;
+import androidx.work.WorkManager;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.util.List;
+import java.util.UUID;
 
 @CapacitorPlugin(name = "NativeMedia")
 public class NativeMediaPlugin extends Plugin {
@@ -24,8 +34,7 @@ public class NativeMediaPlugin extends Plugin {
     @PluginMethod
     public void openStream(PluginCall call) {
         String url = call.getString("url");
-        String title = call.getString("title", "ChitroBari");
-        
+
         if (url == null || url.trim().isEmpty()) {
             call.reject("Stream URL is missing");
             return;
@@ -50,20 +59,24 @@ public class NativeMediaPlugin extends Plugin {
                 );
 
                 playerDialog.setContentView(container);
-                playerDialog.getWindow().setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                );
+                playerDialog.show();
+
+                if (playerDialog.getWindow() != null) {
+                    playerDialog.getWindow().setLayout(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    );
+                }
 
                 player = new ExoPlayer.Builder(getActivity()).build();
                 playerView.setPlayer(player);
-
                 player.setMediaItem(MediaItem.fromUri(url));
                 player.prepare();
                 player.play();
 
-                playerDialog.setOnDismissListener(dialog -> closePlayer());
-                playerDialog.show();
+                playerDialog.setOnDismissListener(
+                    dialog -> releasePlayer()
+                );
 
                 call.resolve();
 
@@ -72,6 +85,149 @@ public class NativeMediaPlugin extends Plugin {
                 call.reject("Unable to start video player", e);
             }
         });
+    }
+
+    @PluginMethod
+    public void startDownload(PluginCall call) {
+        String url = call.getString("url");
+        String title = call.getString("title", "ChitroBari");
+        String fileName = call.getString("fileName");
+
+        if (url == null || url.trim().isEmpty()
+                || fileName == null || fileName.trim().isEmpty()) {
+            call.reject("Download URL or file name is missing");
+            return;
+        }
+
+        Data input = new Data.Builder()
+            .putString(DownloadWorker.KEY_URL, url)
+            .putString(DownloadWorker.KEY_FILE_NAME, fileName)
+            .putString(DownloadWorker.KEY_TITLE, title)
+            .build();
+
+        OneTimeWorkRequest request =
+            new OneTimeWorkRequest.Builder(DownloadWorker.class)
+                .setInputData(input)
+                .addTag("chitrobari_download")
+                .build();
+
+        WorkManager.getInstance(getContext()).enqueue(request);
+
+        JSObject result = new JSObject();
+        result.put("downloadId", request.getId().toString());
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void getDownloads(PluginCall call) {
+        WorkManager.getInstance(getContext())
+            .getWorkInfosByTag("chitrobari_download")
+            .addListener(() -> {
+                try {
+                    List<WorkInfo> infos =
+                        WorkManager.getInstance(getContext())
+                            .getWorkInfosByTag("chitrobari_download")
+                            .get();
+
+                    JSArray downloads = new JSArray();
+
+                    for (WorkInfo info : infos) {
+                        Data input = info.getInputData();
+                        Data progress = info.getProgress();
+
+                        JSObject item = new JSObject();
+                        item.put("id", info.getId().toString());
+                        item.put("title", input.getString(
+                            DownloadWorker.KEY_TITLE
+                        ));
+                        item.put("fileName", input.getString(
+                            DownloadWorker.KEY_FILE_NAME
+                        ));
+
+                        String status;
+
+                        switch (info.getState()) {
+                            case RUNNING:
+                                status = "downloading";
+                                break;
+                            case SUCCEEDED:
+                                status = "completed";
+                                break;
+                            case CANCELLED:
+                                status = "cancelled";
+                                break;
+                            case FAILED:
+                                status = "failed";
+                                break;
+                            default:
+                                status = "queued";
+                                break;
+                        }
+
+                        item.put("status", status);
+                        item.put("progress", info.getState()
+                            == WorkInfo.State.SUCCEEDED
+                            ? 100
+                            : progress.getInt(
+                                DownloadWorker.KEY_PROGRESS, 0
+                            ));
+
+                        item.put("downloadedBytes", progress.getLong(
+                            "downloadedBytes", 0
+                        ));
+                        item.put("totalBytes", progress.getLong(
+                            "totalBytes", 0
+                        ));
+
+                        downloads.put(item);
+                    }
+
+                    JSObject result = new JSObject();
+                    result.put("downloads", downloads);
+                    call.resolve(result);
+
+                } catch (Exception e) {
+                    call.reject("Unable to read downloads", e);
+                }
+            }, ContextCompat.getMainExecutor(getContext()));
+    }
+
+    @PluginMethod
+    public void cancelDownload(PluginCall call) {
+        String id = call.getString("downloadId");
+
+        try {
+            UUID downloadId = UUID.fromString(id);
+            WorkManager.getInstance(getContext())
+                .cancelWorkById(downloadId);
+
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Invalid download ID", e);
+        }
+    }
+
+    @PluginMethod
+    public void pauseDownload(PluginCall call) {
+        call.reject("Pause support is not implemented yet");
+    }
+
+    @PluginMethod
+    public void resumeDownload(PluginCall call) {
+        call.reject("Resume support is not implemented yet");
+    }
+
+    @PluginMethod
+    public void saveToGallery(PluginCall call) {
+        call.reject("Gallery save support is not implemented yet");
+    }
+
+    private void releasePlayer() {
+        if (player != null) {
+            player.release();
+            player = null;
+        }
+        playerDialog = null;
     }
 
     private void closePlayer() {
