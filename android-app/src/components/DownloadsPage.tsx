@@ -1,0 +1,408 @@
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  Download,
+  RefreshCw,
+  X,
+  CheckCircle2,
+  Clock3,
+  AlertCircle,
+  Loader2,
+  Film,
+  HardDrive,
+} from "lucide-react";
+
+import NativeMedia, { type DownloadTask } from "../lib/native-media";
+
+interface Props {
+  onBack: () => void;
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
+
+  const mb = bytes / (1024 * 1024);
+
+  if (mb >= 1024) {
+    return `${(mb / 1024).toFixed(2)} GB`;
+  }
+
+  return `${mb.toFixed(1)} MB`;
+}
+
+function getStatus(status: DownloadTask["status"]) {
+  switch (status) {
+    case "downloading":
+      return "Downloading";
+    case "completed":
+      return "Completed";
+    case "cancelled":
+      return "Cancelled";
+    case "failed":
+      return "Failed";
+    case "paused":
+      return "Paused";
+    default:
+      return "Waiting";
+  }
+}
+
+export default function DownloadsPage({ onBack }: Props) {
+  const [downloads, setDownloads] = useState<DownloadTask[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [cancelling, setCancelling] = useState<string | null>(null);
+
+  const loadDownloads = useCallback(async (manual = false) => {
+    if (manual) setRefreshing(true);
+
+    try {
+      const result = await NativeMedia.getDownloads();
+
+      const sorted = [...result.downloads].sort((a, b) => {
+        const order: Record<DownloadTask["status"], number> = {
+          downloading: 0,
+          queued: 1,
+          paused: 2,
+          failed: 3,
+          completed: 4,
+          cancelled: 5,
+        };
+
+        return order[a.status] - order[b.status];
+      });
+
+      setDownloads(sorted);
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load downloads."
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDownloads();
+
+    const timer = window.setInterval(() => {
+      void loadDownloads();
+    }, 2000);
+
+    return () => window.clearInterval(timer);
+  }, [loadDownloads]);
+
+  async function cancelDownload(id: string) {
+    if (cancelling) return;
+
+    setCancelling(id);
+    setError("");
+
+    try {
+      await NativeMedia.cancelDownload({ downloadId: id });
+      await loadDownloads();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to cancel this download."
+      );
+    } finally {
+      setCancelling(null);
+    }
+  }
+
+  const activeDownloads = downloads.filter(
+    (item) =>
+      item.status === "downloading" ||
+      item.status === "queued" ||
+      item.status === "paused"
+  );
+
+  const completedDownloads = downloads.filter(
+    (item) => item.status === "completed"
+  );
+
+  const otherDownloads = downloads.filter(
+    (item) =>
+      item.status === "failed" ||
+      item.status === "cancelled"
+  );
+
+  function DownloadCard({ item }: { item: DownloadTask }) {
+    const progress = Math.min(100, Math.max(0, item.progress || 0));
+
+    const isActive =
+      item.status === "downloading" ||
+      item.status === "queued" ||
+      item.status === "paused";
+
+    const isCompleted = item.status === "completed";
+
+    return (
+      <article className="rounded-2xl border border-white/10 bg-[#151720] p-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500/10">
+            {isCompleted ? (
+              <CheckCircle2 size={24} className="text-emerald-400" />
+            ) : (
+              <Film size={24} className="text-blue-400" />
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h3 className="break-words text-sm font-bold text-white">
+              {item.title || "ChitroBari Media"}
+            </h3>
+
+            <p className="mt-1 break-all text-[10px] text-gray-500">
+              {item.fileName || "Media file"}
+            </p>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span
+                className={`rounded-md px-2 py-1 text-[10px] font-bold ${
+                  isCompleted
+                    ? "bg-emerald-500/10 text-emerald-400"
+                    : item.status === "failed"
+                      ? "bg-red-500/10 text-red-400"
+                      : item.status === "cancelled"
+                        ? "bg-gray-500/10 text-gray-400"
+                        : "bg-blue-500/10 text-blue-300"
+                }`}
+              >
+                {getStatus(item.status)}
+              </span>
+
+              <span className="text-[10px] text-gray-500">
+                {formatBytes(item.downloadedBytes)}
+                {item.totalBytes > 0 &&
+                  ` / ${formatBytes(item.totalBytes)}`}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {isActive && (
+          <div className="mt-4">
+            <div className="mb-2 flex items-center justify-between text-[10px] text-gray-400">
+              <span>Download progress</span>
+              <span className="font-bold tabular-nums">
+                {progress}%
+              </span>
+            </div>
+
+            <div className="h-2 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {isCompleted && (
+          <div className="mt-4 flex items-center gap-2 text-xs text-emerald-400">
+            <CheckCircle2 size={15} />
+            Download completed successfully
+          </div>
+        )}
+
+        {item.status === "failed" && (
+          <p className="mt-3 text-xs text-red-400">
+            Download failed. Please try again.
+          </p>
+        )}
+
+        {item.status === "cancelled" && (
+          <p className="mt-3 text-xs text-gray-500">
+            This download was cancelled.
+          </p>
+        )}
+
+        {isActive && (
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              disabled={cancelling === item.id}
+              onClick={() => void cancelDownload(item.id)}
+              className="flex items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-[10px] font-bold text-red-300 disabled:opacity-50"
+            >
+              {cancelling === item.id ? (
+                <Loader2 size={13} className="animate-spin" />
+              ) : (
+                <X size={13} />
+              )}
+              CANCEL
+            </button>
+          </div>
+        )}
+      </article>
+    );
+  }
+
+  return (
+    <main className="min-h-[100svh] bg-[#090a10] px-3 pb-10 pt-4 text-white sm:px-5">
+      <div className="mx-auto max-w-3xl">
+        <header className="mb-6 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-bold text-gray-300"
+          >
+            <ArrowLeft size={16} />
+            BACK
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void loadDownloads(true)}
+            disabled={refreshing}
+            className="flex items-center gap-2 rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2.5 text-xs font-bold text-blue-300 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={14}
+              className={refreshing ? "animate-spin" : ""}
+            />
+            REFRESH
+          </button>
+        </header>
+
+        <section className="mb-6 rounded-2xl border border-white/10 bg-gradient-to-br from-[#171b29] to-[#10111a] p-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/15">
+              <Download size={29} className="text-blue-400" />
+            </div>
+
+            <div>
+              <p className="text-[10px] font-bold tracking-[0.25em] text-blue-300">
+                CHITROBARI
+              </p>
+
+              <h1 className="mt-1 text-2xl font-black">
+                Downloads
+              </h1>
+
+              <p className="mt-1 text-xs text-gray-400">
+                Your download activity
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-black/20 p-3 text-center">
+              <p className="text-xl font-black text-blue-300">
+                {activeDownloads.length}
+              </p>
+              <p className="mt-1 text-[9px] text-gray-500">
+                ACTIVE
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-black/20 p-3 text-center">
+              <p className="text-xl font-black text-emerald-300">
+                {completedDownloads.length}
+              </p>
+              <p className="mt-1 text-[9px] text-gray-500">
+                COMPLETED
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-black/20 p-3 text-center">
+              <p className="text-xl font-black text-gray-300">
+                {downloads.length}
+              </p>
+              <p className="mt-1 text-[9px] text-gray-500">
+                TOTAL
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {error && (
+          <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/10 p-4">
+            <AlertCircle size={18} className="shrink-0 text-red-400" />
+            <p className="text-xs leading-5 text-red-300">{error}</p>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 size={34} className="animate-spin text-blue-400" />
+            <p className="mt-4 text-xs text-gray-400">
+              Loading your downloads...
+            </p>
+          </div>
+        ) : downloads.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-5 py-14 text-center">
+            <HardDrive size={42} className="mx-auto text-gray-600" />
+
+            <h2 className="mt-4 text-lg font-bold text-gray-300">
+              No Downloads Yet
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-gray-500">
+              Your active and completed downloads will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {activeDownloads.length > 0 && (
+              <section>
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-black">
+                  <Clock3 size={17} className="text-blue-400" />
+                  IN PROGRESS
+                </h2>
+
+                <div className="space-y-3">
+                  {activeDownloads.map((item) => (
+                    <DownloadCard key={item.id} item={item} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {completedDownloads.length > 0 && (
+              <section>
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-black">
+                  <CheckCircle2 size={17} className="text-emerald-400" />
+                  COMPLETED
+                </h2>
+
+                <div className="space-y-3">
+                  {completedDownloads.map((item) => (
+                    <DownloadCard key={item.id} item={item} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {otherDownloads.length > 0 && (
+              <section>
+                <h2 className="mb-3 text-sm font-black text-gray-400">
+                  OTHER DOWNLOADS
+                </h2>
+
+                <div className="space-y-3">
+                  {otherDownloads.map((item) => (
+                    <DownloadCard key={item.id} item={item} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        <p className="mt-8 text-center text-[10px] tracking-[0.25em] text-gray-700">
+          CHITROBARI • DOWNLOAD MANAGER
+        </p>
+      </div>
+    </main>
+  );
+}
