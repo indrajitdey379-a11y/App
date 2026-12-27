@@ -18,7 +18,14 @@ export interface DownloadTask {
   id: string;
   title: string;
   fileName: string;
-  status: "queued" | "downloading" | "paused" | "completed" | "cancelled" | "failed";
+  savedPath?: string;
+  status:
+    | "queued"
+    | "downloading"
+    | "paused"
+    | "completed"
+    | "cancelled"
+    | "failed";
   progress: number;
   downloadedBytes: number;
   totalBytes: number;
