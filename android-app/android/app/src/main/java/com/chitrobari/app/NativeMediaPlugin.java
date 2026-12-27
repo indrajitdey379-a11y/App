@@ -134,10 +134,18 @@ public class NativeMediaPlugin extends Plugin {
                 .addTag("cb_filename:" + fileName)
                 .build();
 
+        String downloadId = request.getId().toString();
+
+        getDownloadPrefs().edit()
+            .putString("download_url_" + downloadId, url)
+            .putString("download_filename_" + downloadId, fileName)
+            .putString("download_title_" + downloadId, title)
+            .apply();
+
         WorkManager.getInstance(getContext()).enqueue(request);
 
         JSObject result = new JSObject();
-        result.put("downloadId", request.getId().toString());
+        result.put("downloadId", downloadId);
         call.resolve(result);
     }
 
@@ -481,7 +489,9 @@ public class NativeMediaPlugin extends Plugin {
                         return;
                     }
 
-                    boolean wasPaused = getDownloadPrefs().getBoolean(
+                    SharedPreferences prefs = getDownloadPrefs();
+
+                    boolean wasPaused = prefs.getBoolean(
                         PAUSED_PREFIX + id,
                         false
                     );
@@ -497,14 +507,20 @@ public class NativeMediaPlugin extends Plugin {
                         return;
                     }
 
-                    Data oldInput = oldInfo.getInputData();
-
-                    String url = oldInput.getString(DownloadWorker.KEY_URL);
-                    String fileName = oldInput.getString(DownloadWorker.KEY_FILE_NAME);
-                    String title = oldInput.getString(DownloadWorker.KEY_TITLE);
+                    String url = prefs.getString("download_url_" + id, null);
+                    String fileName = prefs.getString(
+                        "download_filename_" + id,
+                        null
+                    );
+                    String title = prefs.getString(
+                        "download_title_" + id,
+                        "ChitroBari"
+                    );
 
                     if (url == null || fileName == null) {
-                        call.reject("Original download information is missing");
+                        call.reject(
+                            "Original download information is missing. Please start the download again."
+                        );
                         return;
                     }
 
@@ -518,9 +534,19 @@ public class NativeMediaPlugin extends Plugin {
                         new OneTimeWorkRequest.Builder(DownloadWorker.class)
                             .setInputData(newInput)
                             .addTag("chitrobari_download")
-                            .addTag("cb_title:" + (title == null ? "ChitroBari" : title))
+                            .addTag("cb_title:" + title)
                             .addTag("cb_filename:" + fileName)
                             .build();
+
+                    String newDownloadId = request.getId().toString();
+
+                    prefs.edit()
+                        .putString("download_url_" + newDownloadId, url)
+                        .putString("download_filename_" + newDownloadId, fileName)
+                        .putString("download_title_" + newDownloadId, title)
+                        .remove(PAUSED_PREFIX + id)
+                        .putBoolean(RESUMED_PREFIX + id, true)
+                        .apply();
 
                     workManager.enqueueUniqueWork(
                         "cb_resume_" + oldId,
@@ -528,13 +554,8 @@ public class NativeMediaPlugin extends Plugin {
                         request
                     );
 
-                    getDownloadPrefs().edit()
-                        .remove(PAUSED_PREFIX + id)
-                        .putBoolean(RESUMED_PREFIX + id, true)
-                        .apply();
-
                     JSObject result = new JSObject();
-                    result.put("downloadId", request.getId().toString());
+                    result.put("downloadId", newDownloadId);
                     call.resolve(result);
 
                 } catch (Exception e) {
