@@ -37,6 +37,7 @@ public class DownloadWorker extends Worker {
         @NonNull WorkerParameters params
     ) {
         super(context, params);
+
         notificationId = Math.abs(getId().hashCode());
         if (notificationId == 0) notificationId = 2401;
     }
@@ -76,6 +77,7 @@ public class DownloadWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
+
         String url = getInputData().getString(KEY_URL);
         String fileName = getInputData().getString(KEY_FILE_NAME);
         String title = getInputData().getString(KEY_TITLE);
@@ -103,14 +105,33 @@ public class DownloadWorker extends Worker {
         try {
             updateNotification(title, 0);
 
+            // Continue from an existing partial file, if available.
+            long existingBytes = output.exists()
+                ? output.length()
+                : 0;
+
             OkHttpClient client = new OkHttpClient.Builder()
                 .build();
 
-            Request request = new Request.Builder()
-                .url(url)
-                .build();
+            Request.Builder requestBuilder = new Request.Builder()
+                .url(url);
 
-            try (Response response = client.newCall(request).execute()) {
+            if (existingBytes > 0) {
+                requestBuilder.header(
+                    "Range",
+                    "bytes=" + existingBytes + "-"
+                );
+            }
+
+            try (Response response = client.newCall(
+                    requestBuilder.build()
+                ).execute()) {
+
+                if (response.code() == 416) {
+                    // The server rejected the resume position.
+                    output.delete();
+                    return Result.retry();
+                }
 
                 if (!response.isSuccessful()) {
                     return Result.retry();
@@ -122,9 +143,22 @@ public class DownloadWorker extends Worker {
                     return Result.failure();
                 }
 
-                long totalBytes = body.contentLength();
-                long downloadedBytes = 0;
+                // Append only when the server confirms partial content.
+                boolean append = existingBytes > 0
+                    && response.code() == 206;
 
+                if (!append) {
+                    existingBytes = 0;
+                }
+
+                long responseBytes = body.contentLength();
+                long totalBytes = responseBytes > 0
+                    ? existingBytes + responseBytes
+                    : -1;
+
+                long downloadedBytes = existingBytes;
+
+                finalDownloadedBytes = downloadedBytes;
                 finalTotalBytes = totalBytes;
 
                 int lastProgress = -1;
@@ -132,7 +166,7 @@ public class DownloadWorker extends Worker {
                 try (
                     InputStream input = body.byteStream();
                     FileOutputStream outputStream =
-                        new FileOutputStream(output, false)
+                        new FileOutputStream(output, append)
                 ) {
                     byte[] buffer = new byte[64 * 1024];
                     int count;
@@ -141,22 +175,29 @@ public class DownloadWorker extends Worker {
 
                         if (isStopped()) {
                             outputStream.flush();
-                            output.delete();
+
+                            // Keep the partial file for a later resume.
                             return Result.failure();
                         }
 
                         outputStream.write(buffer, 0, count);
-                        downloadedBytes += count;
 
+                        downloadedBytes += count;
                         finalDownloadedBytes = downloadedBytes;
 
                         int progress = totalBytes > 0
-                            ? (int) ((downloadedBytes * 100) / totalBytes)
+                            ? (int) Math.min(
+                                100,
+                                (downloadedBytes * 100) / totalBytes
+                            )
                             : 0;
 
                         Data progressData = new Data.Builder()
                             .putInt(KEY_PROGRESS, progress)
-                            .putLong("downloadedBytes", downloadedBytes)
+                            .putLong(
+                                "downloadedBytes",
+                                downloadedBytes
+                            )
                             .putLong("totalBytes", totalBytes)
                             .build();
 
@@ -193,22 +234,23 @@ public class DownloadWorker extends Worker {
                     .putString("savedPath", output.getAbsolutePath())
                     .putString(KEY_TITLE, title)
                     .putInt(KEY_PROGRESS, 100)
-                    .putLong("downloadedBytes", finalDownloadedBytes)
+                    .putLong(
+                        "downloadedBytes",
+                        finalDownloadedBytes
+                    )
                     .putLong("totalBytes", finalTotalBytes)
                     .build()
             );
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            output.delete();
             return Result.failure();
 
         } catch (ExecutionException e) {
-            output.delete();
             return Result.failure();
 
         } catch (Exception e) {
-            output.delete();
+            // Preserve partial data so a retry can attempt to resume.
             return Result.retry();
         }
     }
