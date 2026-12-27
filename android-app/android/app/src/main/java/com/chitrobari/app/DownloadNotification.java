@@ -4,7 +4,10 @@ package com.chitrobari.app;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
@@ -37,6 +40,30 @@ public final class DownloadNotification {
         }
     }
 
+    private static PendingIntent getOpenAppIntent(Context context) {
+        Intent intent = new Intent(context, MainActivity.class);
+
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(Uri.parse("chitrobari://downloads"));
+        intent.addFlags(
+            Intent.FLAG_ACTIVITY_CLEAR_TOP |
+            Intent.FLAG_ACTIVITY_SINGLE_TOP
+        );
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+
+        return PendingIntent.getActivity(
+            context,
+            2403,
+            intent,
+            flags
+        );
+    }
+
     public static Notification build(
         Context context,
         String title,
@@ -54,6 +81,8 @@ public final class DownloadNotification {
                 .setContentText(
                     title == null ? "ChitroBari" : title
                 )
+                .setContentIntent(getOpenAppIntent(context))
+                .setAutoCancel(completed)
                 .setOnlyAlertOnce(true)
                 .setOngoing(!completed)
                 .setPriority(NotificationCompat.PRIORITY_LOW);
