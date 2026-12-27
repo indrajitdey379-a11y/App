@@ -38,19 +38,32 @@ export interface NativeMediaPlugin {
     downloadId: string;
   }>;
 
-  pauseDownload(options: { downloadId: string }): Promise<void>;
+  openDownloadedFile(options: {
+    savedPath: string;
+  }): Promise<void>;
 
-  resumeDownload(options: { downloadId: string }): Promise<void>;
+  pauseDownload(options: {
+    downloadId: string;
+  }): Promise<void>;
 
-  cancelDownload(options: { downloadId: string }): Promise<void>;
+  resumeDownload(options: {
+    downloadId: string;
+  }): Promise<void>;
+
+  cancelDownload(options: {
+    downloadId: string;
+  }): Promise<void>;
 
   getDownloads(): Promise<{
     downloads: DownloadTask[];
   }>;
 
-  saveToGallery(options: { downloadId: string }): Promise<void>;
+  saveToGallery(options: {
+    downloadId: string;
+  }): Promise<void>;
 }
 
-const NativeMedia = registerPlugin<NativeMediaPlugin>("NativeMedia");
+const NativeMedia =
+  registerPlugin<NativeMediaPlugin>("NativeMedia");
 
 export default NativeMedia;
