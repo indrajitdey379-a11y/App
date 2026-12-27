@@ -21,6 +21,7 @@ export default function NativeGuestLogin() {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
 
   useEffect(() => {
     try {
@@ -29,13 +30,22 @@ export default function NativeGuestLogin() {
       if (saved) {
         const guest = JSON.parse(saved) as GuestSession;
 
-        if (guest.id && guest.name) {
+        if (
+          guest &&
+          typeof guest.id === "string" &&
+          guest.id.length > 0 &&
+          typeof guest.name === "string" &&
+          guest.name.trim().length > 0
+        ) {
           router.replace("/home");
+          return;
         }
       }
     } catch {
       localStorage.removeItem(STORAGE_KEY);
     }
+
+    setCheckingSession(false);
   }, [router]);
 
   function continueAsGuest() {
@@ -68,6 +78,34 @@ export default function NativeGuestLogin() {
       setError("Unable to save Guest session on this device.");
       setLoading(false);
     }
+  }
+
+  if (checkingSession) {
+    return (
+      <main className="cb-login">
+        <div className="cb-background" />
+        <div className="cb-overlay" />
+
+        <section className="cb-content">
+          <div className="cb-brand">
+            <div className="cb-logo">
+              <Image
+                src="/chitrobari-logo.png"
+                alt="ChitroBari Logo"
+                width={300}
+                height={120}
+                priority
+                className="cb-logo-image"
+              />
+            </div>
+          </div>
+
+          <p className="text-center text-white">
+            Loading ChitroBari...
+          </p>
+        </section>
+      </main>
+    );
   }
 
   return (
