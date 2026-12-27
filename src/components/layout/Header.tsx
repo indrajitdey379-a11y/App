@@ -106,7 +106,15 @@ export default function Header() {
   const router = useRouter();
 
   const { data: session, isPending } = authClient.useSession();
-  const user = session?.user;
+  const user = (
+  session as unknown as {
+    user?: {
+      name?: string | null;
+      email?: string | null;
+      image?: string | null;
+    };
+  } | null
+)?.user;
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
