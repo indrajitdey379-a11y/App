@@ -22,7 +22,7 @@ import HomePage from "./components/HomePage";
 import MediaDetailPage from "./components/media/MediaDetailPage";
 import WatchActionPage from "./components/WatchActionPage";
 import DownloadsPage from "./components/DownloadsPage";
-
+import { App as CapacitorApp } from "@capacitor/app";
 import type { Media } from "./types/media";
 import type { Variant } from "./lib/android-detail-api";
 
@@ -54,6 +54,49 @@ export default function App() {
   const [fileError, setFileError] = useState("");
   const [showDownloads, setShowDownloads] = useState(false);
 
+    // Open Downloads page from Android download notification.
+  useEffect(() => {
+    let active = true;
+    let listener:
+      | { remove: () => Promise<void> }
+      | undefined;
+
+    const openDownloads = (url?: string | null) => {
+      if (!url?.startsWith("chitrobari://downloads")) return;
+
+      setShowDownloads(true);
+      setSelectedFile(null);
+      setSelectedMedia(null);
+      setFileError("");
+    };
+
+    CapacitorApp.getLaunchUrl()
+      .then((result) => {
+        if (active) {
+          openDownloads(result?.url);
+        }
+      })
+      .catch(() => {});
+
+    CapacitorApp.addListener("appUrlOpen", (event) => {
+      if (active) {
+        openDownloads(event.url);
+      }
+    }).then((handle) => {
+      if (active) {
+        listener = handle;
+      } else {
+        void handle.remove();
+      }
+    });
+
+    return () => {
+      active = false;
+      if (listener) {
+        void listener.remove();
+      }
+    };
+  }, []);
   // Check saved Guest session.
   useEffect(() => {
     try {
