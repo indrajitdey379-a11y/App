@@ -48,7 +48,9 @@ export interface NativeMediaPlugin {
 
   resumeDownload(options: {
     downloadId: string;
-  }): Promise<void>;
+  }): Promise<{
+    downloadId: string;
+  }>;
 
   cancelDownload(options: {
     downloadId: string;
