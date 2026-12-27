@@ -97,6 +97,9 @@ public class DownloadWorker extends Worker {
 
         File output = new File(directory, fileName);
 
+        long finalDownloadedBytes = 0;
+        long finalTotalBytes = 0;
+
         try {
             updateNotification(title, 0);
 
@@ -121,6 +124,9 @@ public class DownloadWorker extends Worker {
 
                 long totalBytes = body.contentLength();
                 long downloadedBytes = 0;
+
+                finalTotalBytes = totalBytes;
+
                 int lastProgress = -1;
 
                 try (
@@ -141,6 +147,8 @@ public class DownloadWorker extends Worker {
 
                         outputStream.write(buffer, 0, count);
                         downloadedBytes += count;
+
+                        finalDownloadedBytes = downloadedBytes;
 
                         int progress = totalBytes > 0
                             ? (int) ((downloadedBytes * 100) / totalBytes)
@@ -185,6 +193,8 @@ public class DownloadWorker extends Worker {
                     .putString("savedPath", output.getAbsolutePath())
                     .putString(KEY_TITLE, title)
                     .putInt(KEY_PROGRESS, 100)
+                    .putLong("downloadedBytes", finalDownloadedBytes)
+                    .putLong("totalBytes", finalTotalBytes)
                     .build()
             );
 
