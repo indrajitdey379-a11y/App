@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   Sparkles,
   XCircle,
+  Film,
+  RefreshCw,
 } from "lucide-react";
 
 import NativeMedia from "../lib/native-media";
@@ -43,8 +45,10 @@ export default function WatchActionPage({
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [videoError, setVideoError] = useState(false);
 
   const started = useRef(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const countdownFinished = seconds === 0;
   const ready = countdownFinished && Boolean(url) && !requesting;
@@ -68,6 +72,7 @@ export default function WatchActionPage({
     setSeconds(5);
     setUrl("");
     setError("");
+    setVideoError(false);
     setRequesting(true);
 
     try {
@@ -115,341 +120,316 @@ export default function WatchActionPage({
     setError("");
     setRequesting(false);
     setProcessing(false);
+    setVideoError(false);
   }
 
-  async function handleContinue() {
-    if (!url || !action || processing) return;
+  async function handleDownload() {
+    if (!url || processing) return;
 
     setProcessing(true);
     setError("");
 
     try {
-      if (action === "stream") {
-        await NativeMedia.openStream({
-          url,
-          title,
-          quality,
-        });
-      } else {
-        const safeName = `${title}-${quality}`
-          .replace(/[\\/:*?"<>|]/g, "")
-          .replace(/\s+/g, "_")
-          .slice(0, 100);
+      const safeName = `${title}-${quality}`
+        .replace(/[\\/:*?"<>|]/g, "")
+        .replace(/\s+/g, "_")
+        .slice(0, 100);
 
-        await NativeMedia.startDownload({
-          url,
-          title,
-          quality,
-          fileName: `${safeName || "ChitroBari"}.mp4`,
-        });
-      }
+      await NativeMedia.startDownload({
+        url,
+        title,
+        quality,
+        fileName: `${safeName || "ChitroBari"}.mp4`,
+      });
+
+      setError("");
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : action === "stream"
-            ? "Unable to open the video inside ChitroBari."
-            : "Unable to start the download. Please try again."
+          : "Unable to start the download."
       );
     } finally {
       setProcessing(false);
     }
   }
 
+  function retryVideo() {
+    setVideoError(false);
+
+    if (videoRef.current) {
+      videoRef.current.load();
+      void videoRef.current.play().catch(() => {
+        // Playback may require another user interaction.
+      });
+    }
+  }
+
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#070910] px-4 py-10 text-white sm:py-16">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <main className="relative min-h-[100svh] overflow-x-hidden bg-[#08090d] px-3 pb-8 pt-4 text-white sm:px-5">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-32 top-10 h-80 w-80 rounded-full bg-red-600/10 blur-[110px]" />
-        <div className="absolute -right-32 bottom-10 h-80 w-80 rounded-full bg-blue-600/10 blur-[110px]" />
-        <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-600/5 blur-[120px]" />
+        <div className="absolute -right-32 bottom-10 h-80 w-80 rounded-full bg-purple-600/10 blur-[110px]" />
       </div>
 
-      <div className="relative mx-auto w-full max-w-xl">
-        <header className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 shadow-lg shadow-red-950/30">
-            <Play
-              size={29}
-              className="ml-1 text-red-400"
-              fill="currentColor"
-            />
+      <div className="relative mx-auto w-full max-w-4xl">
+
+        {/* Top navigation */}
+        <header className="mb-4 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-bold text-gray-300"
+          >
+            <ArrowLeft size={16} />
+            BACK
+          </button>
+
+          <div className="flex items-center gap-2">
+            <Film size={19} className="text-red-400" />
+            <span className="text-xs font-black tracking-[0.2em]">
+              CHITROBARI
+            </span>
           </div>
-
-          <p className="text-xs font-black tracking-[0.4em] text-red-400">
-            CHITROBARI
-          </p>
-
-          <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
-            WATCH PAGE
-          </h1>
-
-          <p className="mt-2 text-sm text-gray-400">
-            Your entertainment, one click away.
-          </p>
         </header>
 
-        <section className="overflow-hidden rounded-3xl border border-white/10 bg-[#111522]/95 shadow-2xl shadow-black/50">
-          <div className="border-b border-white/10 p-5 sm:p-7">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500">
-                Selected Media
-              </span>
+        {/* Video player */}
+        {action === "stream" && ready && !error && (
+          <section className="mb-5 overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
+            <div className="relative aspect-video w-full bg-black">
+              {!videoError ? (
+                <video
+                  ref={videoRef}
+                  key={url}
+                  src={url}
+                  controls
+                  playsInline
+                  autoPlay
+                  preload="metadata"
+                  className="h-full w-full bg-black object-contain"
+                  onError={() => setVideoError(true)}
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
+                  <XCircle size={38} className="text-red-400" />
 
-              <span className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-400">
-                <ShieldCheck size={13} />
-                CHITROBARI
-              </span>
-            </div>
-
-            <h2 className="break-words text-xl font-extrabold leading-snug sm:text-2xl">
-              {title || "ChitroBari Media"}
-            </h2>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-300">
-                {quality || "Selected Quality"}
-              </span>
-
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-400">
-                Temporary Link
-              </span>
-            </div>
-          </div>
-
-          <div className="p-5 sm:p-7">
-            {!action && (
-              <>
-                <div className="mb-6 text-center">
-                  <h3 className="text-lg font-extrabold">
-                    Choose Your Option
-                  </h3>
-
-                  <p className="mt-2 text-xs leading-5 text-gray-500">
-                    Select Stream to watch online or Download to save your file.
+                  <p className="mt-3 text-sm font-bold text-white">
+                    Video could not be played
                   </p>
-                </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => startGeneration("stream")}
-                    className="group flex min-h-28 items-center justify-center gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5 transition duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:bg-emerald-500/20"
-                  >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 transition group-hover:scale-110">
-                      <Play size={23} fill="currentColor" />
-                    </div>
-
-                    <div className="text-left">
-                      <span className="block text-lg font-black text-emerald-300">
-                        STREAM
-                      </span>
-                      <span className="mt-1 block text-[10px] text-emerald-200/60">
-                        Watch online
-                      </span>
-                    </div>
-                  </button>
+                  <p className="mt-2 max-w-sm text-xs leading-5 text-gray-400">
+                    The temporary link may not be a direct video stream.
+                    Please check the media link or try again.
+                  </p>
 
                   <button
                     type="button"
-                    onClick={() => startGeneration("download")}
-                    className="group flex min-h-28 items-center justify-center gap-4 rounded-2xl border border-blue-500/30 bg-blue-500/10 p-5 transition duration-300 hover:-translate-y-1 hover:border-blue-400 hover:bg-blue-500/20"
+                    onClick={retryVideo}
+                    className="mt-5 flex items-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-xs font-black"
                   >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/15 text-blue-400 transition group-hover:scale-110">
-                      <Download size={23} />
-                    </div>
-
-                    <div className="text-left">
-                      <span className="block text-lg font-black text-blue-300">
-                        DOWNLOAD
-                      </span>
-                      <span className="mt-1 block text-[10px] text-blue-200/60">
-                        Save your file
-                      </span>
-                    </div>
+                    <RefreshCw size={15} />
+                    RETRY
                   </button>
                 </div>
-              </>
-            )}
+              )}
+            </div>
+          </section>
+        )}
 
-            {action && (
-              <div className="py-4 text-center">
-                <div className="mb-7 flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gray-400">
-                  {action === "stream" ? (
-                    <Play size={15} className="text-emerald-400" />
-                  ) : (
-                    <Download size={15} className="text-blue-400" />
-                  )}
+        {/* Media information */}
+        <section className="mb-5 rounded-2xl border border-white/10 bg-[#12141b] p-4 sm:p-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-500/10">
+              <Film size={25} className="text-red-400" />
+            </div>
 
-                  {action === "stream"
-                    ? "Preparing Stream"
-                    : "Preparing Download"}
-                </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-bold tracking-[0.2em] text-red-400">
+                NOW {action === "stream" && ready ? "PLAYING" : "SELECTED"}
+              </p>
 
-                {seconds > 0 && (
-                  <>
-                    <div className="relative mx-auto flex h-36 w-36 items-center justify-center">
-                      <div className="absolute inset-0 animate-ping rounded-full border border-red-500/20" />
-                      <div className="absolute inset-2 rounded-full border-4 border-white/10" />
+              <h1 className="mt-1 break-words text-lg font-black leading-snug sm:text-2xl">
+                {title || "ChitroBari Media"}
+              </h1>
 
-                      <div
-                        className="absolute inset-2 animate-spin rounded-full border-4 border-red-500 border-t-transparent"
-                        style={{ animationDuration: "1.2s" }}
-                      />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className="rounded-md bg-red-500/15 px-3 py-1.5 text-xs font-bold text-red-300">
+                  {quality}
+                </span>
 
-                      <span className="text-5xl font-black tabular-nums text-white">
-                        {seconds}
-                      </span>
-                    </div>
-
-                    <p className="mt-6 text-sm font-semibold text-gray-300">
-                      Your temporary link is being prepared.
-                    </p>
-
-                    <p className="mt-2 text-xs text-gray-500">
-                      Please wait a few seconds...
-                    </p>
-                  </>
-                )}
-
-                {countdownFinished && requesting && (
-                  <div className="py-8">
-                    <Loader2
-                      size={40}
-                      className="mx-auto animate-spin text-red-400"
-                    />
-
-                    <p className="mt-5 text-sm font-semibold text-gray-300">
-                      Almost ready...
-                    </p>
-
-                    <p className="mt-2 text-xs text-gray-500">
-                      Connecting to ChitroBari server.
-                    </p>
-                  </div>
-                )}
-
-                {error && (
-                  <div className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 p-5">
-                    <XCircle
-                      size={34}
-                      className="mx-auto text-red-400"
-                    />
-
-                    <p className="mt-3 text-sm font-semibold text-red-300">
-                      {error}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={resetPage}
-                      className="mt-5 rounded-xl bg-red-600 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-red-500"
-                    >
-                      TRY AGAIN
-                    </button>
-                  </div>
-                )}
-
-                {ready && !error && (
-                  <div className="animate-[popIn_0.55s_ease-out]">
-                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10">
-                      <CheckCircle2
-                        size={34}
-                        className="text-emerald-400"
-                      />
-                    </div>
-
-                    <h3 className="text-xl font-black text-emerald-300">
-                      Your Link Is Ready!
-                    </h3>
-
-                    <p className="mt-2 text-xs text-gray-400">
-                      Click the button below to continue.
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={handleContinue}
-                      disabled={processing}
-                      className="group relative mt-7 flex min-h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-red-600 via-rose-500 to-orange-500 px-6 py-4 text-lg font-black tracking-[0.12em] text-white shadow-xl shadow-red-950/40 transition hover:scale-[1.02] disabled:cursor-wait disabled:opacity-60"
-                    >
-                      {processing ? (
-                        <Loader2 size={21} className="animate-spin" />
-                      ) : (
-                        <Sparkles size={21} />
-                      )}
-
-                      <span className="relative">
-                        {processing
-                          ? "PLEASE WAIT..."
-                          : action === "stream"
-                            ? "PLAY NOW"
-                            : "START DOWNLOAD"}
-                      </span>
-                    </button>
-
-                    <div className="mt-6 flex items-center justify-center gap-2 text-xs text-gray-500">
-                      <ShieldCheck size={15} className="text-emerald-400" />
-                      Temporary link valid for 5 hours
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={resetPage}
-                      disabled={processing}
-                      className="mt-7 text-xs font-bold text-gray-500 underline underline-offset-4 transition hover:text-white disabled:opacity-40"
-                    >
-                      Generate Another Link
-                    </button>
-                  </div>
-                )}
+                <span className="rounded-md bg-white/5 px-3 py-1.5 text-xs text-gray-400">
+                  ChitroBari Player
+                </span>
               </div>
-            )}
+            </div>
           </div>
         </section>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-xs text-gray-500">
+        {/* Choose action */}
+        {!action && (
+          <section className="rounded-2xl border border-white/10 bg-[#12141b] p-5">
+            <h2 className="text-lg font-black">
+              Choose Your Option
+            </h2>
+
+            <p className="mt-2 text-xs leading-5 text-gray-400">
+              Watch your selected media or download it to your device.
+            </p>
+
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => startGeneration("stream")}
+                className="flex min-h-16 items-center justify-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-4 font-black text-emerald-300 transition active:scale-[0.98]"
+              >
+                <Play size={21} fill="currentColor" />
+                STREAM NOW
+              </button>
+
+              <button
+                type="button"
+                onClick={() => startGeneration("download")}
+                className="flex min-h-16 items-center justify-center gap-3 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-4 font-black text-blue-300 transition active:scale-[0.98]"
+              >
+                <Download size={21} />
+                DOWNLOAD
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Countdown and link generation */}
+        {action && !ready && !error && (
+          <section className="rounded-2xl border border-white/10 bg-[#12141b] p-6 text-center">
+            <div className="mb-5 flex items-center justify-center gap-2 text-xs font-bold tracking-[0.2em] text-gray-400">
+              {action === "stream" ? (
+                <Play size={16} className="text-emerald-400" />
+              ) : (
+                <Download size={16} className="text-blue-400" />
+              )}
+
+              PREPARING {action.toUpperCase()}
+            </div>
+
+            {seconds > 0 ? (
+              <>
+                <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-full border-4 border-red-500/30">
+                  <span className="text-5xl font-black tabular-nums">
+                    {seconds}
+                  </span>
+                </div>
+
+                <p className="mt-5 text-sm font-bold text-gray-200">
+                  Preparing your temporary link
+                </p>
+
+                <p className="mt-2 text-xs text-gray-500">
+                  Please wait...
+                </p>
+              </>
+            ) : (
+              <div className="py-5">
+                <Loader2
+                  size={38}
+                  className="mx-auto animate-spin text-red-400"
+                />
+
+                <p className="mt-4 text-sm font-bold">
+                  Connecting to ChitroBari server...
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Ready section */}
+        {ready && !error && (
+          <section className="rounded-2xl border border-white/10 bg-[#12141b] p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 size={27} className="text-emerald-400" />
+
+              <div>
+                <h2 className="font-black text-emerald-300">
+                  Your Link Is Ready
+                </h2>
+
+                <p className="mt-1 text-xs text-gray-400">
+                  {action === "stream"
+                    ? "Use the video player above to watch."
+                    : "Start downloading your selected media."}
+                </p>
+              </div>
+            </div>
+
+            {action === "download" && (
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={processing}
+                className="mt-5 flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-4 text-sm font-black text-white disabled:opacity-60"
+              >
+                {processing ? (
+                  <Loader2 size={20} className="animate-spin" />
+                ) : (
+                  <Download size={20} />
+                )}
+
+                {processing ? "STARTING..." : "START DOWNLOAD"}
+              </button>
+            )}
+
+            <div className="mt-5 flex items-center justify-center gap-2 text-xs text-gray-500">
+              <ShieldCheck size={15} className="text-emerald-400" />
+              Temporary link validity: 5 hours
+            </div>
+
+            <button
+              type="button"
+              onClick={resetPage}
+              disabled={processing}
+              className="mt-5 w-full text-center text-xs font-bold text-gray-500 underline underline-offset-4"
+            >
+              GENERATE ANOTHER LINK
+            </button>
+          </section>
+        )}
+
+        {/* Error */}
+        {error && (
+          <section className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5">
+            <XCircle size={30} className="text-red-400" />
+
+            <p className="mt-3 text-sm font-bold text-red-300">
+              {error}
+            </p>
+
+            <button
+              type="button"
+              onClick={resetPage}
+              className="mt-5 rounded-xl bg-red-600 px-5 py-3 text-xs font-black"
+            >
+              TRY AGAIN
+            </button>
+          </section>
+        )}
+
+        {/* Footer information */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-5 text-[10px] text-gray-500">
           <span className="flex items-center gap-2">
             <Clock3 size={14} />
-            5 Hours Validity
+            5 HOURS VALIDITY
           </span>
 
           <span className="flex items-center gap-2">
             <ShieldCheck size={14} />
-            Temporary Link
+            SECURE TEMPORARY LINK
           </span>
         </div>
 
-        <div className="mt-8 text-center">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-5 py-3 text-xs font-bold text-gray-400 transition hover:border-white/30 hover:bg-white/5 hover:text-white"
-          >
-            <ArrowLeft size={15} />
-            BACK TO LIBRARY
-          </button>
-        </div>
-
-        <p className="mt-8 text-center text-[10px] font-semibold tracking-[0.3em] text-gray-700">
+        <p className="mt-7 text-center text-[10px] font-bold tracking-[0.3em] text-gray-700">
           CHITROBARI • ENTERTAINMENT
         </p>
       </div>
-
-      <style>{`
-        @keyframes popIn {
-          0% {
-            opacity: 0;
-            transform: translateY(18px) scale(0.94);
-          }
-          70% {
-            opacity: 1;
-            transform: translateY(-3px) scale(1.02);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-      `}</style>
     </main>
   );
 }
