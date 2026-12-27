@@ -5,13 +5,14 @@ import {
   CheckCircle2,
   Clock3,
   Download,
-  ExternalLink,
   Loader2,
   Play,
   ShieldCheck,
   Sparkles,
   XCircle,
 } from "lucide-react";
+
+import NativeMedia from "../lib/native-media";
 
 type Action = "stream" | "download";
 
@@ -41,6 +42,7 @@ export default function WatchActionPage({
   const [url, setUrl] = useState("");
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState("");
+  const [processing, setProcessing] = useState(false);
 
   const started = useRef(false);
 
@@ -112,6 +114,46 @@ export default function WatchActionPage({
     setUrl("");
     setError("");
     setRequesting(false);
+    setProcessing(false);
+  }
+
+  async function handleContinue() {
+    if (!url || !action || processing) return;
+
+    setProcessing(true);
+    setError("");
+
+    try {
+      if (action === "stream") {
+        await NativeMedia.openStream({
+          url,
+          title,
+          quality,
+        });
+      } else {
+        const safeName = `${title}-${quality}`
+          .replace(/[\\/:*?"<>|]/g, "")
+          .replace(/\s+/g, "_")
+          .slice(0, 100);
+
+        await NativeMedia.startDownload({
+          url,
+          title,
+          quality,
+          fileName: `${safeName || "ChitroBari"}.mp4`,
+        });
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : action === "stream"
+            ? "Unable to open the video inside ChitroBari."
+            : "Unable to start the download. Please try again."
+      );
+    } finally {
+      setProcessing(false);
+    }
   }
 
   return (
@@ -286,7 +328,7 @@ export default function WatchActionPage({
                 )}
 
                 {error && (
-                  <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5">
+                  <div className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 p-5">
                     <XCircle
                       size={34}
                       className="mx-auto text-red-400"
@@ -306,7 +348,7 @@ export default function WatchActionPage({
                   </div>
                 )}
 
-                {ready && (
+                {ready && !error && (
                   <div className="animate-[popIn_0.55s_ease-out]">
                     <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/30 bg-emerald-400/10">
                       <CheckCircle2
@@ -323,17 +365,26 @@ export default function WatchActionPage({
                       Click the button below to continue.
                     </p>
 
-                    <a
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group relative mt-7 flex min-h-16 w-full animate-pulse items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-red-600 via-rose-500 to-orange-500 px-6 py-4 text-lg font-black tracking-[0.2em] text-white shadow-xl shadow-red-950/40 transition hover:scale-[1.02] hover:animate-none"
+                    <button
+                      type="button"
+                      onClick={handleContinue}
+                      disabled={processing}
+                      className="group relative mt-7 flex min-h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-red-600 via-rose-500 to-orange-500 px-6 py-4 text-lg font-black tracking-[0.12em] text-white shadow-xl shadow-red-950/40 transition hover:scale-[1.02] disabled:cursor-wait disabled:opacity-60"
                     >
-                      <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition duration-700 group-hover:translate-x-full" />
-                      <Sparkles size={21} />
-                      <span className="relative">CLICK ME</span>
-                      <ExternalLink size={18} />
-                    </a>
+                      {processing ? (
+                        <Loader2 size={21} className="animate-spin" />
+                      ) : (
+                        <Sparkles size={21} />
+                      )}
+
+                      <span className="relative">
+                        {processing
+                          ? "PLEASE WAIT..."
+                          : action === "stream"
+                            ? "PLAY NOW"
+                            : "START DOWNLOAD"}
+                      </span>
+                    </button>
 
                     <div className="mt-6 flex items-center justify-center gap-2 text-xs text-gray-500">
                       <ShieldCheck size={15} className="text-emerald-400" />
@@ -343,7 +394,8 @@ export default function WatchActionPage({
                     <button
                       type="button"
                       onClick={resetPage}
-                      className="mt-7 text-xs font-bold text-gray-500 underline underline-offset-4 transition hover:text-white"
+                      disabled={processing}
+                      className="mt-7 text-xs font-bold text-gray-500 underline underline-offset-4 transition hover:text-white disabled:opacity-40"
                     >
                       Generate Another Link
                     </button>
