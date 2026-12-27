@@ -2,11 +2,15 @@
 package com.chitrobari.app;
 
 import android.app.Dialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Environment;
 import android.view.Window;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.media3.common.MediaItem;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
@@ -22,6 +26,7 @@ import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.io.File;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -156,8 +161,7 @@ public class NativeMediaPlugin extends Plugin {
                         Data progress = info.getProgress();
                         Data output = info.getOutputData();
 
-                        String savedPath =
-                            output.getString("savedPath");
+                        String savedPath = output.getString("savedPath");
 
                         long downloadedBytes = output.getLong(
                             "downloadedBytes",
@@ -229,6 +233,98 @@ public class NativeMediaPlugin extends Plugin {
                     call.reject("Unable to read downloads", e);
                 }
             }, ContextCompat.getMainExecutor(getContext()));
+    }
+
+    @PluginMethod
+    public void openDownloadedFile(PluginCall call) {
+        String savedPath = call.getString("savedPath");
+
+        if (savedPath == null || savedPath.trim().isEmpty()) {
+            call.reject("Downloaded file path is missing");
+            return;
+        }
+
+        try {
+            File moviesDirectory = getContext()
+                .getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+
+            if (moviesDirectory == null) {
+                call.reject("Download directory is unavailable");
+                return;
+            }
+
+            File file = new File(savedPath).getCanonicalFile();
+            File allowedDirectory = moviesDirectory.getCanonicalFile();
+
+            String allowedPath = allowedDirectory.getPath()
+                + File.separator;
+
+            if (!file.getPath().startsWith(allowedPath)) {
+                call.reject("Invalid download file location");
+                return;
+            }
+
+            if (!file.exists() || !file.isFile()) {
+                call.reject("Downloaded file not found");
+                return;
+            }
+
+            Uri uri = FileProvider.getUriForFile(
+                getContext(),
+                getContext().getPackageName() + ".fileprovider",
+                file
+            );
+
+            String extension = "";
+            String name = file.getName();
+
+            int dot = name.lastIndexOf(".");
+            if (dot >= 0) {
+                extension = name.substring(dot + 1).toLowerCase();
+            }
+
+            String mimeType;
+
+            switch (extension) {
+                case "mp4":
+                case "m4v":
+                    mimeType = "video/mp4";
+                    break;
+
+                case "mkv":
+                    mimeType = "video/x-matroska";
+                    break;
+
+                case "webm":
+                    mimeType = "video/webm";
+                    break;
+
+                case "avi":
+                    mimeType = "video/x-msvideo";
+                    break;
+
+                case "mov":
+                    mimeType = "video/quicktime";
+                    break;
+
+                default:
+                    mimeType = "video/*";
+                    break;
+            }
+
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, mimeType);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+            getActivity().startActivity(
+                Intent.createChooser(intent, "Open with")
+            );
+
+            call.resolve();
+
+        } catch (Exception e) {
+            call.reject("Unable to open downloaded file", e);
+        }
     }
 
     @PluginMethod
