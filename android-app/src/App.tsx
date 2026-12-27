@@ -7,6 +7,7 @@ import {
   WifiOff,
   Film,
   LogOut,
+  LockKeyhole,
 } from "lucide-react";
 
 import {
@@ -37,8 +38,10 @@ interface SelectedFile {
   quality: string;
 }
 
+type AppStep = "checking" | "notice" | "name" | "home";
+
 export default function App() {
-  const [step, setStep] = useState<"notice" | "name" | "home">("notice");
+  const [step, setStep] = useState<AppStep>("checking");
   const [name, setName] = useState("");
   const [guest, setGuest] = useState<GuestSession | null>(null);
   const [error, setError] = useState("");
@@ -48,6 +51,7 @@ export default function App() {
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [fileError, setFileError] = useState("");
 
+  // Check saved Guest session before showing any login screen.
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -55,16 +59,33 @@ export default function App() {
       if (saved) {
         const session = JSON.parse(saved) as GuestSession;
 
-        if (session.id && session.name) {
+        if (
+          session &&
+          typeof session.id === "string" &&
+          typeof session.name === "string" &&
+          session.id.trim() &&
+          session.name.trim()
+        ) {
           setGuest(session);
           setStep("home");
+          return;
         }
       }
-    } catch {
+
       localStorage.removeItem(STORAGE_KEY);
+      setStep("notice");
+    } catch {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage cleanup errors.
+      }
+
+      setStep("notice");
     }
   }, []);
 
+  // Opening sound and audio unlock.
   useEffect(() => {
     playOpeningSound();
 
@@ -84,6 +105,7 @@ export default function App() {
     };
   }, []);
 
+  // Button sound.
   useEffect(() => {
     const handleButtonClick = (event: MouseEvent) => {
       const target = event.target;
@@ -105,6 +127,7 @@ export default function App() {
     };
   }, []);
 
+  // Internet status.
   useEffect(() => {
     const updateStatus = () => setOnline(navigator.onLine);
 
@@ -151,12 +174,19 @@ export default function App() {
   }
 
   function logoutGuest() {
-    localStorage.removeItem(STORAGE_KEY);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      setError("Unable to clear the Guest session.");
+      return;
+    }
+
     setGuest(null);
     setName("");
     setSelectedMedia(null);
     setSelectedFile(null);
     setFileError("");
+    setError("");
     setStep("notice");
   }
 
@@ -200,67 +230,128 @@ export default function App() {
     ? String(selectedMedia._id || selectedMedia.slug || "")
     : "";
 
+  // Prevent the old Guest page from flashing during session checking.
+  if (step === "checking") {
+    return (
+      <main className="fixed inset-0 flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#080611] text-white">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(112,49,160,0.22),transparent_65%)]" />
+
+        <div className="relative flex flex-col items-center gap-5">
+          <div className="flex h-20 w-20 items-center justify-center rounded-3xl border border-purple-400/30 bg-purple-500/10 shadow-[0_0_45px_rgba(139,92,246,0.2)]">
+            <Film size={42} className="text-purple-200" />
+          </div>
+
+          <div className="text-center">
+            <h1 className="text-xl font-black tracking-[0.22em]">
+              CHITROBARI
+            </h1>
+            <p className="mt-2 text-xs tracking-widest text-purple-200/60">
+              PREPARING YOUR CINEMATIC EXPERIENCE
+            </p>
+          </div>
+
+          <div className="h-1 w-32 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-purple-400" />
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <>
       <InternetStatus />
 
       {step !== "home" ? (
-        <main className="cb-login">
-          <div className="cb-background" />
-          <div className="cb-overlay" />
+        <main className="relative flex min-h-[100svh] items-center justify-center overflow-x-hidden bg-[#080611] px-5 py-8 text-white">
+          <div className="pointer-events-none fixed inset-0">
+            <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(8,5,19,0.92),rgba(18,7,29,0.84),rgba(5,3,13,0.96))]" />
+            <div className="absolute -left-28 top-10 h-72 w-72 rounded-full bg-purple-700/15 blur-[100px]" />
+            <div className="absolute -right-28 bottom-10 h-72 w-72 rounded-full bg-fuchsia-700/10 blur-[100px]" />
+            <div className="absolute inset-0 opacity-20 [background-image:url('/chitrobari-fire-bg.png')] [background-position:center] [background-size:cover]" />
+          </div>
 
-          <section className="cb-content">
-            <div className="cb-brand">
-              <div className="cb-logo">
-                <Film size={52} />
+          <section className="relative z-10 mx-auto flex w-full max-w-md flex-col">
+            {/* Brand */}
+            <header className="mb-7 flex flex-col items-center text-center">
+              <div className="mb-4 flex h-[68px] w-[68px] items-center justify-center rounded-[22px] border border-purple-300/30 bg-gradient-to-br from-purple-500/20 to-fuchsia-500/10 shadow-[0_0_35px_rgba(147,51,234,0.16)]">
+                <Film size={38} strokeWidth={1.8} className="text-purple-100" />
               </div>
 
-              <h1 className="cb-brand-title">CHITROBARI</h1>
+              <h1 className="text-2xl font-black tracking-[0.16em]">
+                CHITROBARI
+              </h1>
 
-              <p className="cb-tagline">
+              <p className="mt-2 text-[10px] font-semibold tracking-[0.22em] text-purple-200/65">
                 ENTER YOUR CINEMATIC UNIVERSE
               </p>
 
-              <div className="cb-brand-line">
-                <span />
-                <UserRound size={15} />
-                <span />
+              <div className="mt-4 flex items-center gap-3">
+                <span className="h-px w-10 bg-gradient-to-r from-transparent to-purple-400/60" />
+                <span className="h-1.5 w-1.5 rounded-full bg-purple-300" />
+                <span className="h-px w-10 bg-gradient-to-l from-transparent to-purple-400/60" />
               </div>
-            </div>
+            </header>
 
-            <div className="cb-panel">
+            {/* Guest card */}
+            <div className="rounded-[25px] border border-purple-300/20 bg-[#100b1c]/90 p-6 shadow-[0_22px_65px_rgba(0,0,0,0.48)] backdrop-blur-xl sm:p-7">
               {step === "notice" && (
                 <>
-                  <div className="cb-heading">
-                    <h2>IMPORTANT NOTICE</h2>
-                    <p>Before continuing to ChitroBari</p>
-                  </div>
-
-                  <div className="cb-notice">
-                    <div className="cb-notice-title">
-                      <ShieldCheck size={20} />
-                      <strong>Guest Access Information</strong>
+                  <div className="mb-7 text-center">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-purple-300/20 bg-purple-500/10">
+                      <ShieldCheck size={25} className="text-purple-200" />
                     </div>
 
-                    <p>
-                      Please continue as a Guest and enter your name
-                      to access the ChitroBari Android app.
+                    <p className="text-[10px] font-bold tracking-[0.24em] text-purple-300">
+                      GUEST ACCESS
                     </p>
 
-                    <p>
-                      Google authorization and website account login
-                      are not available in the Android app.
-                    </p>
+                    <h2 className="mt-2 text-xl font-extrabold">
+                      Welcome to ChitroBari
+                    </h2>
 
-                    <p>
-                      Your Guest session and personal activity will
-                      be stored locally on this device.
+                    <p className="mt-2 text-sm leading-6 text-purple-100/55">
+                      Your entertainment experience starts here.
                     </p>
                   </div>
 
+                  <div className="space-y-4 rounded-2xl border border-white/5 bg-black/20 p-4">
+                    <div className="flex items-start gap-3">
+                      <UserRound className="mt-0.5 shrink-0 text-purple-300" size={19} />
+                      <div>
+                        <h3 className="text-sm font-bold text-white">
+                          Guest Account
+                        </h3>
+                        <p className="mt-1 text-xs leading-5 text-gray-400">
+                          Enter your name to access the Android app.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="h-px bg-white/5" />
+
+                    <div className="flex items-start gap-3">
+                      <LockKeyhole className="mt-0.5 shrink-0 text-purple-300" size={19} />
+                      <div>
+                        <h3 className="text-sm font-bold text-white">
+                          Local Device Session
+                        </h3>
+                        <p className="mt-1 text-xs leading-5 text-gray-400">
+                          Your Guest session is stored locally on this device.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="mt-4 text-center text-[11px] leading-5 text-gray-500">
+                    Google authorization and website account login are not
+                    available in the Android app.
+                  </p>
+
                   <button
-                    className="cb-submit-button"
+                    type="button"
                     onClick={() => setStep("name")}
+                    className="mt-6 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-xl border border-purple-300/40 bg-gradient-to-r from-[#7135a3] to-[#a044c5] px-4 text-sm font-extrabold tracking-wide text-white shadow-[0_8px_28px_rgba(147,51,234,0.22)] transition active:scale-[0.98]"
                   >
                     CONTINUE AS GUEST
                     <ArrowRight size={19} />
@@ -270,22 +361,40 @@ export default function App() {
 
               {step === "name" && (
                 <>
-                  <div className="cb-heading">
-                    <h2>GUEST ACCESS</h2>
-                    <p>Enter your name to continue</p>
+                  <div className="mb-7 text-center">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-purple-300/20 bg-purple-500/10">
+                      <UserRound size={24} className="text-purple-200" />
+                    </div>
+
+                    <p className="text-[10px] font-bold tracking-[0.24em] text-purple-300">
+                      PERSONALIZE YOUR EXPERIENCE
+                    </p>
+
+                    <h2 className="mt-2 text-xl font-extrabold">
+                      What should we call you?
+                    </h2>
+
+                    <p className="mt-2 text-sm text-gray-400">
+                      Enter your name to continue.
+                    </p>
                   </div>
 
                   <form
-                    className="cb-form"
+                    className="space-y-4"
                     onSubmit={(event) => {
                       event.preventDefault();
                       continueAsGuest();
                     }}
                   >
-                    <label htmlFor="guest-name">Your Name</label>
+                    <label
+                      htmlFor="guest-name"
+                      className="block text-xs font-bold text-purple-100/80"
+                    >
+                      YOUR NAME
+                    </label>
 
-                    <div className="cb-input-wrap">
-                      <UserRound size={19} />
+                    <div className="flex h-[54px] items-center gap-3 rounded-xl border border-purple-300/20 bg-black/30 px-4 focus-within:border-purple-400/70">
+                      <UserRound size={19} className="shrink-0 text-purple-300" />
 
                       <input
                         id="guest-name"
@@ -293,28 +402,38 @@ export default function App() {
                         placeholder="Enter your name"
                         value={name}
                         maxLength={40}
+                        autoComplete="name"
                         onChange={(event) => {
                           setName(event.target.value);
                           setError("");
                         }}
+                        className="h-full min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-gray-600"
                         required
                       />
                     </div>
 
-                    {error && <p className="cb-error">{error}</p>}
+                    {error && (
+                      <p className="rounded-lg border border-red-400/20 bg-red-500/10 p-3 text-xs text-red-300">
+                        {error}
+                      </p>
+                    )}
 
-                    <button type="submit" className="cb-submit-button">
+                    <button
+                      type="submit"
+                      className="flex min-h-[54px] w-full items-center justify-center gap-3 rounded-xl border border-purple-300/40 bg-gradient-to-r from-[#7135a3] to-[#a044c5] px-4 text-sm font-extrabold tracking-wide text-white shadow-[0_8px_28px_rgba(147,51,234,0.22)] transition active:scale-[0.98]"
+                    >
                       ENTER CHITROBARI
                       <ArrowRight size={19} />
                     </button>
                   </form>
 
                   <button
-                    className="cb-back-button"
+                    type="button"
                     onClick={() => {
                       setStep("notice");
                       setError("");
                     }}
+                    className="mt-5 w-full py-2 text-xs font-semibold text-gray-400 transition hover:text-white"
                   >
                     ← Back
                   </button>
@@ -322,12 +441,19 @@ export default function App() {
               )}
             </div>
 
-            <footer className="cb-footer">
-              <p>CHITROBARI</p>
-              <span>ENTERTAINMENT • MOVIES • WEB SERIES</span>
-              <small>
+            {/* Footer */}
+            <footer className="mt-7 text-center">
+              <p className="text-[11px] font-black tracking-[0.35em] text-purple-100/70">
+                CHITROBARI
+              </p>
+
+              <p className="mt-2 text-[9px] tracking-wider text-gray-500">
+                ENTERTAINMENT • MOVIES • WEB SERIES
+              </p>
+
+              <p className="mt-2 text-[9px] text-gray-600">
                 © {new Date().getFullYear()} ChitroBari. All rights reserved.
-              </small>
+              </p>
             </footer>
           </section>
         </main>
