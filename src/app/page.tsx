@@ -61,7 +61,7 @@ export default function LoginPage() {
         void authClient.signIn.social({
           provider: "google",
           callbackURL: "/auth/callback",
-        }).catch((err) => {
+        }).catch((err: unknown) => {
           if (poll !== undefined) window.clearInterval(poll);
           console.error("Native Google login error:", err);
           setLoading(false);
