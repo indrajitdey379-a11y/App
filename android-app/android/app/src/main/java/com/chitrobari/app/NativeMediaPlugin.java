@@ -3,6 +3,7 @@ package com.chitrobari.app;
 
 import android.app.Dialog;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Environment;
 import android.view.Window;
@@ -15,10 +16,10 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 import androidx.work.Data;
+import androidx.work.ExistingWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
-import androidx.work.ExistingWorkPolicy;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -35,8 +36,19 @@ import java.util.UUID;
 @CapacitorPlugin(name = "NativeMedia")
 public class NativeMediaPlugin extends Plugin {
 
+    private static final String PREFS_NAME = "chitrobari_download_state";
+    private static final String PAUSED_PREFIX = "paused_";
+    private static final String RESUMED_PREFIX = "resumed_";
+
     private ExoPlayer player;
     private Dialog playerDialog;
+
+    private SharedPreferences getDownloadPrefs() {
+        return getContext().getSharedPreferences(
+            PREFS_NAME,
+            android.content.Context.MODE_PRIVATE
+        );
+    }
 
     @PluginMethod
     public void openStream(PluginCall call) {
@@ -81,9 +93,7 @@ public class NativeMediaPlugin extends Plugin {
                 player.prepare();
                 player.play();
 
-                playerDialog.setOnDismissListener(
-                    dialog -> releasePlayer()
-                );
+                playerDialog.setOnDismissListener(dialog -> releasePlayer());
 
                 call.resolve();
 
@@ -124,7 +134,6 @@ public class NativeMediaPlugin extends Plugin {
 
         JSObject result = new JSObject();
         result.put("downloadId", request.getId().toString());
-
         call.resolve(result);
     }
 
@@ -132,18 +141,23 @@ public class NativeMediaPlugin extends Plugin {
     public void getDownloads(PluginCall call) {
         WorkManager workManager = WorkManager.getInstance(getContext());
 
-        workManager
-            .getWorkInfosByTag("chitrobari_download")
+        workManager.getWorkInfosByTag("chitrobari_download")
             .addListener(() -> {
                 try {
                     List<WorkInfo> infos =
-                        workManager
-                            .getWorkInfosByTag("chitrobari_download")
-                            .get();
+                        workManager.getWorkInfosByTag("chitrobari_download").get();
 
                     JSArray downloads = new JSArray();
+                    SharedPreferences prefs = getDownloadPrefs();
 
                     for (WorkInfo info : infos) {
+                        String id = info.getId().toString();
+
+                        // Hide the old record after a resumed task is created.
+                        if (prefs.getBoolean(RESUMED_PREFIX + id, false)) {
+                            continue;
+                        }
+
                         Set<String> tags = info.getTags();
 
                         String title = "ChitroBari";
@@ -153,9 +167,7 @@ public class NativeMediaPlugin extends Plugin {
                             if (tag.startsWith("cb_title:")) {
                                 title = tag.substring("cb_title:".length());
                             } else if (tag.startsWith("cb_filename:")) {
-                                fileName = tag.substring(
-                                    "cb_filename:".length()
-                                );
+                                fileName = tag.substring("cb_filename:".length());
                             }
                         }
 
@@ -174,12 +186,6 @@ public class NativeMediaPlugin extends Plugin {
                             progress.getLong("totalBytes", 0)
                         );
 
-                        JSObject item = new JSObject();
-
-                        item.put("id", info.getId().toString());
-                        item.put("title", title);
-                        item.put("fileName", fileName);
-
                         String status;
 
                         switch (info.getState()) {
@@ -192,7 +198,9 @@ public class NativeMediaPlugin extends Plugin {
                                 break;
 
                             case CANCELLED:
-                                status = "cancelled";
+                                status = prefs.getBoolean(PAUSED_PREFIX + id, false)
+                                    ? "paused"
+                                    : "cancelled";
                                 break;
 
                             case FAILED:
@@ -204,6 +212,10 @@ public class NativeMediaPlugin extends Plugin {
                                 break;
                         }
 
+                        JSObject item = new JSObject();
+                        item.put("id", id);
+                        item.put("title", title);
+                        item.put("fileName", fileName);
                         item.put("status", status);
 
                         int progressPercent =
@@ -227,7 +239,6 @@ public class NativeMediaPlugin extends Plugin {
 
                     JSObject result = new JSObject();
                     result.put("downloads", downloads);
-
                     call.resolve(result);
 
                 } catch (Exception e) {
@@ -246,8 +257,8 @@ public class NativeMediaPlugin extends Plugin {
         }
 
         try {
-            File moviesDirectory = getContext()
-                .getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+            File moviesDirectory =
+                getContext().getExternalFilesDir(Environment.DIRECTORY_MOVIES);
 
             if (moviesDirectory == null) {
                 call.reject("Download directory is unavailable");
@@ -257,8 +268,7 @@ public class NativeMediaPlugin extends Plugin {
             File file = new File(savedPath).getCanonicalFile();
             File allowedDirectory = moviesDirectory.getCanonicalFile();
 
-            String allowedPath = allowedDirectory.getPath()
-                + File.separator;
+            String allowedPath = allowedDirectory.getPath() + File.separator;
 
             if (!file.getPath().startsWith(allowedPath)) {
                 call.reject("Invalid download file location");
@@ -278,8 +288,8 @@ public class NativeMediaPlugin extends Plugin {
 
             String extension = "";
             String name = file.getName();
-
             int dot = name.lastIndexOf(".");
+
             if (dot >= 0) {
                 extension = name.substring(dot + 1).toLowerCase();
             }
@@ -291,23 +301,18 @@ public class NativeMediaPlugin extends Plugin {
                 case "m4v":
                     mimeType = "video/mp4";
                     break;
-
                 case "mkv":
                     mimeType = "video/x-matroska";
                     break;
-
                 case "webm":
                     mimeType = "video/webm";
                     break;
-
                 case "avi":
                     mimeType = "video/x-msvideo";
                     break;
-
                 case "mov":
                     mimeType = "video/quicktime";
                     break;
-
                 default:
                     mimeType = "video/*";
                     break;
@@ -339,14 +344,11 @@ public class NativeMediaPlugin extends Plugin {
 
         try {
             UUID downloadId = UUID.fromString(id);
-
-            WorkManager workManager =
-                WorkManager.getInstance(getContext());
+            WorkManager workManager = WorkManager.getInstance(getContext());
 
             workManager.getWorkInfoById(downloadId).addListener(() -> {
                 try {
-                    WorkInfo info =
-                        workManager.getWorkInfoById(downloadId).get();
+                    WorkInfo info = workManager.getWorkInfoById(downloadId).get();
 
                     if (info == null) {
                         call.reject("Download not found");
@@ -360,8 +362,11 @@ public class NativeMediaPlugin extends Plugin {
                         return;
                     }
 
-                    workManager.cancelWorkById(downloadId);
+                    getDownloadPrefs().edit()
+                        .putBoolean(PAUSED_PREFIX + id, true)
+                        .apply();
 
+                    workManager.cancelWorkById(downloadId);
                     call.resolve();
 
                 } catch (Exception e) {
@@ -385,39 +390,38 @@ public class NativeMediaPlugin extends Plugin {
 
         try {
             UUID oldId = UUID.fromString(id);
-
-            WorkManager workManager =
-                WorkManager.getInstance(getContext());
+            WorkManager workManager = WorkManager.getInstance(getContext());
 
             workManager.getWorkInfoById(oldId).addListener(() -> {
                 try {
-                    WorkInfo oldInfo =
-                        workManager.getWorkInfoById(oldId).get();
+                    WorkInfo oldInfo = workManager.getWorkInfoById(oldId).get();
 
                     if (oldInfo == null) {
                         call.reject("Download record not found");
                         return;
                     }
 
+                    boolean wasPaused = getDownloadPrefs().getBoolean(
+                        PAUSED_PREFIX + id,
+                        false
+                    );
+
+                    if (!wasPaused && oldInfo.getState() != WorkInfo.State.FAILED) {
+                        call.reject("Only paused or failed downloads can resume");
+                        return;
+                    }
+
                     if (oldInfo.getState() != WorkInfo.State.CANCELLED
                             && oldInfo.getState() != WorkInfo.State.FAILED) {
-                        call.reject("Only paused or failed downloads can resume");
+                        call.reject("Download is not ready to resume");
                         return;
                     }
 
                     Data oldInput = oldInfo.getInputData();
 
-                    String url = oldInput.getString(
-                        DownloadWorker.KEY_URL
-                    );
-
-                    String fileName = oldInput.getString(
-                        DownloadWorker.KEY_FILE_NAME
-                    );
-
-                    String title = oldInput.getString(
-                        DownloadWorker.KEY_TITLE
-                    );
+                    String url = oldInput.getString(DownloadWorker.KEY_URL);
+                    String fileName = oldInput.getString(DownloadWorker.KEY_FILE_NAME);
+                    String title = oldInput.getString(DownloadWorker.KEY_TITLE);
 
                     if (url == null || fileName == null) {
                         call.reject("Original download information is missing");
@@ -439,14 +443,18 @@ public class NativeMediaPlugin extends Plugin {
                             .build();
 
                     workManager.enqueueUniqueWork(
-                        "cb_resume_" + oldId.toString(),
+                        "cb_resume_" + oldId,
                         ExistingWorkPolicy.REPLACE,
                         request
                     );
 
+                    getDownloadPrefs().edit()
+                        .remove(PAUSED_PREFIX + id)
+                        .putBoolean(RESUMED_PREFIX + id, true)
+                        .apply();
+
                     JSObject result = new JSObject();
                     result.put("downloadId", request.getId().toString());
-
                     call.resolve(result);
 
                 } catch (Exception e) {
@@ -463,17 +471,19 @@ public class NativeMediaPlugin extends Plugin {
     public void cancelDownload(PluginCall call) {
         String id = call.getString("downloadId");
 
-        try {
-            if (id == null || id.trim().isEmpty()) {
-                call.reject("Download ID is missing");
-                return;
-            }
+        if (id == null || id.trim().isEmpty()) {
+            call.reject("Download ID is missing");
+            return;
+        }
 
+        try {
             UUID downloadId = UUID.fromString(id);
 
-            WorkManager.getInstance(getContext())
-                .cancelWorkById(downloadId);
+            getDownloadPrefs().edit()
+                .remove(PAUSED_PREFIX + id)
+                .apply();
 
+            WorkManager.getInstance(getContext()).cancelWorkById(downloadId);
             call.resolve();
 
         } catch (Exception e) {
@@ -491,7 +501,6 @@ public class NativeMediaPlugin extends Plugin {
             player.release();
             player = null;
         }
-
         playerDialog = null;
     }
 
