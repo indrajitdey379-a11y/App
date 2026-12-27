@@ -2216,3 +2216,20 @@ button {
     transition: none;
   }
 }
+/* CHITROBARI - MOBILE HEADER SAFE AREA FIX */
+
+.cb-site-header {
+  top: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Keep page content below the fixed header */
+.cb-site-header + div {
+  height: calc(84px + env(safe-area-inset-top, 0px)) !important;
+}
+
+@media (max-width: 640px) {
+  .cb-site-header + div {
+    height: calc(62px + env(safe-area-inset-top, 0px)) !important;
+  }
+}
