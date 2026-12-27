@@ -18,6 +18,7 @@ import androidx.work.Data;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
+import androidx.work.ExistingWorkPolicy;
 
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -328,6 +329,137 @@ public class NativeMediaPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void pauseDownload(PluginCall call) {
+        String id = call.getString("downloadId");
+
+        if (id == null || id.trim().isEmpty()) {
+            call.reject("Download ID is missing");
+            return;
+        }
+
+        try {
+            UUID downloadId = UUID.fromString(id);
+
+            WorkManager workManager =
+                WorkManager.getInstance(getContext());
+
+            workManager.getWorkInfoById(downloadId).addListener(() -> {
+                try {
+                    WorkInfo info =
+                        workManager.getWorkInfoById(downloadId).get();
+
+                    if (info == null) {
+                        call.reject("Download not found");
+                        return;
+                    }
+
+                    if (info.getState() == WorkInfo.State.SUCCEEDED
+                            || info.getState() == WorkInfo.State.FAILED
+                            || info.getState() == WorkInfo.State.CANCELLED) {
+                        call.reject("This download cannot be paused");
+                        return;
+                    }
+
+                    workManager.cancelWorkById(downloadId);
+
+                    call.resolve();
+
+                } catch (Exception e) {
+                    call.reject("Unable to pause download", e);
+                }
+            }, ContextCompat.getMainExecutor(getContext()));
+
+        } catch (Exception e) {
+            call.reject("Invalid download ID", e);
+        }
+    }
+
+    @PluginMethod
+    public void resumeDownload(PluginCall call) {
+        String id = call.getString("downloadId");
+
+        if (id == null || id.trim().isEmpty()) {
+            call.reject("Download ID is missing");
+            return;
+        }
+
+        try {
+            UUID oldId = UUID.fromString(id);
+
+            WorkManager workManager =
+                WorkManager.getInstance(getContext());
+
+            workManager.getWorkInfoById(oldId).addListener(() -> {
+                try {
+                    WorkInfo oldInfo =
+                        workManager.getWorkInfoById(oldId).get();
+
+                    if (oldInfo == null) {
+                        call.reject("Download record not found");
+                        return;
+                    }
+
+                    if (oldInfo.getState() != WorkInfo.State.CANCELLED
+                            && oldInfo.getState() != WorkInfo.State.FAILED) {
+                        call.reject("Only paused or failed downloads can resume");
+                        return;
+                    }
+
+                    Data oldInput = oldInfo.getInputData();
+
+                    String url = oldInput.getString(
+                        DownloadWorker.KEY_URL
+                    );
+
+                    String fileName = oldInput.getString(
+                        DownloadWorker.KEY_FILE_NAME
+                    );
+
+                    String title = oldInput.getString(
+                        DownloadWorker.KEY_TITLE
+                    );
+
+                    if (url == null || fileName == null) {
+                        call.reject("Original download information is missing");
+                        return;
+                    }
+
+                    Data newInput = new Data.Builder()
+                        .putString(DownloadWorker.KEY_URL, url)
+                        .putString(DownloadWorker.KEY_FILE_NAME, fileName)
+                        .putString(DownloadWorker.KEY_TITLE, title)
+                        .build();
+
+                    OneTimeWorkRequest request =
+                        new OneTimeWorkRequest.Builder(DownloadWorker.class)
+                            .setInputData(newInput)
+                            .addTag("chitrobari_download")
+                            .addTag("cb_title:" + (title == null ? "ChitroBari" : title))
+                            .addTag("cb_filename:" + fileName)
+                            .build();
+
+                    workManager.enqueueUniqueWork(
+                        "cb_resume_" + oldId.toString(),
+                        ExistingWorkPolicy.REPLACE,
+                        request
+                    );
+
+                    JSObject result = new JSObject();
+                    result.put("downloadId", request.getId().toString());
+
+                    call.resolve(result);
+
+                } catch (Exception e) {
+                    call.reject("Unable to resume download", e);
+                }
+            }, ContextCompat.getMainExecutor(getContext()));
+
+        } catch (Exception e) {
+            call.reject("Invalid download ID", e);
+        }
+    }
+
+    @PluginMethod
     public void cancelDownload(PluginCall call) {
         String id = call.getString("downloadId");
 
@@ -347,16 +479,6 @@ public class NativeMediaPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Invalid download ID", e);
         }
-    }
-
-    @PluginMethod
-    public void pauseDownload(PluginCall call) {
-        call.reject("Pause support is not implemented yet");
-    }
-
-    @PluginMethod
-    public void resumeDownload(PluginCall call) {
-        call.reject("Resume support is not implemented yet");
     }
 
     @PluginMethod
