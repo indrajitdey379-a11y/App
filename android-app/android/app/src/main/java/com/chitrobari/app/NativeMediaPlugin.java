@@ -118,17 +118,20 @@ public class NativeMediaPlugin extends Plugin {
 
         JSObject result = new JSObject();
         result.put("downloadId", request.getId().toString());
+
         call.resolve(result);
     }
 
     @PluginMethod
     public void getDownloads(PluginCall call) {
-        WorkManager.getInstance(getContext())
+        WorkManager workManager = WorkManager.getInstance(getContext());
+
+        workManager
             .getWorkInfosByTag("chitrobari_download")
             .addListener(() -> {
                 try {
                     List<WorkInfo> infos =
-                        WorkManager.getInstance(getContext())
+                        workManager
                             .getWorkInfosByTag("chitrobari_download")
                             .get();
 
@@ -136,6 +139,7 @@ public class NativeMediaPlugin extends Plugin {
 
                     for (WorkInfo info : infos) {
                         Set<String> tags = info.getTags();
+
                         String title = "ChitroBari";
                         String fileName = "";
 
@@ -143,13 +147,30 @@ public class NativeMediaPlugin extends Plugin {
                             if (tag.startsWith("cb_title:")) {
                                 title = tag.substring("cb_title:".length());
                             } else if (tag.startsWith("cb_filename:")) {
-                                fileName = tag.substring("cb_filename:".length());
+                                fileName = tag.substring(
+                                    "cb_filename:".length()
+                                );
                             }
                         }
 
                         Data progress = info.getProgress();
+                        Data output = info.getOutputData();
+
+                        String savedPath =
+                            output.getString("savedPath");
+
+                        long downloadedBytes = output.getLong(
+                            "downloadedBytes",
+                            progress.getLong("downloadedBytes", 0)
+                        );
+
+                        long totalBytes = output.getLong(
+                            "totalBytes",
+                            progress.getLong("totalBytes", 0)
+                        );
 
                         JSObject item = new JSObject();
+
                         item.put("id", info.getId().toString());
                         item.put("title", title);
                         item.put("fileName", fileName);
@@ -160,15 +181,19 @@ public class NativeMediaPlugin extends Plugin {
                             case RUNNING:
                                 status = "downloading";
                                 break;
+
                             case SUCCEEDED:
                                 status = "completed";
                                 break;
+
                             case CANCELLED:
                                 status = "cancelled";
                                 break;
+
                             case FAILED:
                                 status = "failed";
                                 break;
+
                             default:
                                 status = "queued";
                                 break;
@@ -176,30 +201,28 @@ public class NativeMediaPlugin extends Plugin {
 
                         item.put("status", status);
 
-                        item.put(
-                            "progress",
+                        int progressPercent =
                             info.getState() == WorkInfo.State.SUCCEEDED
                                 ? 100
                                 : progress.getInt(
-                                    DownloadWorker.KEY_PROGRESS, 0
-                                )
-                        );
+                                    DownloadWorker.KEY_PROGRESS,
+                                    0
+                                );
 
-                        item.put(
-                            "downloadedBytes",
-                            progress.getLong("downloadedBytes", 0)
-                        );
+                        item.put("progress", progressPercent);
+                        item.put("downloadedBytes", downloadedBytes);
+                        item.put("totalBytes", totalBytes);
 
-                        item.put(
-                            "totalBytes",
-                            progress.getLong("totalBytes", 0)
-                        );
+                        if (savedPath != null) {
+                            item.put("savedPath", savedPath);
+                        }
 
                         downloads.put(item);
                     }
 
                     JSObject result = new JSObject();
                     result.put("downloads", downloads);
+
                     call.resolve(result);
 
                 } catch (Exception e) {
@@ -213,6 +236,11 @@ public class NativeMediaPlugin extends Plugin {
         String id = call.getString("downloadId");
 
         try {
+            if (id == null || id.trim().isEmpty()) {
+                call.reject("Download ID is missing");
+                return;
+            }
+
             UUID downloadId = UUID.fromString(id);
 
             WorkManager.getInstance(getContext())
