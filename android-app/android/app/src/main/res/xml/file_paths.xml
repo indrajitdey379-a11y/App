@@ -2,16 +2,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <external-path
-        name="external_storage"
-        path="." />
-
     <external-files-path
-        name="chitrobari_downloads"
+        name="external_movies"
         path="Movies/" />
 
     <cache-path
-        name="app_cache"
+        name="cache"
+        path="." />
+
+    <files-path
+        name="internal_files"
         path="." />
 
 </paths>
