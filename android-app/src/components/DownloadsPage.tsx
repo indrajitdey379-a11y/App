@@ -11,6 +11,7 @@ import {
   Loader2,
   Film,
   HardDrive,
+  Play,
 } from "lucide-react";
 
 import NativeMedia, { type DownloadTask } from "../lib/native-media";
@@ -18,6 +19,13 @@ import NativeMedia, { type DownloadTask } from "../lib/native-media";
 interface Props {
   onBack: () => void;
 }
+
+type NativeMediaWithFileOpener = typeof NativeMedia & {
+  openDownloadedFile(options: { savedPath: string }): Promise<void>;
+};
+
+const MediaWithFileOpener =
+  NativeMedia as NativeMediaWithFileOpener;
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
@@ -54,6 +62,7 @@ export default function DownloadsPage({ onBack }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
 
   const loadDownloads = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
@@ -118,6 +127,32 @@ export default function DownloadsPage({ onBack }: Props) {
     }
   }
 
+  async function openDownloadedFile(item: DownloadTask) {
+    if (opening) return;
+
+    if (!item.savedPath) {
+      setError("Saved file path is unavailable. Please check the download record.");
+      return;
+    }
+
+    setOpening(item.id);
+    setError("");
+
+    try {
+      await MediaWithFileOpener.openDownloadedFile({
+        savedPath: item.savedPath,
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to open this video."
+      );
+    } finally {
+      setOpening(null);
+    }
+  }
+
   const activeDownloads = downloads.filter(
     (item) =>
       item.status === "downloading" ||
@@ -144,6 +179,7 @@ export default function DownloadsPage({ onBack }: Props) {
       item.status === "paused";
 
     const isCompleted = item.status === "completed";
+    const isOpening = opening === item.id;
 
     return (
       <article className="rounded-2xl border border-white/10 bg-[#151720] p-4">
@@ -208,9 +244,31 @@ export default function DownloadsPage({ onBack }: Props) {
         )}
 
         {isCompleted && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-emerald-400">
-            <CheckCircle2 size={15} />
-            Download completed successfully
+          <div className="mt-4">
+            <div className="flex items-center gap-2 text-xs text-emerald-400">
+              <CheckCircle2 size={15} />
+              Download completed successfully
+            </div>
+
+            <button
+              type="button"
+              disabled={!item.savedPath || isOpening}
+              onClick={() => void openDownloadedFile(item)}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {isOpening ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <Play size={16} />
+              )}
+              {isOpening ? "OPENING..." : "OPEN VIDEO"}
+            </button>
+
+            {!item.savedPath && (
+              <p className="mt-2 text-[10px] text-amber-400">
+                File path is unavailable for this download.
+              </p>
+            )}
           </div>
         )}
 
