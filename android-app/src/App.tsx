@@ -8,6 +8,7 @@ import {
   Film,
   LogOut,
   LockKeyhole,
+  Download,
 } from "lucide-react";
 
 import {
@@ -20,6 +21,7 @@ import InternetStatus from "./components/InternetStatus";
 import HomePage from "./components/HomePage";
 import MediaDetailPage from "./components/media/MediaDetailPage";
 import WatchActionPage from "./components/WatchActionPage";
+import DownloadsPage from "./components/DownloadsPage";
 
 import type { Media } from "./types/media";
 import type { Variant } from "./lib/android-detail-api";
@@ -50,8 +52,9 @@ export default function App() {
   const [selectedMedia, setSelectedMedia] = useState<Media | null>(null);
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [fileError, setFileError] = useState("");
+  const [showDownloads, setShowDownloads] = useState(false);
 
-  // Check saved Guest session before showing any login screen.
+  // Check saved Guest session.
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -186,6 +189,7 @@ export default function App() {
     setSelectedMedia(null);
     setSelectedFile(null);
     setFileError("");
+    setShowDownloads(false);
     setError("");
     setStep("notice");
   }
@@ -230,7 +234,7 @@ export default function App() {
     ? String(selectedMedia._id || selectedMedia.slug || "")
     : "";
 
-  // Prevent the old Guest page from flashing during session checking.
+  // Prevent Guest page flash.
   if (step === "checking") {
     return (
       <main className="fixed inset-0 flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#080611] text-white">
@@ -272,7 +276,6 @@ export default function App() {
           </div>
 
           <section className="relative z-10 mx-auto flex w-full max-w-md flex-col">
-            {/* Brand */}
             <header className="mb-7 flex flex-col items-center text-center">
               <div className="mb-4 flex h-[68px] w-[68px] items-center justify-center rounded-[22px] border border-purple-300/30 bg-gradient-to-br from-purple-500/20 to-fuchsia-500/10 shadow-[0_0_35px_rgba(147,51,234,0.16)]">
                 <Film size={38} strokeWidth={1.8} className="text-purple-100" />
@@ -293,7 +296,6 @@ export default function App() {
               </div>
             </header>
 
-            {/* Guest card */}
             <div className="rounded-[25px] border border-purple-300/20 bg-[#100b1c]/90 p-6 shadow-[0_22px_65px_rgba(0,0,0,0.48)] backdrop-blur-xl sm:p-7">
               {step === "notice" && (
                 <>
@@ -441,7 +443,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Footer */}
             <footer className="mt-7 text-center">
               <p className="text-[11px] font-black tracking-[0.35em] text-purple-100/70">
                 CHITROBARI
@@ -478,17 +479,36 @@ export default function App() {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={logoutGuest}
-              className="flex shrink-0 items-center gap-2 rounded-lg border border-red-500/30 bg-red-950/30 px-3 py-2 text-[10px] font-black text-red-200"
-            >
-              <LogOut size={14} />
-              EXIT
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDownloads(true);
+                  setSelectedFile(null);
+                  setSelectedMedia(null);
+                }}
+                className="flex items-center gap-2 rounded-lg border border-blue-500/30 bg-blue-950/30 px-3 py-2 text-[10px] font-black text-blue-200"
+              >
+                <Download size={14} />
+                DOWNLOADS
+              </button>
+
+              <button
+                type="button"
+                onClick={logoutGuest}
+                className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-950/30 px-3 py-2 text-[10px] font-black text-red-200"
+              >
+                <LogOut size={14} />
+                EXIT
+              </button>
+            </div>
           </div>
 
-          {selectedFile ? (
+          {showDownloads ? (
+            <DownloadsPage
+              onBack={() => setShowDownloads(false)}
+            />
+          ) : selectedFile ? (
             <WatchActionPage
               fileId={selectedFile.variant.id}
               title={selectedFile.title}
