@@ -2,10 +2,12 @@
 package com.chitrobari.app;
 
 import android.app.Dialog;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Environment;
+import android.provider.MediaStore;
 import android.view.Window;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -29,6 +31,8 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.OutputStream;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -153,7 +157,6 @@ public class NativeMediaPlugin extends Plugin {
                     for (WorkInfo info : infos) {
                         String id = info.getId().toString();
 
-                        // Hide the old record after a resumed task is created.
                         if (prefs.getBoolean(RESUMED_PREFIX + id, false)) {
                             continue;
                         }
@@ -192,21 +195,17 @@ public class NativeMediaPlugin extends Plugin {
                             case RUNNING:
                                 status = "downloading";
                                 break;
-
                             case SUCCEEDED:
                                 status = "completed";
                                 break;
-
                             case CANCELLED:
                                 status = prefs.getBoolean(PAUSED_PREFIX + id, false)
                                     ? "paused"
                                     : "cancelled";
                                 break;
-
                             case FAILED:
                                 status = "failed";
                                 break;
-
                             default:
                                 status = "queued";
                                 break;
@@ -221,10 +220,7 @@ public class NativeMediaPlugin extends Plugin {
                         int progressPercent =
                             info.getState() == WorkInfo.State.SUCCEEDED
                                 ? 100
-                                : progress.getInt(
-                                    DownloadWorker.KEY_PROGRESS,
-                                    0
-                                );
+                                : progress.getInt(DownloadWorker.KEY_PROGRESS, 0);
 
                         item.put("progress", progressPercent);
                         item.put("downloadedBytes", downloadedBytes);
@@ -257,26 +253,10 @@ public class NativeMediaPlugin extends Plugin {
         }
 
         try {
-            File moviesDirectory =
-                getContext().getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+            File file = getValidatedDownloadFile(savedPath);
 
-            if (moviesDirectory == null) {
-                call.reject("Download directory is unavailable");
-                return;
-            }
-
-            File file = new File(savedPath).getCanonicalFile();
-            File allowedDirectory = moviesDirectory.getCanonicalFile();
-
-            String allowedPath = allowedDirectory.getPath() + File.separator;
-
-            if (!file.getPath().startsWith(allowedPath)) {
-                call.reject("Invalid download file location");
-                return;
-            }
-
-            if (!file.exists() || !file.isFile()) {
-                call.reject("Downloaded file not found");
+            if (file == null) {
+                call.reject("Downloaded file not found or invalid");
                 return;
             }
 
@@ -286,40 +266,8 @@ public class NativeMediaPlugin extends Plugin {
                 file
             );
 
-            String extension = "";
-            String name = file.getName();
-            int dot = name.lastIndexOf(".");
-
-            if (dot >= 0) {
-                extension = name.substring(dot + 1).toLowerCase();
-            }
-
-            String mimeType;
-
-            switch (extension) {
-                case "mp4":
-                case "m4v":
-                    mimeType = "video/mp4";
-                    break;
-                case "mkv":
-                    mimeType = "video/x-matroska";
-                    break;
-                case "webm":
-                    mimeType = "video/webm";
-                    break;
-                case "avi":
-                    mimeType = "video/x-msvideo";
-                    break;
-                case "mov":
-                    mimeType = "video/quicktime";
-                    break;
-                default:
-                    mimeType = "video/*";
-                    break;
-            }
-
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(uri, mimeType);
+            intent.setDataAndType(uri, getMimeType(file));
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
             getActivity().startActivity(
@@ -330,6 +278,142 @@ public class NativeMediaPlugin extends Plugin {
 
         } catch (Exception e) {
             call.reject("Unable to open downloaded file", e);
+        }
+    }
+
+    @PluginMethod
+    public void saveToGallery(PluginCall call) {
+        String savedPath = call.getString("savedPath");
+
+        if (savedPath == null || savedPath.trim().isEmpty()) {
+            call.reject("Downloaded file path is missing");
+            return;
+        }
+
+        Uri destination = null;
+
+        try {
+            File source = getValidatedDownloadFile(savedPath);
+
+            if (source == null) {
+                call.reject("Downloaded file not found or invalid");
+                return;
+            }
+
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, source.getName());
+            values.put(MediaStore.MediaColumns.MIME_TYPE, getMimeType(source));
+            values.put(
+                MediaStore.MediaColumns.RELATIVE_PATH,
+                Environment.DIRECTORY_MOVIES + "/ChitroBari"
+            );
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+            destination = getContext().getContentResolver().insert(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                values
+            );
+
+            if (destination == null) {
+                call.reject("Unable to create Gallery file");
+                return;
+            }
+
+            try (
+                FileInputStream input = new FileInputStream(source);
+                OutputStream output = getContext()
+                    .getContentResolver()
+                    .openOutputStream(destination)
+            ) {
+                if (output == null) {
+                    throw new IllegalStateException(
+                        "Gallery output unavailable"
+                    );
+                }
+
+                byte[] buffer = new byte[64 * 1024];
+                int count;
+
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+
+                output.flush();
+            }
+
+            ContentValues completed = new ContentValues();
+            completed.put(MediaStore.MediaColumns.IS_PENDING, 0);
+
+            getContext().getContentResolver().update(
+                destination,
+                completed,
+                null,
+                null
+            );
+
+            JSObject result = new JSObject();
+            result.put("uri", destination.toString());
+            result.put("message", "Saved to Gallery");
+            call.resolve(result);
+
+        } catch (Exception e) {
+            if (destination != null) {
+                getContext().getContentResolver().delete(
+                    destination,
+                    null,
+                    null
+                );
+            }
+
+            call.reject("Unable to save video to Gallery", e);
+        }
+    }
+
+    private File getValidatedDownloadFile(String savedPath) throws Exception {
+        File directory = getContext().getExternalFilesDir(
+            Environment.DIRECTORY_MOVIES
+        );
+
+        if (directory == null) {
+            return null;
+        }
+
+        File file = new File(savedPath).getCanonicalFile();
+        File allowedDirectory = directory.getCanonicalFile();
+
+        String allowedPath =
+            allowedDirectory.getPath() + File.separator;
+
+        if (!file.getPath().startsWith(allowedPath)) {
+            return null;
+        }
+
+        if (!file.exists() || !file.isFile() || file.length() <= 0) {
+            return null;
+        }
+
+        return file;
+    }
+
+    private String getMimeType(File file) {
+        String name = file.getName().toLowerCase();
+        int dot = name.lastIndexOf(".");
+        String extension = dot >= 0 ? name.substring(dot + 1) : "";
+
+        switch (extension) {
+            case "mp4":
+            case "m4v":
+                return "video/mp4";
+            case "mkv":
+                return "video/x-matroska";
+            case "webm":
+                return "video/webm";
+            case "avi":
+                return "video/x-msvideo";
+            case "mov":
+                return "video/quicktime";
+            default:
+                return "video/*";
         }
     }
 
@@ -350,12 +434,8 @@ public class NativeMediaPlugin extends Plugin {
                 try {
                     WorkInfo info = workManager.getWorkInfoById(downloadId).get();
 
-                    if (info == null) {
-                        call.reject("Download not found");
-                        return;
-                    }
-
-                    if (info.getState() == WorkInfo.State.SUCCEEDED
+                    if (info == null
+                            || info.getState() == WorkInfo.State.SUCCEEDED
                             || info.getState() == WorkInfo.State.FAILED
                             || info.getState() == WorkInfo.State.CANCELLED) {
                         call.reject("This download cannot be paused");
@@ -489,11 +569,6 @@ public class NativeMediaPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Invalid download ID", e);
         }
-    }
-
-    @PluginMethod
-    public void saveToGallery(PluginCall call) {
-        call.reject("Gallery save support is not implemented yet");
     }
 
     private void releasePlayer() {
