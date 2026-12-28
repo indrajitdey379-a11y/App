@@ -1,5 +1,11 @@
 
-import { useEffect, useState, type ReactNode, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type KeyboardEvent,
+} from "react";
 import {
   Star,
   Calendar,
@@ -92,7 +98,9 @@ async function getTMDBPoster(
 
   request.then((data) => {
     if (!data || (!data.poster && !data.backdrop)) {
-      if (posterCache.get(key) === request) posterCache.delete(key);
+      if (posterCache.get(key) === request) {
+        posterCache.delete(key);
+      }
     }
   });
 
@@ -129,6 +137,10 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
   const isSeries = media.type === "series";
   const identifier = media._id || media.catalogId || media.slug || media.title;
 
+  const posterFrameRef = useRef<HTMLDivElement | null>(null);
+
+  const [shouldLoadPoster, setShouldLoadPoster] = useState(false);
+
   const [poster, setPoster] = useState(
     media.poster || media.thumbnail || ""
   );
@@ -146,6 +158,45 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
     useState<WatchlistState>("idle");
 
   const [watchlistMessage, setWatchlistMessage] = useState("");
+
+  // Load missing posters only when the card approaches the viewport.
+  useEffect(() => {
+    const existingPoster = media.poster || media.thumbnail;
+
+    if (existingPoster) {
+      setShouldLoadPoster(true);
+      return;
+    }
+
+    const element = posterFrameRef.current;
+
+    if (!element) {
+      setShouldLoadPoster(true);
+      return;
+    }
+
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldLoadPoster(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadPoster(true);
+          observer.disconnect();
+        }
+      },
+      {
+        rootMargin: "250px 0px",
+        threshold: 0.01,
+      }
+    );
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [media.poster, media.thumbnail]);
 
   useEffect(() => {
     let active = true;
@@ -165,6 +216,13 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
     }
 
     setPoster("");
+
+    if (!shouldLoadPoster) {
+      return () => {
+        active = false;
+      };
+    }
+
     setPosterLoading(true);
 
     getTMDBPoster(media.title, media.type, media.releaseYear).then((data) => {
@@ -189,6 +247,7 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
     media.poster,
     media.thumbnail,
     media.releaseYear,
+    shouldLoadPoster,
   ]);
 
   useEffect(() => {
@@ -245,7 +304,6 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
 
   return (
     <article className="relative min-w-0">
-      {/* CLICKABLE MOVIE CARD */}
       <div
         role="button"
         tabIndex={0}
@@ -254,8 +312,7 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
         aria-label={`View details for ${media.title}`}
         className="group cb-cinematic-card mx-auto block w-full min-w-0 cursor-pointer overflow-visible rounded-xl border border-white/[0.08] bg-[#11101a] transition-all duration-300 hover:-translate-y-1 active:scale-[0.99]"
       >
-        {/* POSTER */}
-        <div className="cb-poster-frame relative">
+        <div className="cb-poster-frame relative" ref={posterFrameRef}>
           <div className="cb-fire-frame" aria-hidden="true" />
 
           <div className="cb-poster-inner relative aspect-[2/3] overflow-hidden rounded-[10px] bg-[#100d19]">
@@ -326,7 +383,6 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
           </div>
         </div>
 
-        {/* MOVIE DETAILS */}
         <div className="cb-card-details space-y-2.5 p-2.5 sm:p-3">
           <h3 className="cb-title-font line-clamp-2 min-h-9 break-words text-[13px] font-black leading-5 text-white transition-colors duration-300 group-hover:text-violet-300 sm:min-h-10 sm:text-sm">
             {media.title}
@@ -374,7 +430,6 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
         </div>
       </div>
 
-      {/* GUEST WATCHLIST BUTTON */}
       <div className="relative px-2 pb-3 pt-2 sm:px-3">
         <button
           type="button"
@@ -472,29 +527,14 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
             transparent 75%
           );
           transform: translateX(-130%);
-          animation: cbWatchlistShine 2.8s ease-in-out infinite;
+          animation: none;
         }
 
-        @keyframes cbWatchlistGlow {
-          0%, 100% {
-            box-shadow: 0 0 8px rgba(249,115,22,.12), 0 0 18px rgba(249,115,22,.05);
-          }
-          50% {
-            box-shadow: 0 0 17px rgba(249,115,22,.30), 0 0 32px rgba(249,115,22,.14);
-          }
-        }
-
-        .cb-watchlist-button:not(:disabled) {
-          animation: cbWatchlistGlow 3s ease-in-out infinite;
-        }
-
-        @keyframes cbBookmarkFloat {
-          0%, 100% { transform: translateY(0) rotate(0); }
-          50% { transform: translateY(-3px) rotate(-8deg); }
+        .cb-watchlist-button:hover .cb-watchlist-shine {
+          animation: cbWatchlistShine 900ms ease-in-out;
         }
 
         .cb-bookmark-icon {
-          animation: cbBookmarkFloat 2s ease-in-out infinite;
           transition: transform 300ms ease;
         }
 
@@ -516,7 +556,9 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
           100% { transform: scale(1); box-shadow: 0 0 16px rgba(34,197,94,.18); }
         }
 
-        .cb-watchlist-added { animation: cbWatchlistSuccess 650ms ease-out; }
+        .cb-watchlist-added {
+          animation: cbWatchlistSuccess 650ms ease-out;
+        }
 
         @keyframes cbCheckPop {
           0% { transform: scale(0) rotate(-35deg); opacity: 0; }
@@ -524,7 +566,9 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
           100% { transform: scale(1) rotate(0); }
         }
 
-        .cb-check-icon { animation: cbCheckPop 450ms ease-out; }
+        .cb-check-icon {
+          animation: cbCheckPop 450ms ease-out;
+        }
 
         @keyframes cbWatchlistError {
           0%, 100% { transform: translateX(0); }
@@ -532,7 +576,9 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
           75% { transform: translateX(3px); }
         }
 
-        .cb-watchlist-error { animation: cbWatchlistError 300ms ease-in-out; }
+        .cb-watchlist-error {
+          animation: cbWatchlistError 300ms ease-in-out;
+        }
 
         .cb-watchlist-button:focus-visible {
           outline: 2px solid rgba(251,146,60,.9);
@@ -541,7 +587,6 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
 
         @media (prefers-reduced-motion: reduce) {
           .cb-watchlist-shine,
-          .cb-watchlist-button:not(:disabled),
           .cb-bookmark-icon,
           .cb-watchlist-added,
           .cb-check-icon,
