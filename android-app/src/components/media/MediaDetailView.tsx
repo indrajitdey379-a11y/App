@@ -35,6 +35,8 @@ import {
   type SeasonPack,
 } from "../../lib/android-detail-api";
 
+import AndroidTMDBCastCrew from "./AndroidTMDBCastCrew";
+
 interface Props {
   id: string;
   onSelectFile: (
@@ -45,7 +47,6 @@ interface Props {
 }
 
 const API_BASE = "https://app-zeta-ebon.vercel.app";
-const TMDB_IMAGE = "https://image.tmdb.org/t/p/";
 
 interface TMDBData {
   tmdbId: number;
@@ -228,9 +229,11 @@ function sortVariants(variants: Variant[]): Variant[] {
     const b = getVariantRank(next);
 
     if (a.hasAt !== b.hasAt) return b.hasAt ? current : next;
+
     if (b.sourceScore !== a.sourceScore) {
       return b.sourceScore > a.sourceScore ? next : current;
     }
+
     if (b.fileSize !== a.fileSize) {
       return b.fileSize > a.fileSize ? next : current;
     }
@@ -249,6 +252,7 @@ function getSourceLabel(variant: Variant): string | null {
   }
 
   const name = String(variant.fileName || "").toUpperCase();
+
   const match = name.match(
     /\b(WEB[- .]?DL|WEB[- .]?RIP|BLU[- .]?RAY|BD[- .]?RIP|HDRIP|HD[- .]?RIP|HDTV|DVDRIP|HDCAM|HDTS|CAM|REMUX)\b/
   );
@@ -261,6 +265,7 @@ function getLanguageLabel(variant: Variant): string | null {
   if (direct) return direct;
 
   const name = String(variant.fileName || "");
+
   const match = name.match(
     /\b(Hindi|Bengali|Bangla|English|Tamil|Telugu|Malayalam|Kannada|Marathi|Punjabi|Gujarati|Japanese|Korean|Chinese|Spanish|French|Arabic|Dual Audio|Multi Audio)\b/i
   );
@@ -268,6 +273,7 @@ function getLanguageLabel(variant: Variant): string | null {
   if (!match) return null;
 
   const value = match[1].toLowerCase();
+
   if (value === "bangla") return "Bengali";
 
   return value.replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -367,6 +373,7 @@ function Section({
           <h2 className="text-lg font-black text-white sm:text-xl">
             {title}
           </h2>
+
           {subtitle && (
             <p className="mt-1 text-[11px] text-gray-500">
               {subtitle}
@@ -422,6 +429,7 @@ function EpisodeBlock({
             <h3 className="font-black text-white">
               Season {season.seasonNumber}
             </h3>
+
             <p className="mt-1 text-[10px] text-gray-500">
               {episodes.length} Episodes Available
             </p>
@@ -463,6 +471,7 @@ function EpisodeBlock({
                       <h4 className="truncate text-sm font-bold text-gray-100">
                         {episode.title || `Episode ${episode.episodeNumber}`}
                       </h4>
+
                       <p className="mt-1 text-[10px] text-gray-500">
                         {variants.length} Quality Options
                       </p>
@@ -519,6 +528,7 @@ function SeasonPackBlock({
           <h3 className="font-black text-white">
             {pack.title || `Season ${pack.seasonNumber} Complete`}
           </h3>
+
           <p className="mt-1 text-[10px] text-gray-500">
             Complete Season Pack
           </p>
@@ -547,6 +557,7 @@ function formatDate(value: string | null | undefined): string {
   if (!value) return "Not Available";
 
   const date = new Date(`${value}T00:00:00`);
+
   if (Number.isNaN(date.getTime())) return value;
 
   return date.toLocaleDateString("en-IN", {
@@ -568,6 +579,7 @@ function InfoItem({
       <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
         {label}
       </p>
+
       <p className="mt-1 break-words text-sm font-semibold leading-6 text-gray-200">
         {value || "Not Available"}
       </p>
@@ -576,7 +588,7 @@ function InfoItem({
 }
 
 /* =========================================
-   TMDB INFORMATION - WEBSITE STYLE
+   TMDB INFORMATION
 ========================================= */
 
 function TMDBInformation({
@@ -606,7 +618,9 @@ function TMDBInformation({
           type,
         });
 
-        if (year) searchParams.set("year", String(year));
+        if (year) {
+          searchParams.set("year", String(year));
+        }
 
         const searchResponse = await fetch(
           `${API_BASE}/api/tmdb/poster?${searchParams.toString()}`,
@@ -685,17 +699,24 @@ function TMDBInformation({
       <section className="mb-8 rounded-3xl border border-white/10 bg-[#10131d] p-5">
         <div className="animate-pulse">
           <div className="mx-auto h-7 w-48 rounded bg-white/10" />
+
           <div className="mx-auto mt-6 max-w-[300px]">
             <div className="aspect-[2/3] rounded-2xl bg-white/10" />
           </div>
+
           <div className="mx-auto mt-5 h-8 w-3/4 rounded bg-white/10" />
           <div className="mx-auto mt-4 h-4 w-1/2 rounded bg-white/10" />
+
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[1, 2, 3, 4].map((item) => (
-              <div key={item} className="h-20 rounded-xl bg-white/10" />
+              <div
+                key={item}
+                className="h-20 rounded-xl bg-white/10"
+              />
             ))}
           </div>
         </div>
+
         <p className="mt-5 text-center text-xs text-gray-500">
           Loading TMDB information...
         </p>
@@ -707,9 +728,11 @@ function TMDBInformation({
     return (
       <section className="mb-8 rounded-3xl border border-white/10 bg-[#10131d] p-6 text-center">
         <Film size={28} className="mx-auto text-red-400" />
+
         <h2 className="mt-3 font-black text-white">
           TMDB Information
         </h2>
+
         <p className="mt-2 text-xs text-gray-500">
           {failed
             ? "TMDB information could not be matched for this title."
@@ -721,18 +744,25 @@ function TMDBInformation({
 
   const isSeries = type === "series";
   const Icon = isSeries ? Tv : Film;
+
   const languages = Array.isArray(data.spokenLanguages)
     ? data.spokenLanguages
     : [];
+
   const countries = Array.isArray(data.productionCountries)
     ? data.productionCountries
     : [];
-  const genres = Array.isArray(data.genres) ? data.genres : [];
+
+  const genres = Array.isArray(data.genres)
+    ? data.genres
+    : [];
+
   const backdrops = Array.isArray(data.backdrops)
     ? data.backdrops
     : [];
 
-  const tmdbUrl = `https://www.themoviedb.org/${isSeries ? "tv" : "movie"}/${data.tmdbId}`;
+  const tmdbUrl =
+    `https://www.themoviedb.org/${isSeries ? "tv" : "movie"}/${data.tmdbId}`;
 
   const originalLanguage =
     languages.find(
@@ -774,6 +804,7 @@ function TMDBInformation({
                   alt={`${data.title} poster`}
                   className="aspect-[2/3] w-full rounded-xl object-cover"
                 />
+
                 <div className="absolute inset-1 rounded-xl ring-1 ring-inset ring-white/10" />
               </div>
             ) : (
@@ -848,9 +879,11 @@ function TMDBInformation({
       <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
           <Star size={18} className="text-yellow-400" />
+
           <p className="mt-3 text-xl font-black text-white">
             {data.rating !== null ? data.rating.toFixed(1) : "N/A"}
           </p>
+
           <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
             TMDB Rating
           </p>
@@ -858,9 +891,11 @@ function TMDBInformation({
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
           <Users size={18} className="text-red-400" />
+
           <p className="mt-3 text-xl font-black text-white">
             {Number(data.voteCount || 0).toLocaleString("en-IN")}
           </p>
+
           <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
             Total Votes
           </p>
@@ -868,9 +903,11 @@ function TMDBInformation({
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
           <Clock3 size={18} className="text-red-400" />
+
           <p className="mt-3 text-xl font-black text-white">
             {data.runtime ? `${data.runtime}m` : "N/A"}
           </p>
+
           <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
             Runtime
           </p>
@@ -878,9 +915,11 @@ function TMDBInformation({
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
           <Award size={18} className="text-emerald-400" />
+
           <p className="mt-3 truncate text-lg font-black text-white">
             {data.status || "N/A"}
           </p>
+
           <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
             Status
           </p>
@@ -898,16 +937,19 @@ function TMDBInformation({
             label={isSeries ? "First Air Date" : "Release Date"}
             value={formatDate(data.releaseDate)}
           />
+
           {isSeries && (
             <InfoItem
               label="Last Air Date"
               value={formatDate(data.lastAirDate)}
             />
           )}
+
           <InfoItem
             label="Original Title"
             value={data.originalTitle || "Not Available"}
           />
+
           <InfoItem
             label="TMDB Rating"
             value={
@@ -916,14 +958,17 @@ function TMDBInformation({
                 : "Not Available"
             }
           />
+
           <InfoItem
             label="Total Votes"
             value={Number(data.voteCount || 0).toLocaleString("en-IN")}
           />
+
           <InfoItem
             label={isSeries ? "Episode Runtime" : "Runtime"}
             value={data.runtime ? `${data.runtime} minutes` : "Not Available"}
           />
+
           <InfoItem
             label="Status"
             value={data.status || "Not Available"}
@@ -960,6 +1005,7 @@ function TMDBInformation({
           <h4 className="text-sm font-black text-white">
             Original Language
           </h4>
+
           <p className="mt-1 text-xs text-gray-400">
             {originalLanguage}
           </p>
@@ -996,6 +1042,7 @@ function TMDBInformation({
               <h4 className="mb-3 text-xs font-black text-white">
                 Production Countries
               </h4>
+
               <div className="flex flex-wrap gap-2">
                 {countries.map((country) => (
                   <span
@@ -1013,6 +1060,7 @@ function TMDBInformation({
             <p className="text-xs font-black text-amber-300">
               Audio & Subtitle Availability
             </p>
+
             <p className="mt-2 text-[11px] leading-6 text-gray-400">
               TMDB language information does not confirm actual audio
               tracks or subtitle files inside a video. Actual availability
@@ -1041,6 +1089,7 @@ function TMDBInformation({
                   loading="lazy"
                   className="aspect-video w-full object-cover"
                 />
+
                 <p className="border-t border-white/10 px-4 py-3 text-[10px] font-bold text-gray-400">
                   BACKDROP {index + 1}
                 </p>
@@ -1081,15 +1130,18 @@ function TMDBInformation({
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
             <Film size={19} />
           </div>
+
           <div>
             <h4 className="text-sm font-black text-white">
               About This Information
             </h4>
+
             <p className="mt-2 text-[11px] leading-6 text-gray-400">
               Movie and series metadata, ratings, artwork and language
               information are provided by TMDB. Actual ChitroBari file
               availability is shown separately below.
             </p>
+
             <a
               href="https://www.themoviedb.org/"
               target="_blank"
@@ -1133,12 +1185,15 @@ export default function MediaDetailView({
         setError(err.message);
       }
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }
 
   useEffect(() => {
     const controller = new AbortController();
+
     void loadMedia(controller.signal);
 
     return () => controller.abort();
@@ -1150,10 +1205,12 @@ export default function MediaDetailView({
         <div className="mx-auto max-w-6xl">
           <div className="mb-6 flex items-center gap-3">
             <Loader2 className="animate-spin text-red-400" size={23} />
+
             <p className="text-sm font-semibold text-gray-400">
               Loading movie and file details...
             </p>
           </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {[1, 2, 3, 4].map((item) => (
               <div
@@ -1172,12 +1229,15 @@ export default function MediaDetailView({
       <div className="min-h-[250px] bg-[#090910] px-4 py-12 text-white">
         <div className="mx-auto max-w-xl rounded-2xl border border-red-500/20 bg-red-500/[0.05] p-6 text-center">
           <XCircle size={34} className="mx-auto text-red-400" />
+
           <h2 className="mt-4 text-lg font-black">
             Unable to Load Files
           </h2>
+
           <p className="mt-2 text-xs leading-6 text-gray-400">
             {error || "Media details are unavailable."}
           </p>
+
           <button
             type="button"
             onClick={() => void loadMedia()}
@@ -1236,7 +1296,7 @@ export default function MediaDetailView({
     <main className="min-h-screen bg-[#090910] px-4 pb-16 pt-5 text-white sm:px-6">
       <div className="mx-auto max-w-6xl">
 
-        {/* WEBSITE-LIKE TMDB DETAILS */}
+        {/* TMDB DETAILS */}
         <TMDBInformation
           title={media.title}
           type={media.type}
@@ -1256,9 +1316,11 @@ export default function MediaDetailView({
               <p className="text-[9px] font-black tracking-[0.25em] text-red-400">
                 CHITROBARI LIBRARY
               </p>
+
               <h2 className="mt-1 text-xl font-black text-white sm:text-2xl">
                 {isSeries ? "Episodes & Downloads" : "Available Downloads"}
               </h2>
+
               <p className="mt-1 text-[11px] text-gray-500">
                 Select your preferred quality to continue.
               </p>
@@ -1277,10 +1339,12 @@ export default function MediaDetailView({
             <div className="rounded-xl border border-white/[0.07] bg-black/20 p-3">
               <div className="flex items-center gap-2 text-gray-500">
                 <Video size={14} />
+
                 <span className="text-[9px] font-bold uppercase tracking-wider">
                   Files
                 </span>
               </div>
+
               <p className="mt-2 text-xl font-black text-white">
                 {media.fileCount ?? totalVariants}
               </p>
@@ -1289,10 +1353,12 @@ export default function MediaDetailView({
             <div className="rounded-xl border border-white/[0.07] bg-black/20 p-3">
               <div className="flex items-center gap-2 text-gray-500">
                 <MonitorPlay size={14} />
+
                 <span className="text-[9px] font-bold uppercase tracking-wider">
                   Quality Options
                 </span>
               </div>
+
               <p className="mt-2 text-xl font-black text-white">
                 {totalVariants}
               </p>
@@ -1301,10 +1367,12 @@ export default function MediaDetailView({
             <div className="col-span-2 rounded-xl border border-white/[0.07] bg-black/20 p-3 sm:col-span-1">
               <div className="flex items-center gap-2 text-gray-500">
                 <HardDrive size={14} />
+
                 <span className="text-[9px] font-bold uppercase tracking-wider">
                   Total Size
                 </span>
               </div>
+
               <p className="mt-2 text-xl font-black text-white">
                 {formatSize(media.fileSize)}
               </p>
@@ -1408,10 +1476,12 @@ export default function MediaDetailView({
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
               <ShieldCheck size={20} />
             </div>
+
             <div>
               <h3 className="text-sm font-black text-white">
                 Secure ChitroBari Links
               </h3>
+
               <p className="mt-2 text-xs leading-6 text-gray-400">
                 Choose a quality above to continue. Temporary links are
                 generated through ChitroBari when you select Stream or
@@ -1421,15 +1491,13 @@ export default function MediaDetailView({
           </div>
         </div>
 
-        {/* WEBSITE STYLE FOOTER */}
-        <div className="mt-10 border-t border-white/10 pt-7 text-center">
-          <p className="text-sm font-bold tracking-[0.18em] text-[#75b9f3]">
-            THANKS FOR VISITING
-          </p>
-          <p className="mt-2 text-[9px] font-black tracking-[0.3em] text-gray-600">
-            CHITROBARI ENTERTAINMENT
-          </p>
-        </div>
+        {/* CAST, CREW AND RELATED TITLES */}
+        <AndroidTMDBCastCrew
+          title={media.title}
+          type={media.type}
+          year={media.year}
+        />
+
       </div>
     </main>
   );
