@@ -68,7 +68,6 @@ export default function SearchPage({
   onOpenMedia,
 }: SearchPageProps) {
   const [query, setQuery] = useState("");
-  const [searchInput, setSearchInput] = useState("");
   const [items, setItems] = useState<Media[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -141,7 +140,6 @@ export default function SearchPage({
   function handleSearch(value: string) {
     const cleanValue = value.trim();
 
-    setSearchInput(cleanValue);
     setQuery(cleanValue);
     setPage(1);
     setError("");
@@ -157,6 +155,7 @@ export default function SearchPage({
     }
 
     setPage(nextPage);
+
     window.scrollTo({
       top: 0,
       behavior: "smooth",
@@ -164,10 +163,13 @@ export default function SearchPage({
   }
 
   function clearSearch() {
-    setSearchInput("");
     setQuery("");
     setPage(1);
     setItems([]);
+    setTotal(0);
+    setTotalPages(0);
+    setHasNextPage(false);
+    setHasPreviousPage(false);
     setError("");
   }
 
@@ -179,7 +181,6 @@ export default function SearchPage({
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Search heading */}
         <section className="mx-auto max-w-3xl text-center">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-red-500/25 bg-black/50 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-orange-300 shadow-lg backdrop-blur-md sm:text-xs">
             <Sparkles size={14} />
@@ -199,10 +200,11 @@ export default function SearchPage({
           </p>
         </section>
 
-        {/* Search bar */}
         <section className="mx-auto mt-8 max-w-3xl sm:mt-10">
           <div className="rounded-2xl border border-red-500/25 bg-[#090606]/85 p-2 shadow-2xl shadow-black/40 backdrop-blur-xl">
             <SearchBar
+              value={query}
+              onChange={setQuery}
               placeholder="Search movies, series, actors..."
               onSearch={handleSearch}
             />
@@ -219,7 +221,6 @@ export default function SearchPage({
           )}
         </section>
 
-        {/* Empty search state */}
         {!query && (
           <div className="mx-auto mt-12 max-w-xl rounded-3xl border border-red-500/20 bg-[#090606]/85 px-6 py-12 text-center shadow-2xl shadow-black/40 backdrop-blur-xl">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-orange-500/25 bg-orange-500/10 text-orange-300">
@@ -241,7 +242,6 @@ export default function SearchPage({
           </div>
         )}
 
-        {/* Short query message */}
         {query && query.length < 2 && (
           <div className="mt-8 rounded-2xl border border-white/10 bg-[#111] p-8 text-center">
             <Search
@@ -254,7 +254,6 @@ export default function SearchPage({
           </div>
         )}
 
-        {/* Search results */}
         {query.length >= 2 && (
           <section className="mt-10">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
