@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   UserRound,
@@ -8,7 +8,6 @@ import {
   Film,
   LogOut,
   LockKeyhole,
-  Download,
 } from "lucide-react";
 
 import {
@@ -18,10 +17,14 @@ import {
 } from "./lib/sound-manager";
 
 import InternetStatus from "./components/InternetStatus";
-import HomePage from "./components/HomePage";
+import HomePage, { type HomePageMode } from "./components/HomePage";
 import MediaDetailPage from "./components/media/MediaDetailPage";
 import WatchActionPage from "./components/WatchActionPage";
 import DownloadsPage from "./components/DownloadsPage";
+import AppBottomNavigation, {
+  type AppTab,
+} from "./components/AppBottomNavigation";
+
 import { App as CapacitorApp } from "@capacitor/app";
 import type { Media } from "./types/media";
 import type { Variant } from "./lib/android-detail-api";
@@ -49,55 +52,48 @@ export default function App() {
   const [error, setError] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
 
+  const [activeTab, setActiveTab] = useState<AppTab>("home");
   const [selectedMedia, setSelectedMedia] = useState<Media | null>(null);
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [fileError, setFileError] = useState("");
-  const [showDownloads, setShowDownloads] = useState(false);
 
-    // Open Downloads page from Android download notification.
+  const tabHistory = useRef<AppTab[]>([]);
+  const mediaHistory = useRef<Media | null>(null);
+
+  // Android notification থেকে Downloads খুলবে।
   useEffect(() => {
     let active = true;
-    let listener:
-      | { remove: () => Promise<void> }
-      | undefined;
+    let listener: { remove: () => Promise<void> } | undefined;
 
     const openDownloads = (url?: string | null) => {
       if (!url?.startsWith("chitrobari://downloads")) return;
 
-      setShowDownloads(true);
       setSelectedFile(null);
       setSelectedMedia(null);
       setFileError("");
+      setActiveTab("downloads");
     };
 
     CapacitorApp.getLaunchUrl()
       .then((result) => {
-        if (active) {
-          openDownloads(result?.url);
-        }
+        if (active) openDownloads(result?.url);
       })
       .catch(() => {});
 
     CapacitorApp.addListener("appUrlOpen", (event) => {
-      if (active) {
-        openDownloads(event.url);
-      }
+      if (active) openDownloads(event.url);
     }).then((handle) => {
-      if (active) {
-        listener = handle;
-      } else {
-        void handle.remove();
-      }
+      if (active) listener = handle;
+      else void handle.remove();
     });
 
     return () => {
       active = false;
-      if (listener) {
-        void listener.remove();
-      }
+      if (listener) void listener.remove();
     };
   }, []);
-  // Check saved Guest session.
+
+  // Guest session check.
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -131,7 +127,7 @@ export default function App() {
     }
   }, []);
 
-  // Opening sound and audio unlock.
+  // Opening sound.
   useEffect(() => {
     playOpeningSound();
 
@@ -142,7 +138,6 @@ export default function App() {
     document.addEventListener("pointerdown", handleFirstInteraction, {
       passive: true,
     });
-
     document.addEventListener("keydown", handleFirstInteraction);
 
     return () => {
@@ -155,11 +150,9 @@ export default function App() {
   useEffect(() => {
     const handleButtonClick = (event: MouseEvent) => {
       const target = event.target;
-
       if (!(target instanceof Element)) return;
 
       const button = target.closest("button");
-
       if (!button || button.disabled) return;
       if (button.dataset.noSound === "true") return;
 
@@ -213,6 +206,7 @@ export default function App() {
 
       setGuest(session);
       setStep("home");
+      setActiveTab("home");
       setError("");
     } catch {
       setError("Unable to save Guest session on this device.");
@@ -232,7 +226,9 @@ export default function App() {
     setSelectedMedia(null);
     setSelectedFile(null);
     setFileError("");
-    setShowDownloads(false);
+    setActiveTab("home");
+    tabHistory.current = [];
+    mediaHistory.current = null;
     setError("");
     setStep("notice");
   }
@@ -255,29 +251,103 @@ export default function App() {
     }
 
     setFileError("");
-    setSelectedFile({
-      variant,
-      title,
-      quality,
-    });
+    setSelectedFile({ variant, title, quality });
   }
 
-  function backToDetails() {
+  function openMedia(media: Media) {
+    mediaHistory.current = selectedMedia;
     setSelectedFile(null);
+    setSelectedMedia(media);
     setFileError("");
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  function backToHome() {
+  function goBack() {
+    if (selectedFile) {
+      setSelectedFile(null);
+      setFileError("");
+      return;
+    }
+
+    if (selectedMedia) {
+      setSelectedMedia(mediaHistory.current);
+      mediaHistory.current = null;
+      setFileError("");
+      return;
+    }
+
+    if (activeTab === "downloads") {
+      const previous = tabHistory.current.pop();
+      setActiveTab(previous || "home");
+      return;
+    }
+
+    if (activeTab !== "home") {
+      const previous = tabHistory.current.pop();
+      setActiveTab(previous || "home");
+      return;
+    }
+
+    // Home page-এ থাকলে history-তে আগের tab না থাকলে কিছু করবে না।
+  }
+
+  function changeTab(tab: AppTab) {
+    if (tab === activeTab && !selectedMedia && !selectedFile) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    tabHistory.current.push(activeTab);
+
     setSelectedFile(null);
     setSelectedMedia(null);
+    mediaHistory.current = null;
     setFileError("");
+    setActiveTab(tab);
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  // Android hardware Back button.
+  useEffect(() => {
+    if (step !== "home") return;
+
+    let listener: { remove: () => Promise<void> } | undefined;
+
+    CapacitorApp.addListener("backButton", () => {
+      if (
+        selectedFile ||
+        selectedMedia ||
+        activeTab !== "home"
+      ) {
+        goBack();
+      } else {
+        // Home screen-এ Android-এর default back behaviour।
+        void CapacitorApp.minimizeApp();
+      }
+    }).then((handle) => {
+      listener = handle;
+    });
+
+    return () => {
+      if (listener) void listener.remove();
+    };
+  }, [step, selectedFile, selectedMedia, activeTab]);
 
   const mediaId = selectedMedia
     ? String(selectedMedia._id || selectedMedia.slug || "")
     : "";
 
-  // Prevent Guest page flash.
+  const homeMode: HomePageMode =
+    activeTab === "movies"
+      ? "movies"
+      : activeTab === "series"
+        ? "series"
+        : activeTab === "search"
+          ? "search"
+          : "home";
+
+  // Initial loading screen.
   if (step === "checking") {
     return (
       <main className="fixed inset-0 flex min-h-[100svh] items-center justify-center overflow-hidden bg-[#080611] text-white">
@@ -305,11 +375,12 @@ export default function App() {
     );
   }
 
-  return (
-    <>
-      <InternetStatus />
+  // Guest entry screens.
+  if (step !== "home") {
+    return (
+      <>
+        <InternetStatus />
 
-      {step !== "home" ? (
         <main className="relative flex min-h-[100svh] items-center justify-center overflow-x-hidden bg-[#080611] px-5 py-8 text-white">
           <div className="pointer-events-none fixed inset-0">
             <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(8,5,19,0.92),rgba(18,7,29,0.84),rgba(5,3,13,0.96))]" />
@@ -490,103 +561,152 @@ export default function App() {
               <p className="text-[11px] font-black tracking-[0.35em] text-purple-100/70">
                 CHITROBARI
               </p>
-
               <p className="mt-2 text-[9px] tracking-wider text-gray-500">
                 ENTERTAINMENT • MOVIES • WEB SERIES
               </p>
-
               <p className="mt-2 text-[9px] text-gray-600">
                 © {new Date().getFullYear()} ChitroBari. All rights reserved.
               </p>
             </footer>
           </section>
         </main>
-      ) : (
-        <div className="min-h-screen bg-[#090909]">
-          <div className="relative z-40 flex items-center justify-between border-b border-orange-500/20 bg-black px-4 py-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <UserRound size={19} className="shrink-0 text-orange-400" />
+      </>
+    );
+  }
 
-              <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-white">
-                  {guest?.name || "Guest"}
-                </p>
+  // Main Android app.
+  return (
+    <div className="min-h-[100svh] bg-[#090909] pb-28 text-white">
+      <InternetStatus />
 
-                <p className="text-[9px] text-gray-400">
-                  {online ? "INTERNET CONNECTED" : "OFFLINE MODE"}
-                </p>
-              </div>
+      {/* Compact app header: Downloads button removed. */}
+      <header
+        className="sticky top-0 z-40 flex items-center justify-between border-b border-orange-500/20 bg-black/95 px-4 py-3 backdrop-blur-xl"
+        style={{
+          paddingTop: "max(env(safe-area-inset-top), 10px)",
+        }}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <UserRound size={19} className="shrink-0 text-orange-400" />
 
-              {!online && (
-                <WifiOff size={15} className="text-red-400" />
-              )}
-            </div>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-white">
+              {guest?.name || "Guest"}
+            </p>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDownloads(true);
-                  setSelectedFile(null);
-                  setSelectedMedia(null);
-                }}
-                className="flex items-center gap-2 rounded-lg border border-blue-500/30 bg-blue-950/30 px-3 py-2 text-[10px] font-black text-blue-200"
-              >
-                <Download size={14} />
-                DOWNLOADS
-              </button>
-
-              <button
-                type="button"
-                onClick={logoutGuest}
-                className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-950/30 px-3 py-2 text-[10px] font-black text-red-200"
-              >
-                <LogOut size={14} />
-                EXIT
-              </button>
-            </div>
+            <p className="text-[9px] text-gray-400">
+              {online ? "INTERNET CONNECTED" : "OFFLINE MODE"}
+            </p>
           </div>
 
-          {showDownloads ? (
-            <DownloadsPage
-              onBack={() => setShowDownloads(false)}
-            />
-          ) : selectedFile ? (
-            <WatchActionPage
-              fileId={selectedFile.variant.id}
-              title={selectedFile.title}
-              quality={selectedFile.quality}
-              onBack={backToDetails}
-            />
-          ) : selectedMedia ? (
-            <>
-              <MediaDetailPage
-                id={mediaId}
-                onBack={backToHome}
-                onSelectFile={openFile}
-              />
+          {!online && <WifiOff size={15} className="text-red-400" />}
+        </div>
 
-              {fileError && (
-                <div className="fixed inset-x-4 bottom-5 z-[120] mx-auto max-w-lg rounded-xl border border-red-500/30 bg-[#180d10] p-4 shadow-2xl">
-                  <p className="text-sm leading-6 text-red-200">
-                    {fileError}
+        <button
+          type="button"
+          onClick={logoutGuest}
+          className="flex shrink-0 items-center gap-2 rounded-lg border border-red-500/30 bg-red-950/30 px-3 py-2 text-[10px] font-black text-red-200"
+        >
+          <LogOut size={14} />
+          EXIT
+        </button>
+      </header>
+
+      {/* Page content */}
+      <div className="min-h-[70svh]">
+        {activeTab === "downloads" ? (
+          <DownloadsPage onBack={goBack} />
+        ) : selectedFile ? (
+          <WatchActionPage
+            fileId={selectedFile.variant.id}
+            title={selectedFile.title}
+            quality={selectedFile.quality}
+            onBack={goBack}
+          />
+        ) : selectedMedia ? (
+          <>
+            <MediaDetailPage
+              id={mediaId}
+              onBack={goBack}
+              onSelectFile={openFile}
+            />
+
+            {fileError && (
+              <div className="fixed inset-x-4 bottom-28 z-[120] mx-auto max-w-lg rounded-xl border border-red-500/30 bg-[#180d10] p-4 shadow-2xl">
+                <p className="text-sm leading-6 text-red-200">
+                  {fileError}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setFileError("")}
+                  className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-black text-white"
+                >
+                  CLOSE
+                </button>
+              </div>
+            )}
+          </>
+        ) : activeTab === "profile" ? (
+          <main className="min-h-[70svh] bg-[#090909] px-4 py-8">
+            <div className="mx-auto max-w-lg">
+              <div className="rounded-2xl border border-orange-500/20 bg-[#15110f] p-6 text-center">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-orange-400/30 bg-orange-500/10">
+                  <UserRound size={35} className="text-orange-300" />
+                </div>
+
+                <p className="mt-4 text-[10px] font-black tracking-[0.25em] text-orange-300">
+                  CHITROBARI PROFILE
+                </p>
+
+                <h1 className="mt-2 break-words text-2xl font-black">
+                  {guest?.name || "Guest"}
+                </h1>
+
+                <p className="mt-2 text-xs text-gray-400">
+                  Guest account · This device
+                </p>
+
+                <div className="mt-6 rounded-xl border border-white/10 bg-black/20 p-4 text-left">
+                  <p className="text-[10px] font-bold tracking-wider text-gray-500">
+                    ACCOUNT TYPE
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-white">
+                    Local Guest Session
                   </p>
 
-                  <button
-                    type="button"
-                    onClick={() => setFileError("")}
-                    className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-black text-white"
-                  >
-                    CLOSE
-                  </button>
+                  <p className="mt-4 text-[10px] font-bold tracking-wider text-gray-500">
+                    CONNECTION
+                  </p>
+                  <p className={`mt-1 text-sm font-bold ${online ? "text-emerald-400" : "text-red-400"}`}>
+                    {online ? "Connected" : "Offline"}
+                  </p>
                 </div>
-              )}
-            </>
-          ) : (
-            <HomePage onOpenMedia={setSelectedMedia} />
-          )}
-        </div>
-      )}
-    </>
+
+                <button
+                  type="button"
+                  onClick={logoutGuest}
+                  className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-600/15 px-4 text-xs font-black text-red-200"
+                >
+                  <LogOut size={16} />
+                  EXIT GUEST ACCOUNT
+                </button>
+              </div>
+            </div>
+          </main>
+        ) : (
+          <HomePage
+            mode={homeMode}
+            onOpenMedia={openMedia}
+          />
+        )}
+      </div>
+
+      {/* Fixed six-tab navigation and footer */}
+      <AppBottomNavigation
+        activeTab={activeTab}
+        onChange={changeTab}
+      />
+    </div>
   );
 }
