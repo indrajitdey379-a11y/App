@@ -1,4 +1,3 @@
-
 import { registerPlugin } from "@capacitor/core";
 
 export interface StreamOptions {
@@ -9,6 +8,7 @@ export interface StreamOptions {
 
 export interface DownloadOptions {
   url: string;
+  fileId: string;
   title: string;
   quality: string;
   fileName: string;
@@ -19,6 +19,7 @@ export interface DownloadTask {
   title: string;
   fileName: string;
   savedPath?: string;
+
   status:
     | "queued"
     | "downloading"
@@ -26,6 +27,7 @@ export interface DownloadTask {
     | "completed"
     | "cancelled"
     | "failed";
+
   progress: number;
   downloadedBytes: number;
   totalBytes: number;
