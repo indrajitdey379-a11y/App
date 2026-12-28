@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell,
   ChevronLeft,
@@ -7,7 +7,6 @@ import {
   Clapperboard,
   Film,
   Layers3,
-  Play,
   RefreshCw,
   Search,
   Sparkles,
@@ -169,17 +168,12 @@ export default function HomePage({
       }
     }
 
-    loadMedia();
+    void loadMedia();
 
     return () => {
       active = false;
     };
   }, [filter, page, search, retry]);
-
-  const featuredMedia = useMemo(
-    () => items.find((item) => item.backdrop || item.poster),
-    [items]
-  );
 
   function changeFilter(value: FilterType) {
     setFilter(value);
@@ -228,66 +222,10 @@ export default function HomePage({
       </div>
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-
         {fromCache && (
           <div className="pt-3 text-center text-[10px] font-bold tracking-wider text-yellow-400">
             SAVED CONTENT · OFFLINE CACHE
           </div>
-        )}
-
-        {!searchOnly && !loading && featuredMedia && (
-          <section className="pt-5 sm:pt-7">
-            <div className="relative isolate min-h-[280px] overflow-hidden rounded-2xl border border-red-500/20 bg-[#120808] shadow-xl shadow-red-950/20 sm:min-h-[390px]">
-              <img
-                src={
-                  featuredMedia.backdrop ||
-                  featuredMedia.poster ||
-                  ""
-                }
-                alt={featuredMedia.title}
-                loading="eager"
-                decoding="async"
-                className="absolute inset-0 z-0 h-full w-full object-cover object-center"
-              />
-
-              <div className="absolute inset-0 z-10 bg-gradient-to-r from-black via-black/75 to-black/10" />
-              <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/90 via-transparent to-black/10" />
-
-              <div className="relative z-20 flex min-h-[280px] max-w-xl flex-col justify-end p-5 sm:min-h-[390px] sm:p-9">
-                <span className="mb-3 flex items-center gap-2 text-[10px] font-black tracking-[0.22em] text-red-400 sm:text-xs">
-                  <span className="h-2 w-2 rounded-full bg-red-500" />
-                  FEATURED ON CHITROBARI
-                </span>
-
-                <h1 className="line-clamp-2 text-3xl font-black leading-tight text-white drop-shadow-lg sm:text-5xl">
-                  {featuredMedia.title}
-                </h1>
-
-                <p className="mt-2 line-clamp-3 max-w-md text-xs leading-6 text-gray-200 sm:text-sm">
-                  {featuredMedia.description ||
-                    "Explore movies and web series on ChitroBari."}
-                </p>
-
-                <div className="mt-5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      document
-                        .getElementById("cb-collection")
-                        ?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "start",
-                        })
-                    }
-                    className="inline-flex items-center gap-2 rounded-full border border-red-500/60 bg-red-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-red-950/40 transition-colors hover:bg-red-500"
-                  >
-                    <Play size={16} fill="currentColor" />
-                    EXPLORE COLLECTION
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
         )}
 
         {!searchOnly && (
