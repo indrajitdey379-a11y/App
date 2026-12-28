@@ -20,10 +20,17 @@ import MediaGrid from "./media/MediaGrid";
 import SearchBar from "./common/SearchBar";
 import ChitroBariLoader from "./common/ChitroBariLoader";
 
-type FilterType = "all" | "movie" | "series";
+export type FilterType = "all" | "movie" | "series";
+
+export type HomePageMode =
+  | "home"
+  | "movies"
+  | "series"
+  | "search";
 
 interface HomePageProps {
   onOpenMedia?: (media: Media) => void;
+  mode?: HomePageMode;
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -71,8 +78,18 @@ function mapMedia(item: MediaItem): Media {
   };
 }
 
-export default function HomePage({ onOpenMedia }: HomePageProps) {
-  const [filter, setFilter] = useState<FilterType>("all");
+export default function HomePage({
+  onOpenMedia,
+  mode = "home",
+}: HomePageProps) {
+  const [filter, setFilter] = useState<FilterType>(
+    mode === "movies"
+      ? "movie"
+      : mode === "series"
+        ? "series"
+        : "all"
+  );
+
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<Media[]>([]);
@@ -84,6 +101,27 @@ export default function HomePage({ onOpenMedia }: HomePageProps) {
   const [error, setError] = useState("");
   const [fromCache, setFromCache] = useState(false);
   const [retry, setRetry] = useState(0);
+
+  const searchOnly = mode === "search";
+
+  useEffect(() => {
+    if (mode === "movies") {
+      setFilter("movie");
+      setPage(1);
+      setSearch("");
+    } else if (mode === "series") {
+      setFilter("series");
+      setPage(1);
+      setSearch("");
+    } else if (mode === "home") {
+      setFilter("all");
+      setPage(1);
+      setSearch("");
+    } else if (mode === "search") {
+      setFilter("all");
+      setPage(1);
+    }
+  }, [mode]);
 
   useEffect(() => {
     let active = true;
@@ -159,9 +197,12 @@ export default function HomePage({ onOpenMedia }: HomePageProps) {
   function handleSearch(value: string) {
     setSearch(value.trim());
     setPage(1);
-    document
-      .getElementById("cb-collection")
-      ?.scrollIntoView({ behavior: "smooth" });
+
+    if (!searchOnly) {
+      document
+        .getElementById("cb-collection")
+        ?.scrollIntoView({ behavior: "smooth" });
+    }
   }
 
   const filters = [
@@ -170,24 +211,31 @@ export default function HomePage({ onOpenMedia }: HomePageProps) {
     { value: "series" as const, label: "WEB SERIES", icon: Tv },
   ];
 
+  const pageTitle =
+    mode === "movies"
+      ? "Movies"
+      : mode === "series"
+        ? "Web Series"
+        : mode === "search"
+          ? "Search"
+          : "Latest Releases";
+
   return (
-    <main className="cb-cinematic-page min-h-screen overflow-hidden text-white">
-      {/* BACKGROUND LIGHT EFFECTS */}
+    <main className="cb-cinematic-page min-h-screen overflow-hidden pb-28 text-white">
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
         <div className="absolute -left-40 top-40 h-80 w-80 rounded-full bg-red-700/[0.07] blur-[120px]" />
         <div className="absolute -right-40 top-[700px] h-96 w-96 rounded-full bg-amber-500/[0.04] blur-[130px]" />
       </div>
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* OFFLINE CACHE INDICATOR */}
+
         {fromCache && (
           <div className="pt-3 text-center text-[10px] font-bold tracking-wider text-yellow-400">
             SAVED CONTENT · OFFLINE CACHE
           </div>
         )}
 
-        {/* FEATURED HERO */}
-        {!loading && featuredMedia && (
+        {!searchOnly && !loading && featuredMedia && (
           <section className="pt-5 sm:pt-7">
             <div className="relative isolate min-h-[280px] overflow-hidden rounded-2xl border border-red-500/20 bg-[#120808] shadow-xl shadow-red-950/20 sm:min-h-[390px]">
               <img
@@ -242,27 +290,27 @@ export default function HomePage({ onOpenMedia }: HomePageProps) {
           </section>
         )}
 
-        {/* NOTICE */}
-        <section className="pt-7 sm:pt-9">
-          <div className="overflow-hidden rounded-lg border border-red-900/50 bg-gradient-to-r from-[#210d0d] via-[#160d0d] to-[#120d0d] shadow-lg shadow-red-950/10">
-            <div className="flex items-center gap-2 border-b border-red-900/40 px-4 py-3">
-              <Bell size={17} className="shrink-0 text-yellow-400" />
-              <h2 className="text-xs font-black tracking-[0.16em] text-red-300 sm:text-sm">
-                CHITROBARI NOTICE
-              </h2>
-              <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-red-500" />
-            </div>
+        {!searchOnly && (
+          <section className="pt-7 sm:pt-9">
+            <div className="overflow-hidden rounded-lg border border-red-900/50 bg-gradient-to-r from-[#210d0d] via-[#160d0d] to-[#120d0d] shadow-lg shadow-red-950/10">
+              <div className="flex items-center gap-2 border-b border-red-900/40 px-4 py-3">
+                <Bell size={17} className="shrink-0 text-yellow-400" />
+                <h2 className="text-xs font-black tracking-[0.16em] text-red-300 sm:text-sm">
+                  CHITROBARI NOTICE
+                </h2>
+                <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-red-500" />
+              </div>
 
-            <div className="px-4 py-4 sm:px-5">
-              <p className="text-sm leading-7 text-gray-200 sm:text-base">
-                Welcome to CHITROBARI. Explore our movie and web series
-                collection and check the available qualities.
-              </p>
+              <div className="px-4 py-4 sm:px-5">
+                <p className="text-sm leading-7 text-gray-200 sm:text-base">
+                  Welcome to CHITROBARI. Explore our movie and web series
+                  collection and check the available qualities.
+                </p>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
-        {/* SEARCH */}
         <section className="pt-7 sm:pt-9">
           <div className="mb-3 flex items-center gap-2">
             <Search size={17} className="text-red-500" />
@@ -290,93 +338,108 @@ export default function HomePage({ onOpenMedia }: HomePageProps) {
           )}
         </section>
 
-        {/* COLLECTION HEADING */}
-        <section
-          id="cb-collection"
-          className="scroll-mt-5 pt-10 sm:pt-12"
-        >
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <div className="mb-2 flex items-center gap-2 text-red-400">
-                <Clapperboard size={17} />
-                <span className="text-[10px] font-black tracking-[0.2em] sm:text-xs">
-                  LATEST COLLECTION
+        {!searchOnly && (
+          <section
+            id="cb-collection"
+            className="scroll-mt-5 pt-10 sm:pt-12"
+          >
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-red-400">
+                  <Clapperboard size={17} />
+                  <span className="text-[10px] font-black tracking-[0.2em] sm:text-xs">
+                    LATEST COLLECTION
+                  </span>
+                </div>
+
+                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+                  {pageTitle.split(" ")[0]}{" "}
+                  <span className="text-red-500">
+                    {pageTitle.split(" ").slice(1).join(" ")}
+                  </span>
+                </h2>
+
+                <p className="mt-2 text-xs text-gray-400 sm:text-sm">
+                  Choose a title to view available details.
+                </p>
+              </div>
+
+              <div className="shrink-0 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.06] px-3 py-2.5 text-right sm:px-4">
+                <p className="text-base font-black text-yellow-400 sm:text-xl">
+                  {loading ? "..." : total.toLocaleString("en-IN")}
+                </p>
+                <p className="text-[9px] font-bold tracking-wider text-gray-400 sm:text-[10px]">
+                  TOTAL TITLES
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {!searchOnly && (
+          <>
+            <section className="pt-6">
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {filters.map((option) => {
+                  const Icon = option.icon;
+                  const active = filter === option.value;
+
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => changeFilter(option.value)}
+                      aria-pressed={active}
+                      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-[11px] font-black tracking-wide transition-all duration-300 sm:px-5 sm:text-xs ${
+                        active
+                          ? "border-red-500 bg-red-600 text-white shadow-lg shadow-red-950/40"
+                          : "border-white/10 bg-[#151515] text-gray-300 hover:border-red-500/50 hover:bg-red-950/20 hover:text-white"
+                      }`}
+                    >
+                      <Icon size={17} />
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <div className="flex items-center justify-between border-b border-white/10 py-3">
+              <div className="flex items-center gap-2">
+                <Sparkles size={14} className="text-yellow-400" />
+                <span className="text-[10px] font-bold tracking-wider text-gray-400">
+                  CHITROBARI COLLECTION
                 </span>
               </div>
 
-              <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                Latest <span className="text-red-500">Releases</span>
-              </h2>
-
-              <p className="mt-2 text-xs text-gray-400 sm:text-sm">
-                Choose a title to view available details.
-              </p>
+              <span className="text-[10px] font-semibold text-gray-500">
+                {filter === "all"
+                  ? "ALL TITLES"
+                  : filter === "movie"
+                    ? "MOVIES"
+                    : "WEB SERIES"}
+              </span>
             </div>
+          </>
+        )}
 
-            <div className="shrink-0 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.06] px-3 py-2.5 text-right sm:px-4">
-              <p className="text-base font-black text-yellow-400 sm:text-xl">
-                {loading ? "..." : total.toLocaleString("en-IN")}
-              </p>
-              <p className="text-[9px] font-bold tracking-wider text-gray-400 sm:text-[10px]">
-                TOTAL TITLES
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* FILTERS */}
-        <section className="pt-6">
-          <div className="flex gap-2 overflow-x-auto pb-2">
-            {filters.map((option) => {
-              const Icon = option.icon;
-              const active = filter === option.value;
-
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => changeFilter(option.value)}
-                  aria-pressed={active}
-                  className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-[11px] font-black tracking-wide transition-all duration-300 sm:px-5 sm:text-xs ${
-                    active
-                      ? "border-red-500 bg-red-600 text-white shadow-lg shadow-red-950/40"
-                      : "border-white/10 bg-[#151515] text-gray-300 hover:border-red-500/50 hover:bg-red-950/20 hover:text-white"
-                  }`}
-                >
-                  <Icon size={17} />
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* COLLECTION LABEL */}
-        <div className="flex items-center justify-between border-b border-white/10 py-3">
-          <div className="flex items-center gap-2">
-            <Sparkles size={14} className="text-yellow-400" />
-            <span className="text-[10px] font-bold tracking-wider text-gray-400">
-              CHITROBARI COLLECTION
+        {searchOnly && (
+          <div className="flex items-center justify-between border-b border-white/10 py-4">
+            <h2 className="text-xl font-black">
+              Search <span className="text-red-500">Results</span>
+            </h2>
+            <span className="text-xs text-gray-400">
+              {total.toLocaleString("en-IN")} titles
             </span>
           </div>
+        )}
 
-          <span className="text-[10px] font-semibold text-gray-500">
-            {filter === "all"
-              ? "ALL TITLES"
-              : filter === "movie"
-                ? "MOVIES"
-                : "WEB SERIES"}
-          </span>
-        </div>
-
-        {/* LOADING */}
         {loading && (
           <div className="mt-6 overflow-hidden rounded-xl">
             <ChitroBariLoader />
           </div>
         )}
 
-        {/* ERROR */}
         {!loading && error && (
           <div className="mt-6 rounded-xl border border-red-500/30 bg-red-950/20 p-6 text-center">
             <h2 className="text-lg font-black text-red-300">
@@ -396,18 +459,20 @@ export default function HomePage({ onOpenMedia }: HomePageProps) {
           </div>
         )}
 
-        {/* MEDIA GRID */}
         {!loading && !error && (
           <section className="pb-8 pt-5">
             <MediaGrid
               items={items}
-              emptyMessage="No movies or web series are currently available."
+              emptyMessage={
+                search
+                  ? "No matching titles found."
+                  : "No movies or web series are currently available."
+              }
               onOpen={onOpenMedia}
             />
           </section>
         )}
 
-        {/* PAGINATION */}
         {!loading && !error && totalPages > 1 && (
           <section className="mx-auto flex max-w-sm items-center justify-between gap-3 pb-12 pt-5">
             <button
