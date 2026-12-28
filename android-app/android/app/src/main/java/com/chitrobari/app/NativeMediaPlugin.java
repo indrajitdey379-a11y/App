@@ -33,6 +33,8 @@ import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.OutputStream;
@@ -41,11 +43,20 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
 @CapacitorPlugin(name = "NativeMedia")
 public class NativeMediaPlugin extends Plugin {
 
     private static final String PREFS_NAME =
         "chitrobari_download_state";
+
+    private static final String API_BASE =
+        "https://app-zeta-ebon.vercel.app";
 
     private static final String PAUSED_PREFIX = "paused_";
     private static final String RESUMED_PREFIX = "resumed_";
@@ -53,6 +64,10 @@ public class NativeMediaPlugin extends Plugin {
     private static final String URL_PREFIX = "download_url_";
     private static final String FILE_PREFIX = "download_filename_";
     private static final String TITLE_PREFIX = "download_title_";
+    private static final String FILE_ID_PREFIX = "download_file_id_";
+
+    private static final MediaType JSON_MEDIA_TYPE =
+        MediaType.parse("application/json; charset=utf-8");
 
     private ExoPlayer player;
     private Dialog playerDialog;
@@ -109,6 +124,70 @@ public class NativeMediaPlugin extends Plugin {
         }
 
         return safe;
+    }
+
+    private String generateFreshDownloadUrl(String fileId)
+        throws Exception {
+
+        JSONObject payload = new JSONObject();
+        payload.put("fileId", fileId);
+        payload.put("action", "download");
+
+        RequestBody body = RequestBody.create(
+            payload.toString(),
+            JSON_MEDIA_TYPE
+        );
+
+        Request request = new Request.Builder()
+            .url(API_BASE + "/api/telegram/temporary-link")
+            .post(body)
+            .header("Accept", "application/json")
+            .header("Content-Type", "application/json")
+            .build();
+
+        OkHttpClient client = new OkHttpClient.Builder()
+            .connectTimeout(25, TimeUnit.SECONDS)
+            .readTimeout(35, TimeUnit.SECONDS)
+            .writeTimeout(25, TimeUnit.SECONDS)
+            .callTimeout(50, TimeUnit.SECONDS)
+            .build();
+
+        try (Response response = client.newCall(request).execute()) {
+
+            if (response.body() == null) {
+                throw new Exception(
+                    "Temporary link server returned an empty response."
+                );
+            }
+
+            String responseText = response.body().string();
+
+            JSONObject result = new JSONObject(responseText);
+
+            if (!response.isSuccessful()
+                    || !result.optBoolean("success", false)) {
+
+                String message = result.optString(
+                    "message",
+                    "Unable to generate a fresh download link."
+                );
+
+                throw new Exception(message);
+            }
+
+            String freshUrl = result.optString("url", "");
+
+            if (freshUrl.trim().isEmpty()
+                    || (!freshUrl.startsWith("https://")
+                        && !freshUrl.startsWith("http://"))) {
+
+                throw new Exception(
+                    "Server returned an invalid temporary download link."
+                );
+            }
+
+            return freshUrl;
+        }
     }
 
     @PluginMethod
@@ -176,6 +255,7 @@ public class NativeMediaPlugin extends Plugin {
     @PluginMethod
     public void startDownload(PluginCall call) {
         String url = call.getString("url");
+        String fileId = call.getString("fileId");
         String title = call.getString("title", "ChitroBari");
         String fileName = safeFileName(call.getString("fileName"));
 
@@ -186,6 +266,11 @@ public class NativeMediaPlugin extends Plugin {
 
         if (!url.startsWith("https://") && !url.startsWith("http://")) {
             call.reject("Invalid download URL");
+            return;
+        }
+
+        if (fileId == null || fileId.trim().isEmpty()) {
+            call.reject("Original Telegram file ID is missing");
             return;
         }
 
@@ -208,6 +293,7 @@ public class NativeMediaPlugin extends Plugin {
                 .putString(URL_PREFIX + downloadId, url)
                 .putString(FILE_PREFIX + downloadId, fileName)
                 .putString(TITLE_PREFIX + downloadId, title)
+                .putString(FILE_ID_PREFIX + downloadId, fileId)
                 .apply();
 
             WorkManager.getInstance(getContext()).enqueue(request);
@@ -623,6 +709,8 @@ public class NativeMediaPlugin extends Plugin {
             return;
         }
 
+        call.setKeepAlive(true);
+
         try {
             UUID oldId = UUID.fromString(id);
 
@@ -637,6 +725,7 @@ public class NativeMediaPlugin extends Plugin {
                             .get();
 
                         if (oldInfo == null) {
+                            call.setKeepAlive(false);
                             call.reject("Download record not found");
                             return;
                         }
@@ -652,6 +741,7 @@ public class NativeMediaPlugin extends Plugin {
                         if (!wasPaused
                                 && oldInfo.getState() != WorkInfo.State.FAILED) {
 
+                            call.setKeepAlive(false);
                             call.reject(
                                 "Only paused or failed downloads can resume"
                             );
@@ -661,14 +751,15 @@ public class NativeMediaPlugin extends Plugin {
                         if (oldInfo.getState() != WorkInfo.State.CANCELLED
                                 && oldInfo.getState() != WorkInfo.State.FAILED) {
 
+                            call.setKeepAlive(false);
                             call.reject(
                                 "Download is not ready to resume"
                             );
                             return;
                         }
 
-                        String url = prefs.getString(
-                            URL_PREFIX + id,
+                        String fileId = prefs.getString(
+                            FILE_ID_PREFIX + id,
                             null
                         );
 
@@ -682,61 +773,95 @@ public class NativeMediaPlugin extends Plugin {
                             "ChitroBari"
                         );
 
-                        if (url == null || fileName == null) {
+                        if (fileId == null
+                                || fileId.trim().isEmpty()
+                                || fileName == null) {
+
+                            call.setKeepAlive(false);
                             call.reject(
-                                "Original download information is missing. Please start again."
+                                "Original media information is missing. Please start a new download."
                             );
                             return;
                         }
 
-                        OneTimeWorkRequest request =
-                            createDownloadRequest(
-                                url,
-                                fileName,
-                                title
-                            );
+                        /*
+                         * Generate a fresh temporary URL away
+                         * from the Android main thread.
+                         */
+                        new Thread(() -> {
+                            try {
+                                String freshUrl =
+                                    generateFreshDownloadUrl(fileId);
 
-                        String newDownloadId =
-                            request.getId().toString();
+                                OneTimeWorkRequest request =
+                                    createDownloadRequest(
+                                        freshUrl,
+                                        fileName,
+                                        title
+                                    );
 
-                        prefs.edit()
-                            .putString(
-                                URL_PREFIX + newDownloadId,
-                                url
-                            )
-                            .putString(
-                                FILE_PREFIX + newDownloadId,
-                                fileName
-                            )
-                            .putString(
-                                TITLE_PREFIX + newDownloadId,
-                                title
-                            )
-                            .remove(PAUSED_PREFIX + id)
-                            .putBoolean(
-                                RESUMED_PREFIX + id,
-                                true
-                            )
-                            .apply();
+                                String newDownloadId =
+                                    request.getId().toString();
 
-                        workManager.enqueueUniqueWork(
-                            "cb_resume_" + oldId,
-                            ExistingWorkPolicy.REPLACE,
-                            request
-                        );
+                                prefs.edit()
+                                    .putString(
+                                        URL_PREFIX + newDownloadId,
+                                        freshUrl
+                                    )
+                                    .putString(
+                                        FILE_PREFIX + newDownloadId,
+                                        fileName
+                                    )
+                                    .putString(
+                                        TITLE_PREFIX + newDownloadId,
+                                        title
+                                    )
+                                    .putString(
+                                        FILE_ID_PREFIX + newDownloadId,
+                                        fileId
+                                    )
+                                    .remove(PAUSED_PREFIX + id)
+                                    .putBoolean(
+                                        RESUMED_PREFIX + id,
+                                        true
+                                    )
+                                    .apply();
 
-                        JSObject result = new JSObject();
-                        result.put("downloadId", newDownloadId);
+                                workManager.enqueueUniqueWork(
+                                    "cb_resume_" + oldId,
+                                    ExistingWorkPolicy.REPLACE,
+                                    request
+                                );
 
-                        call.resolve(result);
+                                JSObject result = new JSObject();
+                                result.put(
+                                    "downloadId",
+                                    newDownloadId
+                                );
+
+                                call.setKeepAlive(false);
+                                call.resolve(result);
+
+                            } catch (Exception e) {
+                                call.setKeepAlive(false);
+                                call.reject(
+                                    "Unable to generate a fresh download link: "
+                                        + (e.getMessage() == null
+                                            ? "Unknown error"
+                                            : e.getMessage())
+                                );
+                            }
+                        }).start();
 
                     } catch (Exception e) {
+                        call.setKeepAlive(false);
                         call.reject("Unable to resume download", e);
                     }
 
                 }, ContextCompat.getMainExecutor(getContext()));
 
         } catch (Exception e) {
+            call.setKeepAlive(false);
             call.reject("Invalid download ID", e);
         }
     }
