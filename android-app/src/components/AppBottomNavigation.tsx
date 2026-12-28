@@ -41,7 +41,7 @@ export default function AppBottomNavigation({
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed inset-x-0 bottom-0 z-[200] border-t border-orange-500/20 bg-[#090909]/95 px-1 pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.4)] backdrop-blur-xl"
+      className="fixed inset-x-0 bottom-0 z-[200] border-t border-orange-500/20 bg-[#090909]/[0.97] px-1 pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.4)] backdrop-blur-xl"
       style={{
         paddingBottom: "max(env(safe-area-inset-bottom), 8px)",
       }}
@@ -57,7 +57,7 @@ export default function AppBottomNavigation({
               aria-label={label}
               aria-current={active ? "page" : undefined}
               onClick={() => onChange(id)}
-              className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-2 transition-all duration-200 active:scale-95 ${
+              className={`relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-2.5 transition-all duration-200 active:scale-95 ${
                 active
                   ? "text-orange-400"
                   : "text-gray-500 hover:text-gray-200"
@@ -84,12 +84,6 @@ export default function AppBottomNavigation({
           );
         })}
       </div>
-
-      <footer className="pb-1 pt-2 text-center">
-        <p className="text-[8px] font-black tracking-[0.24em] text-gray-600">
-          ✤ CHITROBARI ✤
-        </p>
-      </footer>
     </nav>
   );
 }
