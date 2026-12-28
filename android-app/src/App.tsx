@@ -17,7 +17,8 @@ import {
 } from "./lib/sound-manager";
 
 import InternetStatus from "./components/InternetStatus";
-import HomePage, { type HomePageMode } from "./components/HomePage";
+import HomePage from "./components/HomePage";
+import SearchPage from "./components/SearchPage";
 import MediaDetailPage from "./components/media/MediaDetailPage";
 import WatchActionPage from "./components/WatchActionPage";
 import DownloadsPage from "./components/DownloadsPage";
@@ -290,8 +291,6 @@ export default function App() {
       setActiveTab(previous || "home");
       return;
     }
-
-    // Home page-এ থাকলে history-তে আগের tab না থাকলে কিছু করবে না।
   }
 
   function changeTab(tab: AppTab) {
@@ -325,7 +324,6 @@ export default function App() {
       ) {
         goBack();
       } else {
-        // Home screen-এ Android-এর default back behaviour।
         void CapacitorApp.minimizeApp();
       }
     }).then((handle) => {
@@ -340,15 +338,6 @@ export default function App() {
   const mediaId = selectedMedia
     ? String(selectedMedia._id || selectedMedia.slug || "")
     : "";
-
-  const homeMode: HomePageMode =
-    activeTab === "movies"
-      ? "movies"
-      : activeTab === "series"
-        ? "series"
-        : activeTab === "search"
-          ? "search"
-          : "home";
 
   // Initial loading screen.
   if (step === "checking") {
@@ -582,7 +571,6 @@ export default function App() {
     <div className="min-h-[100svh] bg-[#090909] pb-28 text-white">
       <InternetStatus />
 
-      {/* Compact app header: Downloads button removed. */}
       <header
         className="sticky top-0 z-40 flex items-center justify-between border-b border-orange-500/20 bg-black/95 px-4 py-3 backdrop-blur-xl"
         style={{
@@ -615,7 +603,6 @@ export default function App() {
         </button>
       </header>
 
-      {/* Page content */}
       <div className="min-h-[70svh]">
         {activeTab === "downloads" ? (
           <DownloadsPage onBack={goBack} />
@@ -650,6 +637,8 @@ export default function App() {
               </div>
             )}
           </>
+        ) : activeTab === "search" ? (
+          <SearchPage onOpenMedia={openMedia} />
         ) : activeTab === "profile" ? (
           <main className="min-h-[70svh] bg-[#090909] px-4 py-8">
             <div className="mx-auto max-w-lg">
@@ -703,16 +692,20 @@ export default function App() {
           </main>
         ) : (
           <HomePage
-            mode={homeMode}
+            mode={
+              activeTab === "movies"
+                ? "movies"
+                : activeTab === "series"
+                  ? "series"
+                  : "home"
+            }
             onOpenMedia={openMedia}
           />
         )}
       </div>
 
-      {/* App footer */}
       <AppFooter onNavigate={changeTab} />
 
-      {/* Fixed six-tab navigation */}
       <AppBottomNavigation
         activeTab={activeTab}
         onChange={changeTab}
