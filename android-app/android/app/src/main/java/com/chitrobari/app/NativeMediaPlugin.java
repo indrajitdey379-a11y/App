@@ -17,8 +17,11 @@ import androidx.core.content.FileProvider;
 import androidx.media3.common.MediaItem;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
+import androidx.work.BackoffPolicy;
+import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.ExistingWorkPolicy;
+import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
@@ -36,13 +39,20 @@ import java.io.OutputStream;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 @CapacitorPlugin(name = "NativeMedia")
 public class NativeMediaPlugin extends Plugin {
 
-    private static final String PREFS_NAME = "chitrobari_download_state";
+    private static final String PREFS_NAME =
+        "chitrobari_download_state";
+
     private static final String PAUSED_PREFIX = "paused_";
     private static final String RESUMED_PREFIX = "resumed_";
+
+    private static final String URL_PREFIX = "download_url_";
+    private static final String FILE_PREFIX = "download_filename_";
+    private static final String TITLE_PREFIX = "download_title_";
 
     private ExoPlayer player;
     private Dialog playerDialog;
@@ -54,12 +64,64 @@ public class NativeMediaPlugin extends Plugin {
         );
     }
 
+    private Constraints getDownloadConstraints() {
+        return new Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build();
+    }
+
+    private OneTimeWorkRequest createDownloadRequest(
+        String url,
+        String fileName,
+        String title
+    ) {
+        Data input = new Data.Builder()
+            .putString(DownloadWorker.KEY_URL, url)
+            .putString(DownloadWorker.KEY_FILE_NAME, fileName)
+            .putString(DownloadWorker.KEY_TITLE, title)
+            .build();
+
+        return new OneTimeWorkRequest.Builder(DownloadWorker.class)
+            .setInputData(input)
+            .setConstraints(getDownloadConstraints())
+            .setBackoffCriteria(
+                BackoffPolicy.EXPONENTIAL,
+                30,
+                TimeUnit.SECONDS
+            )
+            .addTag("chitrobari_download")
+            .addTag("cb_title:" + title)
+            .addTag("cb_filename:" + fileName)
+            .build();
+    }
+
+    private String safeFileName(String fileName) {
+        if (fileName == null) {
+            return null;
+        }
+
+        String safe = fileName
+            .replaceAll("[\\\\/:*?\"<>|]", "_")
+            .trim();
+
+        if (safe.isEmpty() || safe.equals(".") || safe.equals("..")) {
+            return null;
+        }
+
+        return safe;
+    }
+
     @PluginMethod
     public void openStream(PluginCall call) {
         String url = call.getString("url");
 
         if (url == null || url.trim().isEmpty()) {
             call.reject("Stream URL is missing");
+            return;
+        }
+
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            call.reject("Invalid stream URL");
             return;
         }
 
@@ -92,12 +154,15 @@ public class NativeMediaPlugin extends Plugin {
                 }
 
                 player = new ExoPlayer.Builder(getActivity()).build();
+
                 playerView.setPlayer(player);
                 player.setMediaItem(MediaItem.fromUri(url));
                 player.prepare();
                 player.play();
 
-                playerDialog.setOnDismissListener(dialog -> releasePlayer());
+                playerDialog.setOnDismissListener(
+                    dialog -> releasePlayer()
+                );
 
                 call.resolve();
 
@@ -112,52 +177,63 @@ public class NativeMediaPlugin extends Plugin {
     public void startDownload(PluginCall call) {
         String url = call.getString("url");
         String title = call.getString("title", "ChitroBari");
-        String fileName = call.getString("fileName");
+        String fileName = safeFileName(call.getString("fileName"));
 
-        if (url == null || url.trim().isEmpty()
-                || fileName == null || fileName.trim().isEmpty()) {
-            call.reject("Download URL or file name is missing");
+        if (url == null || url.trim().isEmpty()) {
+            call.reject("Download URL is missing");
             return;
         }
 
-        Data input = new Data.Builder()
-            .putString(DownloadWorker.KEY_URL, url)
-            .putString(DownloadWorker.KEY_FILE_NAME, fileName)
-            .putString(DownloadWorker.KEY_TITLE, title)
-            .build();
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            call.reject("Invalid download URL");
+            return;
+        }
 
-        OneTimeWorkRequest request =
-            new OneTimeWorkRequest.Builder(DownloadWorker.class)
-                .setInputData(input)
-                .addTag("chitrobari_download")
-                .addTag("cb_title:" + title)
-                .addTag("cb_filename:" + fileName)
-                .build();
+        if (fileName == null) {
+            call.reject("Invalid download file name");
+            return;
+        }
 
-        String downloadId = request.getId().toString();
+        if (title == null || title.trim().isEmpty()) {
+            title = "ChitroBari";
+        }
 
-        getDownloadPrefs().edit()
-            .putString("download_url_" + downloadId, url)
-            .putString("download_filename_" + downloadId, fileName)
-            .putString("download_title_" + downloadId, title)
-            .apply();
+        try {
+            OneTimeWorkRequest request =
+                createDownloadRequest(url, fileName, title);
 
-        WorkManager.getInstance(getContext()).enqueue(request);
+            String downloadId = request.getId().toString();
 
-        JSObject result = new JSObject();
-        result.put("downloadId", downloadId);
-        call.resolve(result);
+            getDownloadPrefs().edit()
+                .putString(URL_PREFIX + downloadId, url)
+                .putString(FILE_PREFIX + downloadId, fileName)
+                .putString(TITLE_PREFIX + downloadId, title)
+                .apply();
+
+            WorkManager.getInstance(getContext()).enqueue(request);
+
+            JSObject result = new JSObject();
+            result.put("downloadId", downloadId);
+
+            call.resolve(result);
+
+        } catch (Exception e) {
+            call.reject("Unable to queue download", e);
+        }
     }
 
     @PluginMethod
     public void getDownloads(PluginCall call) {
-        WorkManager workManager = WorkManager.getInstance(getContext());
+        WorkManager workManager =
+            WorkManager.getInstance(getContext());
 
         workManager.getWorkInfosByTag("chitrobari_download")
             .addListener(() -> {
                 try {
                     List<WorkInfo> infos =
-                        workManager.getWorkInfosByTag("chitrobari_download").get();
+                        workManager
+                            .getWorkInfosByTag("chitrobari_download")
+                            .get();
 
                     JSArray downloads = new JSArray();
                     SharedPreferences prefs = getDownloadPrefs();
@@ -165,7 +241,10 @@ public class NativeMediaPlugin extends Plugin {
                     for (WorkInfo info : infos) {
                         String id = info.getId().toString();
 
-                        if (prefs.getBoolean(RESUMED_PREFIX + id, false)) {
+                        if (prefs.getBoolean(
+                            RESUMED_PREFIX + id,
+                            false
+                        )) {
                             continue;
                         }
 
@@ -176,16 +255,21 @@ public class NativeMediaPlugin extends Plugin {
 
                         for (String tag : tags) {
                             if (tag.startsWith("cb_title:")) {
-                                title = tag.substring("cb_title:".length());
+                                title = tag.substring(
+                                    "cb_title:".length()
+                                );
                             } else if (tag.startsWith("cb_filename:")) {
-                                fileName = tag.substring("cb_filename:".length());
+                                fileName = tag.substring(
+                                    "cb_filename:".length()
+                                );
                             }
                         }
 
                         Data progress = info.getProgress();
                         Data output = info.getOutputData();
 
-                        String savedPath = output.getString("savedPath");
+                        String savedPath =
+                            output.getString("savedPath");
 
                         long downloadedBytes = output.getLong(
                             "downloadedBytes",
@@ -203,36 +287,54 @@ public class NativeMediaPlugin extends Plugin {
                             case RUNNING:
                                 status = "downloading";
                                 break;
+
                             case SUCCEEDED:
                                 status = "completed";
                                 break;
+
                             case CANCELLED:
-                                status = prefs.getBoolean(PAUSED_PREFIX + id, false)
-                                    ? "paused"
-                                    : "cancelled";
+                                status = prefs.getBoolean(
+                                    PAUSED_PREFIX + id,
+                                    false
+                                ) ? "paused" : "cancelled";
                                 break;
+
                             case FAILED:
                                 status = "failed";
                                 break;
+
+                            case BLOCKED:
+                            case ENQUEUED:
                             default:
                                 status = "queued";
                                 break;
                         }
 
+                        int progressPercent =
+                            info.getState() == WorkInfo.State.SUCCEEDED
+                                ? 100
+                                : progress.getInt(
+                                    DownloadWorker.KEY_PROGRESS,
+                                    0
+                                );
+
                         JSObject item = new JSObject();
+
                         item.put("id", id);
                         item.put("title", title);
                         item.put("fileName", fileName);
                         item.put("status", status);
-
-                        int progressPercent =
-                            info.getState() == WorkInfo.State.SUCCEEDED
-                                ? 100
-                                : progress.getInt(DownloadWorker.KEY_PROGRESS, 0);
-
                         item.put("progress", progressPercent);
                         item.put("downloadedBytes", downloadedBytes);
                         item.put("totalBytes", totalBytes);
+
+                        String error = output.getString(
+                            DownloadWorker.KEY_ERROR
+                        );
+
+                        if (error != null) {
+                            item.put("error", error);
+                        }
 
                         if (savedPath != null) {
                             item.put("savedPath", savedPath);
@@ -243,11 +345,13 @@ public class NativeMediaPlugin extends Plugin {
 
                     JSObject result = new JSObject();
                     result.put("downloads", downloads);
+
                     call.resolve(result);
 
                 } catch (Exception e) {
                     call.reject("Unable to read downloads", e);
                 }
+
             }, ContextCompat.getMainExecutor(getContext()));
     }
 
@@ -276,7 +380,9 @@ public class NativeMediaPlugin extends Plugin {
 
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, getMimeType(file));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            intent.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            );
 
             getActivity().startActivity(
                 Intent.createChooser(intent, "Open with")
@@ -309,18 +415,30 @@ public class NativeMediaPlugin extends Plugin {
             }
 
             ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, source.getName());
-            values.put(MediaStore.MediaColumns.MIME_TYPE, getMimeType(source));
+
+            values.put(
+                MediaStore.MediaColumns.DISPLAY_NAME,
+                source.getName()
+            );
+
+            values.put(
+                MediaStore.MediaColumns.MIME_TYPE,
+                getMimeType(source)
+            );
+
             values.put(
                 MediaStore.MediaColumns.RELATIVE_PATH,
                 Environment.DIRECTORY_MOVIES + "/ChitroBari"
             );
+
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
-            destination = getContext().getContentResolver().insert(
-                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                values
-            );
+            destination = getContext()
+                .getContentResolver()
+                .insert(
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                    values
+                );
 
             if (destination == null) {
                 call.reject("Unable to create Gallery file");
@@ -328,10 +446,13 @@ public class NativeMediaPlugin extends Plugin {
             }
 
             try (
-                FileInputStream input = new FileInputStream(source);
-                OutputStream output = getContext()
-                    .getContentResolver()
-                    .openOutputStream(destination)
+                FileInputStream input =
+                    new FileInputStream(source);
+
+                OutputStream output =
+                    getContext()
+                        .getContentResolver()
+                        .openOutputStream(destination)
             ) {
                 if (output == null) {
                     throw new IllegalStateException(
@@ -350,7 +471,11 @@ public class NativeMediaPlugin extends Plugin {
             }
 
             ContentValues completed = new ContentValues();
-            completed.put(MediaStore.MediaColumns.IS_PENDING, 0);
+
+            completed.put(
+                MediaStore.MediaColumns.IS_PENDING,
+                0
+            );
 
             getContext().getContentResolver().update(
                 destination,
@@ -360,8 +485,10 @@ public class NativeMediaPlugin extends Plugin {
             );
 
             JSObject result = new JSObject();
+
             result.put("uri", destination.toString());
             result.put("message", "Saved to Gallery");
+
             call.resolve(result);
 
         } catch (Exception e) {
@@ -377,7 +504,10 @@ public class NativeMediaPlugin extends Plugin {
         }
     }
 
-    private File getValidatedDownloadFile(String savedPath) throws Exception {
+    private File getValidatedDownloadFile(
+        String savedPath
+    ) throws Exception {
+
         File directory = getContext().getExternalFilesDir(
             Environment.DIRECTORY_MOVIES
         );
@@ -406,20 +536,26 @@ public class NativeMediaPlugin extends Plugin {
     private String getMimeType(File file) {
         String name = file.getName().toLowerCase();
         int dot = name.lastIndexOf(".");
-        String extension = dot >= 0 ? name.substring(dot + 1) : "";
+        String extension =
+            dot >= 0 ? name.substring(dot + 1) : "";
 
         switch (extension) {
             case "mp4":
             case "m4v":
                 return "video/mp4";
+
             case "mkv":
                 return "video/x-matroska";
+
             case "webm":
                 return "video/webm";
+
             case "avi":
                 return "video/x-msvideo";
+
             case "mov":
                 return "video/quicktime";
+
             default:
                 return "video/*";
         }
@@ -436,31 +572,42 @@ public class NativeMediaPlugin extends Plugin {
 
         try {
             UUID downloadId = UUID.fromString(id);
-            WorkManager workManager = WorkManager.getInstance(getContext());
+            WorkManager workManager =
+                WorkManager.getInstance(getContext());
 
-            workManager.getWorkInfoById(downloadId).addListener(() -> {
-                try {
-                    WorkInfo info = workManager.getWorkInfoById(downloadId).get();
+            workManager.getWorkInfoById(downloadId)
+                .addListener(() -> {
+                    try {
+                        WorkInfo info = workManager
+                            .getWorkInfoById(downloadId)
+                            .get();
 
-                    if (info == null
-                            || info.getState() == WorkInfo.State.SUCCEEDED
-                            || info.getState() == WorkInfo.State.FAILED
-                            || info.getState() == WorkInfo.State.CANCELLED) {
-                        call.reject("This download cannot be paused");
-                        return;
+                        if (info == null
+                                || info.getState() == WorkInfo.State.SUCCEEDED
+                                || info.getState() == WorkInfo.State.FAILED
+                                || info.getState() == WorkInfo.State.CANCELLED) {
+
+                            call.reject(
+                                "This download cannot be paused"
+                            );
+                            return;
+                        }
+
+                        getDownloadPrefs().edit()
+                            .putBoolean(
+                                PAUSED_PREFIX + id,
+                                true
+                            )
+                            .apply();
+
+                        workManager.cancelWorkById(downloadId);
+                        call.resolve();
+
+                    } catch (Exception e) {
+                        call.reject("Unable to pause download", e);
                     }
 
-                    getDownloadPrefs().edit()
-                        .putBoolean(PAUSED_PREFIX + id, true)
-                        .apply();
-
-                    workManager.cancelWorkById(downloadId);
-                    call.resolve();
-
-                } catch (Exception e) {
-                    call.reject("Unable to pause download", e);
-                }
-            }, ContextCompat.getMainExecutor(getContext()));
+                }, ContextCompat.getMainExecutor(getContext()));
 
         } catch (Exception e) {
             call.reject("Invalid download ID", e);
@@ -478,90 +625,116 @@ public class NativeMediaPlugin extends Plugin {
 
         try {
             UUID oldId = UUID.fromString(id);
-            WorkManager workManager = WorkManager.getInstance(getContext());
 
-            workManager.getWorkInfoById(oldId).addListener(() -> {
-                try {
-                    WorkInfo oldInfo = workManager.getWorkInfoById(oldId).get();
+            WorkManager workManager =
+                WorkManager.getInstance(getContext());
 
-                    if (oldInfo == null) {
-                        call.reject("Download record not found");
-                        return;
-                    }
+            workManager.getWorkInfoById(oldId)
+                .addListener(() -> {
+                    try {
+                        WorkInfo oldInfo = workManager
+                            .getWorkInfoById(oldId)
+                            .get();
 
-                    SharedPreferences prefs = getDownloadPrefs();
+                        if (oldInfo == null) {
+                            call.reject("Download record not found");
+                            return;
+                        }
 
-                    boolean wasPaused = prefs.getBoolean(
-                        PAUSED_PREFIX + id,
-                        false
-                    );
+                        SharedPreferences prefs =
+                            getDownloadPrefs();
 
-                    if (!wasPaused && oldInfo.getState() != WorkInfo.State.FAILED) {
-                        call.reject("Only paused or failed downloads can resume");
-                        return;
-                    }
-
-                    if (oldInfo.getState() != WorkInfo.State.CANCELLED
-                            && oldInfo.getState() != WorkInfo.State.FAILED) {
-                        call.reject("Download is not ready to resume");
-                        return;
-                    }
-
-                    String url = prefs.getString("download_url_" + id, null);
-                    String fileName = prefs.getString(
-                        "download_filename_" + id,
-                        null
-                    );
-                    String title = prefs.getString(
-                        "download_title_" + id,
-                        "ChitroBari"
-                    );
-
-                    if (url == null || fileName == null) {
-                        call.reject(
-                            "Original download information is missing. Please start the download again."
+                        boolean wasPaused = prefs.getBoolean(
+                            PAUSED_PREFIX + id,
+                            false
                         );
-                        return;
+
+                        if (!wasPaused
+                                && oldInfo.getState() != WorkInfo.State.FAILED) {
+
+                            call.reject(
+                                "Only paused or failed downloads can resume"
+                            );
+                            return;
+                        }
+
+                        if (oldInfo.getState() != WorkInfo.State.CANCELLED
+                                && oldInfo.getState() != WorkInfo.State.FAILED) {
+
+                            call.reject(
+                                "Download is not ready to resume"
+                            );
+                            return;
+                        }
+
+                        String url = prefs.getString(
+                            URL_PREFIX + id,
+                            null
+                        );
+
+                        String fileName = prefs.getString(
+                            FILE_PREFIX + id,
+                            null
+                        );
+
+                        String title = prefs.getString(
+                            TITLE_PREFIX + id,
+                            "ChitroBari"
+                        );
+
+                        if (url == null || fileName == null) {
+                            call.reject(
+                                "Original download information is missing. Please start again."
+                            );
+                            return;
+                        }
+
+                        OneTimeWorkRequest request =
+                            createDownloadRequest(
+                                url,
+                                fileName,
+                                title
+                            );
+
+                        String newDownloadId =
+                            request.getId().toString();
+
+                        prefs.edit()
+                            .putString(
+                                URL_PREFIX + newDownloadId,
+                                url
+                            )
+                            .putString(
+                                FILE_PREFIX + newDownloadId,
+                                fileName
+                            )
+                            .putString(
+                                TITLE_PREFIX + newDownloadId,
+                                title
+                            )
+                            .remove(PAUSED_PREFIX + id)
+                            .putBoolean(
+                                RESUMED_PREFIX + id,
+                                true
+                            )
+                            .apply();
+
+                        workManager.enqueueUniqueWork(
+                            "cb_resume_" + oldId,
+                            ExistingWorkPolicy.REPLACE,
+                            request
+                        );
+
+                        JSObject result = new JSObject();
+                        result.put("downloadId", newDownloadId);
+
+                        call.resolve(result);
+
+                    } catch (Exception e) {
+                        call.reject("Unable to resume download", e);
                     }
 
-                    Data newInput = new Data.Builder()
-                        .putString(DownloadWorker.KEY_URL, url)
-                        .putString(DownloadWorker.KEY_FILE_NAME, fileName)
-                        .putString(DownloadWorker.KEY_TITLE, title)
-                        .build();
-
-                    OneTimeWorkRequest request =
-                        new OneTimeWorkRequest.Builder(DownloadWorker.class)
-                            .setInputData(newInput)
-                            .addTag("chitrobari_download")
-                            .addTag("cb_title:" + title)
-                            .addTag("cb_filename:" + fileName)
-                            .build();
-
-                    String newDownloadId = request.getId().toString();
-
-                    prefs.edit()
-                        .putString("download_url_" + newDownloadId, url)
-                        .putString("download_filename_" + newDownloadId, fileName)
-                        .putString("download_title_" + newDownloadId, title)
-                        .remove(PAUSED_PREFIX + id)
-                        .putBoolean(RESUMED_PREFIX + id, true)
-                        .apply();
-
-                    workManager.enqueueUniqueWork(
-                        "cb_resume_" + oldId,
-                        ExistingWorkPolicy.REPLACE,
-                        request
-                    );
-
-                    JSObject result = new JSObject();
-                    result.put("downloadId", newDownloadId);
-                    call.resolve(result);
-
-                } catch (Exception e) {
-                    call.reject("Unable to resume download", e);
-                }
-            }, ContextCompat.getMainExecutor(getContext()));
+                }, ContextCompat.getMainExecutor(getContext()));
 
         } catch (Exception e) {
             call.reject("Invalid download ID", e);
@@ -584,7 +757,9 @@ public class NativeMediaPlugin extends Plugin {
                 .remove(PAUSED_PREFIX + id)
                 .apply();
 
-            WorkManager.getInstance(getContext()).cancelWorkById(downloadId);
+            WorkManager.getInstance(getContext())
+                .cancelWorkById(downloadId);
+
             call.resolve();
 
         } catch (Exception e) {
@@ -597,6 +772,7 @@ public class NativeMediaPlugin extends Plugin {
             player.release();
             player = null;
         }
+
         playerDialog = null;
     }
 
