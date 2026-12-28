@@ -6,6 +6,8 @@ interface SearchBarProps {
   placeholder?: string;
   className?: string;
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   onSearch?: (query: string) => void;
 }
 
@@ -13,16 +15,31 @@ export default function SearchBar({
   placeholder = "Search movies and web series...",
   className = "",
   defaultValue = "",
+  value,
+  onChange,
   onSearch,
 }: SearchBarProps) {
-  const [query, setQuery] = useState(defaultValue);
+  const [internalQuery, setInternalQuery] = useState(defaultValue);
   const [focused, setFocused] = useState(false);
+
+  const query = value !== undefined ? value : internalQuery;
+
+  function handleChange(nextValue: string) {
+    if (value === undefined) {
+      setInternalQuery(nextValue);
+    }
+
+    onChange?.(nextValue);
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = query.trim();
-    if (!value) return;
-    onSearch?.(value);
+
+    const cleanValue = query.trim();
+
+    if (!cleanValue) return;
+
+    onSearch?.(cleanValue);
   }
 
   return (
@@ -47,7 +64,7 @@ export default function SearchBar({
         <input
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => handleChange(event.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder={placeholder}
@@ -164,10 +181,6 @@ export default function SearchBar({
           opacity: 0;
           pointer-events: none;
           animation: cbSparkFloat 3.8s ease-in-out infinite;
-        }
-
-        .cb-red-search-wrap.is-focused .cb-search-spark {
-          opacity: .85;
         }
 
         .cb-red-search-icon {
