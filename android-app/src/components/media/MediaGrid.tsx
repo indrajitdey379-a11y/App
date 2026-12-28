@@ -89,9 +89,6 @@ export default function MediaGrid({
             <article
               key={itemKey}
               className="cb-media-grid-item min-w-0 w-full"
-              style={{
-                animationDelay: `${Math.min(index, 19) * 65}ms`,
-              }}
             >
               <MovieCard
                 media={media}
@@ -117,26 +114,6 @@ export default function MediaGrid({
           width: 100%;
         }
 
-        @media (prefers-reduced-motion: no-preference) {
-          .cb-media-grid-item {
-            opacity: 0;
-            animation: cbMediaCardEnter 650ms
-              cubic-bezier(0.2, 0.75, 0.25, 1) both;
-          }
-
-          @keyframes cbMediaCardEnter {
-            from {
-              opacity: 0;
-              transform: translate3d(0, 22px, 0) scale(0.985);
-            }
-
-            to {
-              opacity: 1;
-              transform: translate3d(0, 0, 0) scale(1);
-            }
-          }
-        }
-
         @media (max-width: 380px) {
           .cb-media-grid {
             column-gap: 9px;
@@ -148,14 +125,6 @@ export default function MediaGrid({
           .cb-media-grid {
             column-gap: 20px;
             row-gap: 28px;
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .cb-media-grid-item {
-            opacity: 1 !important;
-            animation: none !important;
-            transform: none !important;
           }
         }
       `}</style>
