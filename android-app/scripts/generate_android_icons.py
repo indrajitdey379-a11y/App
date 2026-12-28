@@ -1,10 +1,9 @@
 
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "public" / "chitrobari-app-icon.png"
-
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
 
 if not SOURCE.exists():
@@ -12,7 +11,23 @@ if not SOURCE.exists():
 
 image = Image.open(SOURCE).convert("RGBA")
 
-# Standard Android launcher icon sizes.
+def create_icon(size, scale):
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+
+    content_size = int(size * scale)
+    logo = ImageOps.contain(
+        image,
+        (content_size, content_size),
+        method=Image.Resampling.LANCZOS
+    )
+
+    x = (size - logo.width) // 2
+    y = (size - logo.height) // 2
+    canvas.alpha_composite(logo, (x, y))
+
+    return canvas
+
+# Legacy launcher icons
 launcher_sizes = {
     "mipmap-mdpi": 48,
     "mipmap-hdpi": 72,
@@ -25,15 +40,11 @@ for folder, size in launcher_sizes.items():
     output_dir = RES / folder
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    icon = image.resize(
-        (size, size),
-        Image.Resampling.LANCZOS
-    )
-
+    icon = create_icon(size, 0.86)
     icon.save(output_dir / "ic_launcher.png")
     icon.save(output_dir / "ic_launcher_round.png")
 
-# Adaptive icon foreground canvas sizes (108 dp).
+# Adaptive launcher foreground icons
 adaptive_sizes = {
     "mipmap-mdpi": 108,
     "mipmap-hdpi": 162,
@@ -46,11 +57,7 @@ for folder, size in adaptive_sizes.items():
     output_dir = RES / folder
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    foreground = image.resize(
-        (size, size),
-        Image.Resampling.LANCZOS
-    )
-
+    foreground = create_icon(size, 0.66)
     foreground.save(output_dir / "ic_launcher_foreground.png")
 
-print("ChitroBari Android icons generated successfully.")
+print("ChitroBari icons generated with adaptive safe padding.")
