@@ -29,6 +29,7 @@ export interface DownloadTask {
   progress: number;
   downloadedBytes: number;
   totalBytes: number;
+  error?: string;
 }
 
 export interface NativeMediaPlugin {
@@ -38,9 +39,9 @@ export interface NativeMediaPlugin {
     downloadId: string;
   }>;
 
-  openDownloadedFile(options: {
-    savedPath: string;
-  }): Promise<void>;
+  getDownloads(): Promise<{
+    downloads: DownloadTask[];
+  }>;
 
   pauseDownload(options: {
     downloadId: string;
@@ -56,13 +57,16 @@ export interface NativeMediaPlugin {
     downloadId: string;
   }): Promise<void>;
 
-  getDownloads(): Promise<{
-    downloads: DownloadTask[];
-  }>;
+  openDownloadedFile(options: {
+    savedPath: string;
+  }): Promise<void>;
 
   saveToGallery(options: {
-    downloadId: string;
-  }): Promise<void>;
+    savedPath: string;
+  }): Promise<{
+    uri: string;
+    message: string;
+  }>;
 }
 
 const NativeMedia =
