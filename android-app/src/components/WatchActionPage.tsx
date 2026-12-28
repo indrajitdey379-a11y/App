@@ -8,7 +8,6 @@ import {
   Loader2,
   Play,
   ShieldCheck,
-  Sparkles,
   XCircle,
   Film,
   RefreshCw,
@@ -126,6 +125,11 @@ export default function WatchActionPage({
   async function handleDownload() {
     if (!url || processing) return;
 
+    if (!fileId || !fileId.trim()) {
+      setError("Original media file ID is missing.");
+      return;
+    }
+
     setProcessing(true);
     setError("");
 
@@ -137,6 +141,7 @@ export default function WatchActionPage({
 
       await NativeMedia.startDownload({
         url,
+        fileId,
         title,
         quality,
         fileName: `${safeName || "ChitroBari"}.mp4`,
@@ -159,9 +164,7 @@ export default function WatchActionPage({
 
     if (videoRef.current) {
       videoRef.current.load();
-      void videoRef.current.play().catch(() => {
-        // Playback may require another user interaction.
-      });
+      void videoRef.current.play().catch(() => {});
     }
   }
 
@@ -173,8 +176,6 @@ export default function WatchActionPage({
       </div>
 
       <div className="relative mx-auto w-full max-w-4xl">
-
-        {/* Top navigation */}
         <header className="mb-4 flex items-center justify-between">
           <button
             type="button"
@@ -193,7 +194,6 @@ export default function WatchActionPage({
           </div>
         </header>
 
-        {/* Video player */}
         {action === "stream" && ready && !error && (
           <section className="mb-5 overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
             <div className="relative aspect-video w-full bg-black">
@@ -212,16 +212,13 @@ export default function WatchActionPage({
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
                   <XCircle size={38} className="text-red-400" />
-
                   <p className="mt-3 text-sm font-bold text-white">
                     Video could not be played
                   </p>
-
                   <p className="mt-2 max-w-sm text-xs leading-5 text-gray-400">
                     The temporary link may not be a direct video stream.
                     Please check the media link or try again.
                   </p>
-
                   <button
                     type="button"
                     onClick={retryVideo}
@@ -236,7 +233,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Media information */}
         <section className="mb-5 rounded-2xl border border-white/10 bg-[#12141b] p-4 sm:p-6">
           <div className="flex items-start gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-500/10">
@@ -265,12 +261,9 @@ export default function WatchActionPage({
           </div>
         </section>
 
-        {/* Choose action */}
         {!action && (
           <section className="rounded-2xl border border-white/10 bg-[#12141b] p-5">
-            <h2 className="text-lg font-black">
-              Choose Your Option
-            </h2>
+            <h2 className="text-lg font-black">Choose Your Option</h2>
 
             <p className="mt-2 text-xs leading-5 text-gray-400">
               Watch your selected media or download it to your device.
@@ -298,7 +291,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Countdown and link generation */}
         {action && !ready && !error && (
           <section className="rounded-2xl border border-white/10 bg-[#12141b] p-6 text-center">
             <div className="mb-5 flex items-center justify-center gap-2 text-xs font-bold tracking-[0.2em] text-gray-400">
@@ -307,7 +299,6 @@ export default function WatchActionPage({
               ) : (
                 <Download size={16} className="text-blue-400" />
               )}
-
               PREPARING {action.toUpperCase()}
             </div>
 
@@ -333,7 +324,6 @@ export default function WatchActionPage({
                   size={38}
                   className="mx-auto animate-spin text-red-400"
                 />
-
                 <p className="mt-4 text-sm font-bold">
                   Connecting to ChitroBari server...
                 </p>
@@ -342,7 +332,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Ready section */}
         {ready && !error && (
           <section className="rounded-2xl border border-white/10 bg-[#12141b] p-5 sm:p-6">
             <div className="flex items-center gap-3">
@@ -373,7 +362,6 @@ export default function WatchActionPage({
                 ) : (
                   <Download size={20} />
                 )}
-
                 {processing ? "STARTING..." : "START DOWNLOAD"}
               </button>
             )}
@@ -394,7 +382,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Error */}
         {error && (
           <section className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5">
             <XCircle size={30} className="text-red-400" />
@@ -413,7 +400,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Footer information */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-5 text-[10px] text-gray-500">
           <span className="flex items-center gap-2">
             <Clock3 size={14} />
