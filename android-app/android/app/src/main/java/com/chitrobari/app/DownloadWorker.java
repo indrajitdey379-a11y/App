@@ -1,16 +1,17 @@
+
 package com.chitrobari.app;
 
-import android.content.Context;
-import android.os.Environment;
-import android.os.Build;
-import android.content.pm.ServiceInfo;
 import android.app.NotificationManager;
+import android.content.Context;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
+import android.os.Environment;
 
 import androidx.annotation.NonNull;
 import androidx.work.Data;
+import androidx.work.ForegroundInfo;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
-import androidx.work.ForegroundInfo;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -35,6 +36,7 @@ public class DownloadWorker extends Worker {
     public static final String KEY_ERROR = "error";
 
     private static final int MAX_RETRIES = 4;
+    private static final int BUFFER_SIZE = 64 * 1024;
 
     private final int notificationId;
 
@@ -43,7 +45,6 @@ public class DownloadWorker extends Worker {
         @NonNull WorkerParameters params
     ) {
         super(context, params);
-
         notificationId = getId().hashCode() & 0x7fffffff;
     }
 
@@ -96,22 +97,36 @@ public class DownloadWorker extends Worker {
         return Result.retry();
     }
 
-    private long getTotalFromContentRange(String value) {
-        if (value == null) {
-            return -1;
-        }
+    private long getContentRangeStart(String value) {
+        if (value == null) return -1;
 
         Matcher matcher = Pattern
-            .compile("bytes\\s+\\d+-\\d+/(\\d+|\\*)")
-            .matcher(value);
+            .compile("bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)",
+                Pattern.CASE_INSENSITIVE)
+            .matcher(value.trim());
 
-        if (!matcher.find()) {
+        if (!matcher.matches()) return -1;
+
+        try {
+            return Long.parseLong(matcher.group(1));
+        } catch (NumberFormatException e) {
             return -1;
         }
+    }
+
+    private long getContentRangeTotal(String value) {
+        if (value == null) return -1;
+
+        Matcher matcher = Pattern
+            .compile("bytes\\s+\\d+-\\d+/(\\d+|\\*)",
+                Pattern.CASE_INSENSITIVE)
+            .matcher(value.trim());
+
+        if (!matcher.matches()) return -1;
 
         String total = matcher.group(1);
 
-        if (total == null || total.equals("*")) {
+        if (total == null || "*".equals(total)) {
             return -1;
         }
 
@@ -123,15 +138,46 @@ public class DownloadWorker extends Worker {
     }
 
     private boolean isHtmlOrJson(String contentType) {
-        if (contentType == null) {
-            return false;
-        }
+        if (contentType == null) return false;
 
         String type = contentType.toLowerCase();
 
         return type.contains("text/html")
             || type.contains("application/json")
             || type.contains("text/plain");
+    }
+
+    private File getOutputFile(
+        File directory,
+        String fileName
+    ) throws Exception {
+
+        File safeDirectory = directory.getCanonicalFile();
+        File output = new File(
+            safeDirectory,
+            fileName
+        ).getCanonicalFile();
+
+        String allowedPrefix =
+            safeDirectory.getPath() + File.separator;
+
+        if (!output.getPath().startsWith(allowedPrefix)) {
+            throw new IOException("Invalid file name.");
+        }
+
+        return output;
+    }
+
+    private Data createProgressData(
+        int progress,
+        long downloadedBytes,
+        long totalBytes
+    ) {
+        return new Data.Builder()
+            .putInt(KEY_PROGRESS, progress)
+            .putLong("downloadedBytes", downloadedBytes)
+            .putLong("totalBytes", totalBytes)
+            .build();
     }
 
     @NonNull
@@ -154,7 +200,8 @@ public class DownloadWorker extends Worker {
             return failed("File name is missing.");
         }
 
-        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+        if (!url.startsWith("https://")
+                && !url.startsWith("http://")) {
             return failed("Invalid download URL.");
         }
 
@@ -172,22 +219,19 @@ public class DownloadWorker extends Worker {
         File output;
 
         try {
-            File safeDirectory = directory.getCanonicalFile();
-            output = new File(safeDirectory, fileName).getCanonicalFile();
-
-            String allowedPrefix =
-                safeDirectory.getPath() + File.separator;
-
-            if (!output.getPath().startsWith(allowedPrefix)) {
-                return failed("Invalid file name.");
-            }
-
+            output = getOutputFile(directory, fileName);
         } catch (Exception e) {
             return failed("Invalid download file path.");
         }
 
-        long downloadedBytes = 0;
-        long totalBytes = -1;
+        OkHttpClient client = new OkHttpClient.Builder()
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.MILLISECONDS)
+            .build();
 
         try {
             updateNotification(title, 0);
@@ -196,209 +240,304 @@ public class DownloadWorker extends Worker {
                 return Result.failure();
             }
 
-            long existingBytes = output.exists()
-                ? output.length()
-                : 0;
+            /*
+             * A bad or unsupported Range response gets one
+             * clean restart without the Range header.
+             */
+            boolean forceFreshDownload = false;
+            int freshRestartCount = 0;
 
-            OkHttpClient client = new OkHttpClient.Builder()
-                .followRedirects(true)
-                .followSslRedirects(true)
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .writeTimeout(60, TimeUnit.SECONDS)
-                .callTimeout(0, TimeUnit.MILLISECONDS)
-                .build();
-
-            Request.Builder requestBuilder = new Request.Builder()
-                .url(url)
-                .header("User-Agent", "ChitroBari-Android/1.0")
-                .header("Accept", "*/*");
-
-            if (existingBytes > 0) {
-                requestBuilder.header(
-                    "Range",
-                    "bytes=" + existingBytes + "-"
-                );
-            }
-
-            try (Response response = client.newCall(
-                requestBuilder.build()
-            ).execute()) {
+            while (true) {
 
                 if (isStopped()) {
                     return Result.failure();
                 }
 
-                int responseCode = response.code();
+                long existingBytes =
+                    !forceFreshDownload && output.exists()
+                        ? output.length()
+                        : 0;
 
-                if (responseCode == 416) {
-                    output.delete();
+                Request.Builder requestBuilder =
+                    new Request.Builder()
+                        .url(url)
+                        .header(
+                            "User-Agent",
+                            "ChitroBari-Android/1.0"
+                        )
+                        .header("Accept", "*/*");
 
-                    return failed(
-                        "The server rejected the resume request. Please start the download again."
+                if (existingBytes > 0) {
+                    requestBuilder.header(
+                        "Range",
+                        "bytes=" + existingBytes + "-"
                     );
                 }
 
-                if (responseCode == 401 || responseCode == 403) {
-                    return failed(
-                        "The temporary download link has expired or access was denied. Generate a new link."
-                    );
-                }
+                try (Response response = client.newCall(
+                    requestBuilder.build()
+                ).execute()) {
 
-                if (responseCode == 404) {
-                    return failed(
-                        "The requested media file was not found."
-                    );
-                }
-
-                if (responseCode >= 400 && responseCode < 500) {
-                    return failed(
-                        "Server rejected the download. HTTP " + responseCode
-                    );
-                }
-
-                if (responseCode >= 500) {
-                    return retryOrFail(
-                        "The download server is temporarily unavailable."
-                    );
-                }
-
-                if (!response.isSuccessful()) {
-                    return failed(
-                        "Unexpected server response: HTTP " + responseCode
-                    );
-                }
-
-                ResponseBody body = response.body();
-
-                if (body == null) {
-                    return retryOrFail(
-                        "The server returned an empty response."
-                    );
-                }
-
-                String contentType = response.header("Content-Type");
-
-                if (isHtmlOrJson(contentType)) {
-                    return failed(
-                        "The server returned a web page instead of a video file. The download link may not be a direct media link."
-                    );
-                }
-
-                boolean append =
-                    existingBytes > 0 && responseCode == 206;
-
-                if (!append) {
-                    existingBytes = 0;
-                }
-
-                long responseBytes = body.contentLength();
-
-                if (responseCode == 206) {
-                    totalBytes = getTotalFromContentRange(
-                        response.header("Content-Range")
-                    );
-                }
-
-                if (totalBytes <= 0 && responseBytes > 0) {
-                    totalBytes = existingBytes + responseBytes;
-                }
-
-                downloadedBytes = existingBytes;
-
-                int lastProgress = -1;
-
-                try (
-                    InputStream input = body.byteStream();
-                    FileOutputStream outputStream =
-                        new FileOutputStream(output, append)
-                ) {
-                    byte[] buffer = new byte[64 * 1024];
-                    int count;
-
-                    while ((count = input.read(buffer)) != -1) {
-
-                        if (isStopped()) {
-                            outputStream.flush();
-                            return Result.failure();
-                        }
-
-                        outputStream.write(buffer, 0, count);
-                        downloadedBytes += count;
-
-                        int progress = totalBytes > 0
-                            ? (int) Math.min(
-                                99,
-                                (downloadedBytes * 100) / totalBytes
-                            )
-                            : 0;
-
-                        Data progressData = new Data.Builder()
-                            .putInt(KEY_PROGRESS, progress)
-                            .putLong(
-                                "downloadedBytes",
-                                downloadedBytes
-                            )
-                            .putLong("totalBytes", totalBytes)
-                            .build();
-
-                        setProgressAsync(progressData);
-
-                        if (progress != lastProgress) {
-                            updateNotification(title, progress);
-                            lastProgress = progress;
-                        }
+                    if (isStopped()) {
+                        return Result.failure();
                     }
 
-                    outputStream.flush();
+                    int responseCode = response.code();
+
+                    /*
+                     * If the saved partial file is no longer
+                     * accepted by the server, restart once.
+                     */
+                    if (responseCode == 416) {
+
+                        if (freshRestartCount >= 1) {
+                            return failed(
+                                "Server rejected the resume request again. Please start a new download."
+                            );
+                        }
+
+                        if (output.exists() && !output.delete()) {
+                            return failed(
+                                "Unable to reset the incomplete download."
+                            );
+                        }
+
+                        forceFreshDownload = true;
+                        freshRestartCount++;
+                        continue;
+                    }
+
+                    if (responseCode == 401
+                            || responseCode == 403) {
+                        return failed(
+                            "The temporary download link has expired or access was denied. Generate a new link."
+                        );
+                    }
+
+                    if (responseCode == 404) {
+                        return failed(
+                            "The requested media file was not found."
+                        );
+                    }
+
+                    if (responseCode >= 400
+                            && responseCode < 500) {
+                        return failed(
+                            "Server rejected the download. HTTP "
+                                + responseCode
+                        );
+                    }
+
+                    if (responseCode >= 500) {
+                        return retryOrFail(
+                            "The download server is temporarily unavailable."
+                        );
+                    }
+
+                    if (!response.isSuccessful()) {
+                        return failed(
+                            "Unexpected server response: HTTP "
+                                + responseCode
+                        );
+                    }
+
+                    ResponseBody body = response.body();
+
+                    if (body == null) {
+                        return retryOrFail(
+                            "The server returned an empty response."
+                        );
+                    }
+
+                    String contentType =
+                        response.header("Content-Type");
+
+                    if (isHtmlOrJson(contentType)) {
+                        return failed(
+                            "The server returned a web page instead of a video file. The download link may not be a direct media link."
+                        );
+                    }
+
+                    boolean append = false;
+
+                    if (existingBytes > 0
+                            && responseCode == 206) {
+
+                        long rangeStart =
+                            getContentRangeStart(
+                                response.header("Content-Range")
+                            );
+
+                        if (rangeStart != existingBytes) {
+
+                            if (freshRestartCount >= 1) {
+                                return failed(
+                                    "The server returned an invalid resume range."
+                                );
+                            }
+
+                            if (output.exists()
+                                    && !output.delete()) {
+                                return failed(
+                                    "Unable to reset the incomplete download."
+                                );
+                            }
+
+                            forceFreshDownload = true;
+                            freshRestartCount++;
+                            continue;
+                        }
+
+                        append = true;
+
+                    } else if (responseCode == 206) {
+
+                        /*
+                         * Partial content without a valid
+                         * existing offset is not safe to append.
+                         */
+                        return failed(
+                            "The server returned partial content without a valid resume position."
+                        );
+                    }
+
+                    if (!append) {
+                        existingBytes = 0;
+                    }
+
+                    long responseBytes = body.contentLength();
+
+                    long totalBytes = -1;
+
+                    if (responseCode == 206) {
+                        totalBytes = getContentRangeTotal(
+                            response.header("Content-Range")
+                        );
+                    }
+
+                    if (totalBytes <= 0 && responseBytes > 0) {
+                        totalBytes = existingBytes + responseBytes;
+                    }
+
+                    long downloadedBytes = existingBytes;
+                    int lastProgress = -1;
+
+                    try (
+                        InputStream input = body.byteStream();
+                        FileOutputStream outputStream =
+                            new FileOutputStream(output, append)
+                    ) {
+                        byte[] buffer = new byte[BUFFER_SIZE];
+                        int count;
+
+                        while ((count = input.read(buffer)) != -1) {
+
+                            if (isStopped()) {
+                                outputStream.flush();
+                                return Result.failure();
+                            }
+
+                            outputStream.write(buffer, 0, count);
+                            downloadedBytes += count;
+
+                            int progress = totalBytes > 0
+                                ? (int) Math.min(
+                                    99,
+                                    (downloadedBytes * 100)
+                                        / totalBytes
+                                )
+                                : 0;
+
+                            setProgressAsync(
+                                createProgressData(
+                                    progress,
+                                    downloadedBytes,
+                                    totalBytes
+                                )
+                            );
+
+                            if (progress != lastProgress) {
+                                updateNotification(
+                                    title,
+                                    progress
+                                );
+
+                                lastProgress = progress;
+                            }
+                        }
+
+                        outputStream.flush();
+                    }
+
+                    if (!output.exists()
+                            || output.length() <= 0) {
+                        return failed(
+                            "Downloaded file is empty."
+                        );
+                    }
+
+                    if (totalBytes > 0
+                            && output.length() < totalBytes) {
+                        return retryOrFail(
+                            "The download stopped before the complete file was received."
+                        );
+                    }
+
+                    if (totalBytes > 0
+                            && output.length() > totalBytes) {
+                        return failed(
+                            "Downloaded file size is larger than expected. Please start again."
+                        );
+                    }
+
+                    NotificationManager manager =
+                        (NotificationManager)
+                            getApplicationContext()
+                                .getSystemService(
+                                    Context.NOTIFICATION_SERVICE
+                                );
+
+                    if (manager != null) {
+                        manager.notify(
+                            notificationId,
+                            DownloadNotification.build(
+                                getApplicationContext(),
+                                title,
+                                100,
+                                true
+                            )
+                        );
+                    }
+
+                    Data result = new Data.Builder()
+                        .putString(
+                            "savedPath",
+                            output.getAbsolutePath()
+                        )
+                        .putString(KEY_TITLE, title)
+                        .putInt(KEY_PROGRESS, 100)
+                        .putLong(
+                            "downloadedBytes",
+                            output.length()
+                        )
+                        .putLong(
+                            "totalBytes",
+                            output.length()
+                        )
+                        .build();
+
+                    return Result.success(result);
                 }
             }
-
-            if (!output.exists() || output.length() <= 0) {
-                return failed("Downloaded file is empty.");
-            }
-
-            if (
-                totalBytes > 0 &&
-                output.length() < totalBytes
-            ) {
-                return retryOrFail(
-                    "The download stopped before the complete file was received."
-                );
-            }
-
-            NotificationManager manager =
-                (NotificationManager) getApplicationContext()
-                    .getSystemService(Context.NOTIFICATION_SERVICE);
-
-            if (manager != null) {
-                manager.notify(
-                    notificationId,
-                    DownloadNotification.build(
-                        getApplicationContext(),
-                        title,
-                        100,
-                        true
-                    )
-                );
-            }
-
-            Data result = new Data.Builder()
-                .putString("savedPath", output.getAbsolutePath())
-                .putString(KEY_TITLE, title)
-                .putInt(KEY_PROGRESS, 100)
-                .putLong("downloadedBytes", output.length())
-                .putLong("totalBytes", output.length())
-                .build();
-
-            return Result.success(result);
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Result.failure();
 
         } catch (ExecutionException e) {
-            return failed("Unable to start download notification.");
+            return failed(
+                "Unable to start download notification."
+            );
 
         } catch (IOException e) {
             if (isStopped()) {
@@ -415,10 +554,10 @@ public class DownloadWorker extends Worker {
             }
 
             return failed(
-                "Download error: " +
-                (e.getMessage() == null
-                    ? "Unknown error"
-                    : e.getMessage())
+                "Download error: "
+                    + (e.getMessage() == null
+                        ? "Unknown error"
+                        : e.getMessage())
             );
         }
     }
