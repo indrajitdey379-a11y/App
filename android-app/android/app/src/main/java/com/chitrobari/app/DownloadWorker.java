@@ -1,4 +1,3 @@
-
 package com.chitrobari.app;
 
 import android.content.Context;
@@ -18,6 +17,9 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.IOException;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -32,7 +34,9 @@ public class DownloadWorker extends Worker {
     public static final String KEY_PROGRESS = "progress";
     public static final String KEY_ERROR = "error";
 
-    private int notificationId;
+    private static final int MAX_RETRIES = 4;
+
+    private final int notificationId;
 
     public DownloadWorker(
         @NonNull Context context,
@@ -40,10 +44,7 @@ public class DownloadWorker extends Worker {
     ) {
         super(context, params);
 
-        notificationId = Math.abs(getId().hashCode());
-        if (notificationId == 0) {
-            notificationId = 2401;
-        }
+        notificationId = getId().hashCode() & 0x7fffffff;
     }
 
     private ForegroundInfo createForegroundInfo(
@@ -85,6 +86,52 @@ public class DownloadWorker extends Worker {
             .build();
 
         return Result.failure(output);
+    }
+
+    private Result retryOrFail(String message) {
+        if (getRunAttemptCount() >= MAX_RETRIES) {
+            return failed(message);
+        }
+
+        return Result.retry();
+    }
+
+    private long getTotalFromContentRange(String value) {
+        if (value == null) {
+            return -1;
+        }
+
+        Matcher matcher = Pattern
+            .compile("bytes\\s+\\d+-\\d+/(\\d+|\\*)")
+            .matcher(value);
+
+        if (!matcher.find()) {
+            return -1;
+        }
+
+        String total = matcher.group(1);
+
+        if (total == null || total.equals("*")) {
+            return -1;
+        }
+
+        try {
+            return Long.parseLong(total);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private boolean isHtmlOrJson(String contentType) {
+        if (contentType == null) {
+            return false;
+        }
+
+        String type = contentType.toLowerCase();
+
+        return type.contains("text/html")
+            || type.contains("application/json")
+            || type.contains("text/plain");
     }
 
     @NonNull
@@ -156,14 +203,16 @@ public class DownloadWorker extends Worker {
             OkHttpClient client = new OkHttpClient.Builder()
                 .followRedirects(true)
                 .followSslRedirects(true)
-                .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
-                .writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .writeTimeout(60, TimeUnit.SECONDS)
+                .callTimeout(0, TimeUnit.MILLISECONDS)
                 .build();
 
             Request.Builder requestBuilder = new Request.Builder()
                 .url(url)
-                .header("User-Agent", "ChitroBari-Android/1.0");
+                .header("User-Agent", "ChitroBari-Android/1.0")
+                .header("Accept", "*/*");
 
             if (existingBytes > 0) {
                 requestBuilder.header(
@@ -184,8 +233,21 @@ public class DownloadWorker extends Worker {
 
                 if (responseCode == 416) {
                     output.delete();
+
                     return failed(
-                        "The download link rejected the resume request. Please start again."
+                        "The server rejected the resume request. Please start the download again."
+                    );
+                }
+
+                if (responseCode == 401 || responseCode == 403) {
+                    return failed(
+                        "The temporary download link has expired or access was denied. Generate a new link."
+                    );
+                }
+
+                if (responseCode == 404) {
+                    return failed(
+                        "The requested media file was not found."
                     );
                 }
 
@@ -196,7 +258,9 @@ public class DownloadWorker extends Worker {
                 }
 
                 if (responseCode >= 500) {
-                    return Result.retry();
+                    return retryOrFail(
+                        "The download server is temporarily unavailable."
+                    );
                 }
 
                 if (!response.isSuccessful()) {
@@ -208,7 +272,17 @@ public class DownloadWorker extends Worker {
                 ResponseBody body = response.body();
 
                 if (body == null) {
-                    return failed("The server returned an empty response.");
+                    return retryOrFail(
+                        "The server returned an empty response."
+                    );
+                }
+
+                String contentType = response.header("Content-Type");
+
+                if (isHtmlOrJson(contentType)) {
+                    return failed(
+                        "The server returned a web page instead of a video file. The download link may not be a direct media link."
+                    );
                 }
 
                 boolean append =
@@ -220,9 +294,15 @@ public class DownloadWorker extends Worker {
 
                 long responseBytes = body.contentLength();
 
-                totalBytes = responseBytes > 0
-                    ? existingBytes + responseBytes
-                    : -1;
+                if (responseCode == 206) {
+                    totalBytes = getTotalFromContentRange(
+                        response.header("Content-Range")
+                    );
+                }
+
+                if (totalBytes <= 0 && responseBytes > 0) {
+                    totalBytes = existingBytes + responseBytes;
+                }
 
                 downloadedBytes = existingBytes;
 
@@ -278,8 +358,13 @@ public class DownloadWorker extends Worker {
                 return failed("Downloaded file is empty.");
             }
 
-            if (totalBytes > 0 && output.length() < totalBytes) {
-                return Result.retry();
+            if (
+                totalBytes > 0 &&
+                output.length() < totalBytes
+            ) {
+                return retryOrFail(
+                    "The download stopped before the complete file was received."
+                );
             }
 
             NotificationManager manager =
@@ -320,7 +405,9 @@ public class DownloadWorker extends Worker {
                 return Result.failure();
             }
 
-            return Result.retry();
+            return retryOrFail(
+                "Network interrupted. Please check your connection and try again."
+            );
 
         } catch (Exception e) {
             if (isStopped()) {
