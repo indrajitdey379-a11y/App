@@ -21,9 +21,12 @@ import HomePage, { type HomePageMode } from "./components/HomePage";
 import MediaDetailPage from "./components/media/MediaDetailPage";
 import WatchActionPage from "./components/WatchActionPage";
 import DownloadsPage from "./components/DownloadsPage";
+
 import AppBottomNavigation, {
   type AppTab,
 } from "./components/AppBottomNavigation";
+
+import AppFooter from "./components/AppFooter";
 
 import { App as CapacitorApp } from "@capacitor/app";
 import type { Media } from "./types/media";
@@ -678,7 +681,11 @@ export default function App() {
                   <p className="mt-4 text-[10px] font-bold tracking-wider text-gray-500">
                     CONNECTION
                   </p>
-                  <p className={`mt-1 text-sm font-bold ${online ? "text-emerald-400" : "text-red-400"}`}>
+                  <p
+                    className={`mt-1 text-sm font-bold ${
+                      online ? "text-emerald-400" : "text-red-400"
+                    }`}
+                  >
                     {online ? "Connected" : "Offline"}
                   </p>
                 </div>
@@ -702,7 +709,10 @@ export default function App() {
         )}
       </div>
 
-      {/* Fixed six-tab navigation and footer */}
+      {/* App footer */}
+      <AppFooter onNavigate={changeTab} />
+
+      {/* Fixed six-tab navigation */}
       <AppBottomNavigation
         activeTab={activeTab}
         onChange={changeTab}
