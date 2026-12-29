@@ -22,6 +22,8 @@ import SearchPage from "./components/SearchPage";
 import MediaDetailPage from "./components/media/MediaDetailPage";
 import WatchActionPage from "./components/WatchActionPage";
 import DownloadsPage from "./components/DownloadsPage";
+import ProfilePage from "./components/ProfilePage";
+import SettingsPage from "./components/SettingsPage";
 
 import AppBottomNavigation, {
   type AppTab,
@@ -61,6 +63,9 @@ export default function App() {
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [fileError, setFileError] = useState("");
 
+  // Profile-এর ভিতরের Settings page।
+  const [showSettings, setShowSettings] = useState(false);
+
   // যে Tab একবার খোলা হয়েছে, সেটি mounted থাকবে।
   // এতে Search/Home-এর আগের state হারাবে না।
   const [visitedTabs, setVisitedTabs] = useState<Set<AppTab>>(
@@ -98,6 +103,7 @@ export default function App() {
     const openDownloads = (url?: string | null) => {
       if (!url?.startsWith("chitrobari://downloads")) return;
 
+      setShowSettings(false);
       setSelectedFile(null);
       setSelectedMedia(null);
       setFileError("");
@@ -262,6 +268,7 @@ export default function App() {
     setName("");
     setSelectedMedia(null);
     setSelectedFile(null);
+    setShowSettings(false);
     setFileError("");
     setActiveTab("home");
     setVisitedTabs(new Set<AppTab>(["home"]));
@@ -311,6 +318,12 @@ export default function App() {
   }
 
   function goBack() {
+    // Settings থেকে Back করলে Profile-এ ফিরবে।
+    if (showSettings) {
+      setShowSettings(false);
+      return;
+    }
+
     if (selectedFile) {
       setSelectedFile(null);
       setFileError("");
@@ -353,6 +366,7 @@ export default function App() {
 
   function changeTab(tab: AppTab) {
     if (tab === activeTab && !selectedMedia && !selectedFile) {
+      setShowSettings(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -368,6 +382,7 @@ export default function App() {
       return next;
     });
 
+    setShowSettings(false);
     setSelectedFile(null);
     setSelectedMedia(null);
     mediaHistory.current = null;
@@ -386,6 +401,7 @@ export default function App() {
 
     CapacitorApp.addListener("backButton", () => {
       if (
+        showSettings ||
         selectedFile ||
         selectedMedia ||
         activeTab !== "home"
@@ -401,7 +417,7 @@ export default function App() {
     return () => {
       if (listener) void listener.remove();
     };
-  }, [step, selectedFile, selectedMedia, activeTab]);
+  }, [step, selectedFile, selectedMedia, activeTab, showSettings]);
 
   const mediaId = selectedMedia
     ? String(selectedMedia._id || selectedMedia.slug || "")
@@ -649,7 +665,8 @@ export default function App() {
   const showProfile =
     activeTab === "profile" &&
     !selectedMedia &&
-    !selectedFile;
+    !selectedFile &&
+    !showSettings;
 
   // Main Android app.
   return (
@@ -742,57 +759,29 @@ export default function App() {
           </div>
         )}
 
+        {/* New Profile page */}
         {showProfile && (
-          <main className="min-h-[70svh] bg-[#090909] px-4 py-8">
-            <div className="mx-auto max-w-lg">
-              <div className="rounded-2xl border border-orange-500/20 bg-[#15110f] p-6 text-center">
-                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-orange-400/30 bg-orange-500/10">
-                  <UserRound size={35} className="text-orange-300" />
-                </div>
+          <ProfilePage
+            guestName={guest?.name || "Guest"}
+            online={online}
+            onOpenMedia={openMedia}
+            onOpenDownloads={() => changeTab("downloads")}
+            onOpenSettings={() => {
+              setShowSettings(true);
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+            onOpenHelp={() => {
+              setShowSettings(true);
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+          />
+        )}
 
-                <p className="mt-4 text-[10px] font-black tracking-[0.25em] text-orange-300">
-                  CHITROBARI PROFILE
-                </p>
-
-                <h1 className="mt-2 break-words text-2xl font-black">
-                  {guest?.name || "Guest"}
-                </h1>
-
-                <p className="mt-2 text-xs text-gray-400">
-                  Guest account · This device
-                </p>
-
-                <div className="mt-6 rounded-xl border border-white/10 bg-black/20 p-4 text-left">
-                  <p className="text-[10px] font-bold tracking-wider text-gray-500">
-                    ACCOUNT TYPE
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-white">
-                    Local Guest Session
-                  </p>
-
-                  <p className="mt-4 text-[10px] font-bold tracking-wider text-gray-500">
-                    CONNECTION
-                  </p>
-                  <p
-                    className={`mt-1 text-sm font-bold ${
-                      online ? "text-emerald-400" : "text-red-400"
-                    }`}
-                  >
-                    {online ? "Connected" : "Offline"}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={logoutGuest}
-                  className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-600/15 px-4 text-xs font-black text-red-200"
-                >
-                  <LogOut size={16} />
-                  EXIT GUEST ACCOUNT
-                </button>
-              </div>
-            </div>
-          </main>
+        {/* Settings page */}
+        {showSettings && !selectedMedia && !selectedFile && (
+          <SettingsPage
+            onBack={() => setShowSettings(false)}
+          />
         )}
 
         {activeTab === "downloads" && !selectedFile && !selectedMedia && (
