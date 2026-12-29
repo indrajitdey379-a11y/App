@@ -44,6 +44,7 @@ jobs:
       - name: Prepare OTA ZIP
         working-directory: android-app
         run: |
+          set -euo pipefail
           cd dist
           zip -r ../bundle.zip .
           cd ..
@@ -78,8 +79,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         working-directory: android-app
         run: |
+          set -euo pipefail
+
           BUNDLE_ID="ota-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
-          TAG="ota-${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          TAG="$BUNDLE_ID"
 
           echo "bundle_id=$BUNDLE_ID" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -102,16 +105,25 @@ jobs:
 
           mkdir -p ota
 
-          node -e '
+          CHECKSUM="$CHECKSUM" SIGNATURE="$SIGNATURE" node -e '
             const fs = require("fs");
+
             const manifest = {
               bundleId: process.env.BUNDLE_ID,
               downloadUrl: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/${process.env.TAG}/chitrobari-${process.env.BUNDLE_ID}.zip`,
               checksum: process.env.CHECKSUM,
               signature: process.env.SIGNATURE
             };
-            fs.writeFileSync("ota/latest.json", JSON.stringify(manifest, null, 2) + "\n");
-          ' 
+
+            if (!manifest.checksum || !manifest.signature) {
+              throw new Error("OTA checksum or signature is missing.");
+            }
+
+            fs.writeFileSync(
+              "ota/latest.json",
+              JSON.stringify(manifest, null, 2) + "\n"
+            );
+          '
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
