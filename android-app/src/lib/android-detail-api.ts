@@ -1,6 +1,9 @@
 
+import { getJsonWithCache } from "./offline-cache";
+
 const API_BASE = "https://app-zeta-ebon.vercel.app";
-const CACHE_PREFIX = "chitrobari_detail_v1_";
+const LEGACY_CACHE_PREFIX = "chitrobari_detail_v1_";
+const DETAIL_CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 export interface Variant {
   id: string;
@@ -59,55 +62,67 @@ interface ApiResponse {
   data?: MediaDetails;
 }
 
-interface CacheEntry {
-  savedAt: number;
-  data: MediaDetails;
-}
-
 export interface DetailResult {
   data: MediaDetails;
   fromCache: boolean;
 }
 
-function readCache(id: string): CacheEntry | null {
-  try {
-    const value = localStorage.getItem(
-      CACHE_PREFIX + encodeURIComponent(id)
-    );
-
-    if (!value) return null;
-
-    const entry = JSON.parse(value) as CacheEntry;
-
-    if (
-      !entry.data ||
-      entry.data.id !== id ||
-      typeof entry.savedAt !== "number"
-    ) {
-      return null;
-    }
-
-    if (Date.now() - entry.savedAt > 7 * 24 * 60 * 60 * 1000) {
-      return null;
-    }
-
-    return entry;
-  } catch {
-    return null;
-  }
+function createAbortError(): Error {
+  const error = new Error("Request was cancelled.");
+  error.name = "AbortError";
+  return error;
 }
 
-function saveCache(id: string, data: MediaDetails): void {
-  try {
-    localStorage.setItem(
-      CACHE_PREFIX + encodeURIComponent(id),
-      JSON.stringify({
-        savedAt: Date.now(),
-        data,
-      } satisfies CacheEntry)
+function waitForAbort(signal?: AbortSignal): Promise<never> {
+  return new Promise((_, reject) => {
+    if (!signal) return;
+
+    if (signal.aborted) {
+      reject(createAbortError());
+      return;
+    }
+
+    signal.addEventListener(
+      "abort",
+      () => reject(createAbortError()),
+      { once: true }
     );
+  });
+}
+
+function validateMediaDetails(
+  value: unknown,
+  expectedId: string
+): MediaDetails {
+  if (!value || typeof value !== "object") {
+    throw new Error("Invalid media details received.");
+  }
+
+  const data = value as MediaDetails;
+
+  if (
+    typeof data.id !== "string" ||
+    data.id !== expectedId ||
+    typeof data.title !== "string" ||
+    (data.type !== "movie" && data.type !== "series")
+  ) {
+    throw new Error("Media details are incomplete or invalid.");
+  }
+
+  return data;
+}
+
+function clearLegacyDetailCache(): void {
+  try {
+    const keys = Object.keys(localStorage);
+
+    for (const key of keys) {
+      if (key.startsWith(LEGACY_CACHE_PREFIX)) {
+        localStorage.removeItem(key);
+      }
+    }
   } catch {
-    // Storage may be full.
+    // Local storage cleanup is optional.
   }
 }
 
@@ -118,58 +133,57 @@ export async function getMediaDetails(
     forceRefresh?: boolean;
   }
 ): Promise<DetailResult> {
-  if (!id.trim()) {
+  const mediaId = id.trim();
+
+  if (!mediaId) {
     throw new Error("Invalid media ID.");
   }
 
-  const cached = readCache(id);
-
-  if (!navigator.onLine) {
-    if (cached) {
-      return {
-        data: cached.data,
-        fromCache: true,
-      };
-    }
-
-    throw new Error("You are offline. No saved details found.");
+  if (options?.signal?.aborted) {
+    throw createAbortError();
   }
 
-  if (
-    cached &&
-    !options?.forceRefresh &&
-    Date.now() - cached.savedAt < 5 * 60 * 1000
-  ) {
-    return {
-      data: cached.data,
-      fromCache: true,
-    };
-  }
+  clearLegacyDetailCache();
 
-  const response = await fetch(
-    `${API_BASE}/api/telegram/media/${encodeURIComponent(id)}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
-      cache: "no-store",
-      signal: options?.signal,
-    }
+  const url =
+    `${API_BASE}/api/telegram/media/${encodeURIComponent(mediaId)}`;
+
+  // forceRefresh হলে maxAge 0 দিয়ে network refresh চেষ্টা করা হবে।
+  // Offline হলে IndexedDB থেকে আগের saved details পাওয়া যাবে।
+  const maxAge = options?.forceRefresh
+    ? 0
+    : DETAIL_CACHE_MAX_AGE;
+
+  const request = getJsonWithCache<ApiResponse>(
+    `media_details_${mediaId}`,
+    url,
+    maxAge
   );
 
-  const result = (await response.json()) as ApiResponse;
+  const result = options?.signal
+    ? await Promise.race([
+        request,
+        waitForAbort(options.signal),
+      ])
+    : await request;
 
-  if (!response.ok || !result.success || !result.data) {
+  if (options?.signal?.aborted) {
+    throw createAbortError();
+  }
+
+  if (!result.data?.success || !result.data.data) {
     throw new Error(
-      result.message || "Unable to load media details."
+      result.data?.message || "Unable to load media details."
     );
   }
 
-  saveCache(id, result.data);
+  const media = validateMediaDetails(
+    result.data.data,
+    mediaId
+  );
 
   return {
-    data: result.data,
-    fromCache: false,
+    data: media,
+    fromCache: result.fromCache,
   };
 }
