@@ -12,7 +12,12 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  CloudDownload,
+  RotateCw,
 } from "lucide-react";
+
+import { Capacitor } from "@capacitor/core";
+import { LiveUpdate } from "@capawesome/capacitor-live-update";
 
 import {
   clearOfflineCache,
@@ -27,6 +32,16 @@ import NativeMedia, {
 interface Props {
   onBack: () => void;
 }
+
+interface OTAManifest {
+  bundleId: string;
+  downloadUrl: string;
+  checksum: string;
+  signature: string;
+}
+
+const OTA_MANIFEST_URL =
+  "https://raw.githubusercontent.com/indrajitdey379-a11y/App/main/android-app/ota/latest.json";
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
@@ -73,6 +88,16 @@ export default function SettingsPage({ onBack }: Props) {
   const [cacheError, setCacheError] = useState("");
   const [downloadError, setDownloadError] = useState("");
   const [message, setMessage] = useState("");
+
+  // OTA Update states
+  const [otaChecking, setOtaChecking] = useState(false);
+  const [otaInstalling, setOtaInstalling] = useState(false);
+  const [otaAvailable, setOtaAvailable] = useState(false);
+  const [otaManifest, setOtaManifest] = useState<OTAManifest | null>(null);
+  const [otaMessage, setOtaMessage] = useState("");
+  const [otaError, setOtaError] = useState("");
+
+  const isNativeApp = Capacitor.isNativePlatform();
 
   const loadSettings = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
@@ -137,6 +162,145 @@ export default function SettingsPage({ onBack }: Props) {
 
     return () => window.clearInterval(timer);
   }, [loadSettings]);
+
+  // Check the latest signed OTA manifest.
+  async function checkForUpdate() {
+    if (!isNativeApp || otaChecking || otaInstalling) return;
+
+    setOtaChecking(true);
+    setOtaError("");
+    setOtaMessage("");
+    setOtaAvailable(false);
+    setOtaManifest(null);
+
+    try {
+      const response = await fetch(OTA_MANIFEST_URL, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+        },
+      });
+
+      if (response.status === 404) {
+        setOtaMessage("No update has been published yet.");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          `Update server returned HTTP ${response.status}.`
+        );
+      }
+
+      const data = (await response.json()) as Partial<OTAManifest>;
+
+      if (
+        typeof data.bundleId !== "string" ||
+        typeof data.downloadUrl !== "string" ||
+        typeof data.checksum !== "string" ||
+        typeof data.signature !== "string"
+      ) {
+        throw new Error("The update manifest is incomplete.");
+      }
+
+      if (
+        !/^ota-[a-zA-Z0-9-]+$/.test(data.bundleId) ||
+        !/^https:\/\/github\.com\/indrajitdey379-a11y\/App\/releases\/download\//.test(
+          data.downloadUrl
+        ) ||
+        !/^[a-fA-F0-9]{64}$/.test(data.checksum) ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(data.signature)
+      ) {
+        throw new Error("The update manifest contains invalid data.");
+      }
+
+      const manifest: OTAManifest = {
+        bundleId: data.bundleId,
+        downloadUrl: data.downloadUrl,
+        checksum: data.checksum,
+        signature: data.signature,
+      };
+
+      const currentResult = await LiveUpdate.getCurrentBundle();
+      const currentBundleId = currentResult.bundleId;
+
+      if (currentBundleId === manifest.bundleId) {
+        setOtaMessage("You are already using the latest update.");
+        return;
+      }
+
+      const downloadedResult = await LiveUpdate.getDownloadedBundles();
+      const alreadyDownloaded = downloadedResult.bundleIds.includes(
+        manifest.bundleId
+      );
+
+      setOtaManifest(manifest);
+      setOtaAvailable(true);
+
+      if (alreadyDownloaded) {
+        setOtaMessage("Update is already downloaded and ready to install.");
+      } else {
+        setOtaMessage("A new ChitroBari update is available.");
+      }
+    } catch (error) {
+      setOtaError(
+        error instanceof Error
+          ? error.message
+          : "Unable to check for updates."
+      );
+    } finally {
+      setOtaChecking(false);
+    }
+  }
+
+  // Download, verify and apply the signed bundle.
+  async function installUpdate() {
+    if (!isNativeApp || !otaManifest || otaInstalling) return;
+
+    setOtaInstalling(true);
+    setOtaError("");
+    setOtaMessage("Preparing your update...");
+
+    try {
+      const downloadedResult = await LiveUpdate.getDownloadedBundles();
+
+      const alreadyDownloaded = downloadedResult.bundleIds.includes(
+        otaManifest.bundleId
+      );
+
+      if (!alreadyDownloaded) {
+        setOtaMessage("Downloading and verifying update...");
+
+        await LiveUpdate.downloadBundle({
+          url: otaManifest.downloadUrl,
+          bundleId: otaManifest.bundleId,
+          artifactType: "zip",
+          checksum: otaManifest.checksum,
+          signature: otaManifest.signature,
+        });
+      }
+
+      setOtaMessage("Preparing update installation...");
+
+      await LiveUpdate.setNextBundle({
+        bundleId: otaManifest.bundleId,
+      });
+
+      setOtaMessage("Update ready. Restarting ChitroBari...");
+
+      await LiveUpdate.reload();
+    } catch (error) {
+      setOtaError(
+        error instanceof Error
+          ? error.message
+          : "Update installation failed."
+      );
+
+      setOtaMessage("");
+      setOtaInstalling(false);
+    }
+  }
 
   async function handleClearCache() {
     if (clearing) return;
@@ -210,6 +374,85 @@ export default function SettingsPage({ onBack }: Props) {
             <CheckCircle2 size={16} />
             {message}
           </div>
+        )}
+
+        {/* OTA Update - Android only */}
+        {isNativeApp && (
+          <section className="mb-5 rounded-2xl border border-purple-500/25 bg-gradient-to-br from-[#1c1028] to-[#111010] p-4">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-purple-400/20 bg-purple-500/10 text-purple-300">
+                <CloudDownload size={22} />
+              </div>
+
+              <div>
+                <p className="text-[9px] font-black tracking-[0.2em] text-purple-300">
+                  APP UPDATE
+                </p>
+                <h2 className="text-base font-black">
+                  ChitroBari Live Update
+                </h2>
+              </div>
+            </div>
+
+            <p className="mb-4 text-[11px] leading-5 text-gray-400">
+              Check for new app features and improvements. Updates are
+              downloaded from the official ChitroBari GitHub release.
+            </p>
+
+            {otaMessage && (
+              <div className="mb-3 flex items-start gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs leading-5 text-emerald-300">
+                {otaChecking || otaInstalling ? (
+                  <Loader2 size={16} className="mt-0.5 shrink-0 animate-spin" />
+                ) : (
+                  <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+                )}
+                <span>{otaMessage}</span>
+              </div>
+            )}
+
+            {otaError && (
+              <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs leading-5 text-red-300">
+                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <span>{otaError}</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={otaChecking || otaInstalling}
+              onClick={() => void checkForUpdate()}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-purple-400/30 bg-purple-600/15 px-4 py-3 text-xs font-black text-purple-200 transition active:scale-[0.98] disabled:opacity-50"
+            >
+              {otaChecking ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <RefreshCw size={16} />
+              )}
+              {otaChecking ? "CHECKING..." : "CHECK FOR UPDATE"}
+            </button>
+
+            {otaAvailable && otaManifest && (
+              <button
+                type="button"
+                disabled={otaInstalling || otaChecking}
+                onClick={() => void installUpdate()}
+                className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-600/20 px-4 py-3 text-xs font-black text-emerald-200 transition active:scale-[0.98] disabled:opacity-50"
+              >
+                {otaInstalling ? (
+                  <Loader2 size={17} className="animate-spin" />
+                ) : (
+                  <RotateCw size={17} />
+                )}
+                {otaInstalling ? "INSTALLING UPDATE..." : "UPDATE NOW"}
+              </button>
+            )}
+
+            <p className="mt-3 text-[10px] leading-5 text-gray-500">
+              Live updates support compatible website-layer changes.
+              Native Android changes and new native plugins still require
+              a new APK.
+            </p>
+          </section>
         )}
 
         {/* Cache Management */}
@@ -475,7 +718,8 @@ export default function SettingsPage({ onBack }: Props) {
           </div>
 
           <p className="mt-3 text-[10px] leading-5 text-gray-500">
-            App version and signed live-update controls will be connected after the native update system is implemented.
+            ChitroBari uses signed self-hosted live updates for compatible
+            app interface changes.
           </p>
         </section>
       </div>
