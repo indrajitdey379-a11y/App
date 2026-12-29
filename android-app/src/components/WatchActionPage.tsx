@@ -22,6 +22,7 @@ interface Props {
   title: string;
   quality: string;
   onBack: () => void;
+  onDownloadStarted: () => void;
 }
 
 interface ApiResponse {
@@ -37,6 +38,7 @@ export default function WatchActionPage({
   title,
   quality,
   onBack,
+  onDownloadStarted,
 }: Props) {
   const [action, setAction] = useState<Action | null>(null);
   const [seconds, setSeconds] = useState(5);
@@ -152,6 +154,9 @@ export default function WatchActionPage({
       });
 
       setError("");
+
+      // Download সফলভাবে শুরু হলে Downloads Manager খুলবে।
+      onDownloadStarted();
     } catch (err) {
       setError(
         err instanceof Error
@@ -206,7 +211,9 @@ export default function WatchActionPage({
 
             <div className="min-w-0 flex-1">
               <p className="text-[9px] font-bold tracking-[0.2em] text-red-400">
-                {action === "stream" && ready ? "NOW PLAYING" : "SELECTED MEDIA"}
+                {action === "stream" && ready
+                  ? "NOW PLAYING"
+                  : "SELECTED MEDIA"}
               </p>
 
               <h1 className="mt-1 break-words text-sm font-black leading-snug sm:text-lg">
@@ -243,12 +250,15 @@ export default function WatchActionPage({
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
                   <XCircle size={34} className="text-red-400" />
+
                   <p className="mt-2 text-sm font-bold">
                     Video could not be played
                   </p>
+
                   <p className="mt-1 text-[11px] leading-5 text-gray-400">
                     The temporary link may not be a direct video stream.
                   </p>
+
                   <button
                     type="button"
                     onClick={retryVideo}
@@ -269,9 +279,11 @@ export default function WatchActionPage({
               <p className="text-[9px] font-black tracking-[0.25em] text-red-400">
                 YOUR MEDIA IS READY
               </p>
+
               <h2 className="mt-1 text-lg font-black">
                 Choose Your Option
               </h2>
+
               <p className="mt-1 text-[11px] text-gray-400">
                 Select how you want to enjoy this media.
               </p>
@@ -284,7 +296,9 @@ export default function WatchActionPage({
                 className="flex min-h-[65px] flex-col items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/15 to-emerald-950/20 px-2 py-3 text-emerald-300 transition-all duration-200 active:scale-95"
               >
                 <Play size={21} fill="currentColor" />
-                <span className="text-[11px] font-black">STREAM NOW</span>
+                <span className="text-[11px] font-black">
+                  STREAM NOW
+                </span>
               </button>
 
               <button
@@ -293,7 +307,9 @@ export default function WatchActionPage({
                 className="flex min-h-[65px] flex-col items-center justify-center gap-1.5 rounded-xl border border-red-500/30 bg-gradient-to-br from-red-500/15 to-red-950/20 px-2 py-3 text-red-300 transition-all duration-200 active:scale-95"
               >
                 <Download size={21} />
-                <span className="text-[11px] font-black">DOWNLOAD</span>
+                <span className="text-[11px] font-black">
+                  DOWNLOAD
+                </span>
               </button>
             </div>
           </section>
@@ -324,6 +340,7 @@ export default function WatchActionPage({
                   stroke="rgba(255,255,255,0.08)"
                   strokeWidth="6"
                 />
+
                 <circle
                   cx="60"
                   cy="60"
@@ -382,6 +399,7 @@ export default function WatchActionPage({
                 <h2 className="text-sm font-black text-emerald-300">
                   Your Link Is Ready
                 </h2>
+
                 <p className="mt-1 text-[10px] text-gray-400">
                   {action === "stream"
                     ? "Use the video player above to watch."
@@ -402,6 +420,7 @@ export default function WatchActionPage({
                 ) : (
                   <Download size={18} />
                 )}
+
                 {processing ? "STARTING..." : "START DOWNLOAD"}
               </button>
             )}
@@ -426,6 +445,7 @@ export default function WatchActionPage({
           <section className="rounded-2xl border border-red-500/30 bg-red-950/30 p-4">
             <div className="flex items-center gap-2">
               <XCircle size={22} className="text-red-400" />
+
               <p className="text-sm font-bold text-red-300">
                 Something went wrong
               </p>
@@ -450,6 +470,7 @@ export default function WatchActionPage({
             <Clock3 size={12} />
             5 HOURS VALIDITY
           </span>
+
           <span className="flex items-center gap-1.5">
             <ShieldCheck size={12} />
             SECURE TEMPORARY LINK
