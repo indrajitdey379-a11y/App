@@ -46,12 +46,12 @@ export default function AppBottomNavigation({
         inset-x-0
         z-[200]
         mx-auto
-        w-[calc(100%-28px)]
-        max-w-[560px]
+        w-[calc(100%-36px)]
+        max-w-[540px]
         rounded-full
         border border-orange-400/20
         bg-[#111111]/95
-        px-1.5
+        px-2
         py-2
         shadow-[0_8px_35px_rgba(0,0,0,0.65),0_0_18px_rgba(220,38,38,0.10)]
         backdrop-blur-2xl
@@ -60,7 +60,7 @@ export default function AppBottomNavigation({
         bottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)",
       }}
     >
-      <div className="grid grid-cols-6 items-center gap-0.5">
+      <div className="grid grid-cols-6 items-center gap-0">
         {tabs.map(({ id, label, icon: Icon }) => {
           const active = activeTab === id;
 
@@ -83,13 +83,14 @@ export default function AppBottomNavigation({
                 gap-1
                 overflow-hidden
                 rounded-full
-                px-0.5
+                px-0
                 py-1.5
                 outline-none
                 transition-all
-                duration-300
+                duration-200
                 ease-out
-                active:scale-90
+                active:scale-[0.88]
+                active:brightness-125
                 ${
                   active
                     ? "text-orange-400"
@@ -97,13 +98,13 @@ export default function AppBottomNavigation({
                 }
               `}
             >
-              {/* Animated selected background */}
+              {/* Selected background animation */}
               <span
                 aria-hidden="true"
                 className={`
                   pointer-events-none
                   absolute
-                  inset-x-1
+                  inset-x-1.5
                   inset-y-0
                   rounded-full
                   transition-all
@@ -117,7 +118,7 @@ export default function AppBottomNavigation({
                 `}
               />
 
-              {/* Animated icon */}
+              {/* Icon animation */}
               <span
                 className={`
                   relative
@@ -127,22 +128,24 @@ export default function AppBottomNavigation({
                   items-center
                   justify-center
                   transition-transform
-                  duration-300
+                  duration-200
+                  ease-out
                   ${
                     active
                       ? "-translate-y-0.5 scale-110"
                       : "translate-y-0 scale-100"
                   }
+                  group-active:scale-90
                 `}
               >
                 <Icon
-                  size={22}
+                  size={21}
                   strokeWidth={active ? 2.5 : 1.8}
                   className="shrink-0"
                 />
               </span>
 
-              {/* Tab label */}
+              {/* Label */}
               <span
                 className={`
                   relative
@@ -153,7 +156,7 @@ export default function AppBottomNavigation({
                   font-bold
                   leading-none
                   transition-all
-                  duration-300
+                  duration-200
                   ${
                     active
                       ? "translate-y-0 text-orange-300 opacity-100"
