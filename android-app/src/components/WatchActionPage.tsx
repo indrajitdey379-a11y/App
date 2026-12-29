@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -54,6 +54,24 @@ export default function WatchActionPage({
   const ready = seconds === 0 && Boolean(url) && !requesting;
   const progress = ((5 - seconds) / 5) * 100;
 
+  // নতুন Action Page সবসময় একদম উপর থেকে খুলবে।
+  useLayoutEffect(() => {
+    const scrollTop = () => {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+
+    scrollTop();
+
+    const frame = window.requestAnimationFrame(scrollTop);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // Five-second countdown.
   useEffect(() => {
     if (!action || seconds <= 0) return;
 
@@ -63,10 +81,6 @@ export default function WatchActionPage({
 
     return () => window.clearTimeout(timer);
   }, [action, seconds]);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, []);
 
   async function startGeneration(selectedAction: Action) {
     if (started.current) return;
@@ -126,6 +140,8 @@ export default function WatchActionPage({
     setRequesting(false);
     setProcessing(false);
     setVideoError(false);
+
+    window.scrollTo(0, 0);
   }
 
   async function handleDownload() {
@@ -153,9 +169,6 @@ export default function WatchActionPage({
         fileName: `${safeName || "ChitroBari"}.mp4`,
       });
 
-      setError("");
-
-      // Download সফলভাবে শুরু হলে Downloads Manager খুলবে।
       onDownloadStarted();
     } catch (err) {
       setError(
@@ -178,18 +191,20 @@ export default function WatchActionPage({
   }
 
   return (
-    <main className="relative min-h-[calc(100svh-70px)] overflow-x-hidden bg-[#08090d] px-3 pb-5 pt-2 text-white sm:px-5">
+    <main className="relative min-h-[calc(100svh-70px)] overflow-x-hidden bg-[#090707] px-3 pb-6 pt-2 text-white sm:px-5">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-red-600/10 blur-[100px]" />
-        <div className="absolute -right-32 bottom-10 h-72 w-72 rounded-full bg-purple-600/10 blur-[100px]" />
+        <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-red-600/[0.09] blur-[100px]" />
+        <div className="absolute -right-32 bottom-10 h-72 w-72 rounded-full bg-red-900/[0.12] blur-[100px]" />
       </div>
 
       <div className="relative mx-auto w-full max-w-4xl">
-        <header className="mb-3 flex items-center justify-between">
+
+        {/* Header */}
+        <header className="mb-4 flex items-center justify-between">
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-[#171014] px-3 py-2 text-xs font-bold text-gray-300 transition-all duration-200 active:scale-95"
+            className="flex min-h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-[#1b1012] px-3 py-2 text-xs font-bold text-gray-300 transition-all duration-200 hover:border-red-500/40 active:scale-95"
           >
             <ArrowLeft size={16} />
             BACK
@@ -203,14 +218,15 @@ export default function WatchActionPage({
           </div>
         </header>
 
-        <section className="mb-3 overflow-hidden rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#211015] via-[#151017] to-[#101014] p-3.5 shadow-[0_10px_35px_rgba(0,0,0,0.25)]">
+        {/* Selected media */}
+        <section className="mb-4 overflow-hidden rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#281015] via-[#191014] to-[#100d10] p-4 shadow-[0_10px_35px_rgba(0,0,0,0.3)]">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-400/20 bg-red-500/10">
-              <Film size={23} className="text-red-400" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-red-400/20 bg-red-500/10">
+              <Film size={24} className="text-red-400" />
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-bold tracking-[0.2em] text-red-400">
+              <p className="text-[9px] font-black tracking-[0.2em] text-red-400">
                 {action === "stream" && ready
                   ? "NOW PLAYING"
                   : "SELECTED MEDIA"}
@@ -220,10 +236,11 @@ export default function WatchActionPage({
                 {title || "ChitroBari Media"}
               </h1>
 
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <span className="rounded-md border border-red-500/20 bg-red-500/10 px-2.5 py-1 text-[10px] font-bold text-red-300">
                   {quality}
                 </span>
+
                 <span className="rounded-md bg-white/5 px-2.5 py-1 text-[10px] text-gray-400">
                   ChitroBari Player
                 </span>
@@ -232,8 +249,9 @@ export default function WatchActionPage({
           </div>
         </section>
 
+        {/* Stream player */}
         {action === "stream" && ready && !error && (
-          <section className="mb-3 overflow-hidden rounded-2xl border border-red-500/20 bg-black shadow-xl">
+          <section className="mb-4 animate-[fadeIn_.3s_ease-out] overflow-hidden rounded-2xl border border-red-500/25 bg-black shadow-xl">
             <div className="relative aspect-video w-full bg-black">
               {!videoError ? (
                 <video
@@ -262,7 +280,7 @@ export default function WatchActionPage({
                   <button
                     type="button"
                     onClick={retryVideo}
-                    className="mt-3 flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-black active:scale-95"
+                    className="mt-3 flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-black transition active:scale-95"
                   >
                     <RefreshCw size={14} />
                     RETRY
@@ -273,8 +291,9 @@ export default function WatchActionPage({
           </section>
         )}
 
+        {/* Choose action */}
         {!action && (
-          <section className="rounded-2xl border border-red-500/20 bg-[#151219] p-4 shadow-lg">
+          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#1d1216] to-[#100e11] p-4 shadow-lg">
             <div className="text-center">
               <p className="text-[9px] font-black tracking-[0.25em] text-red-400">
                 YOUR MEDIA IS READY
@@ -289,13 +308,13 @@ export default function WatchActionPage({
               </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="mt-5 grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => void startGeneration("stream")}
-                className="flex min-h-[65px] flex-col items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/15 to-emerald-950/20 px-2 py-3 text-emerald-300 transition-all duration-200 active:scale-95"
+                className="flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-gradient-to-br from-red-500/15 to-red-950/30 px-2 py-3 text-red-300 transition-all duration-200 hover:border-red-400/50 hover:bg-red-500/20 active:scale-[0.96]"
               >
-                <Play size={21} fill="currentColor" />
+                <Play size={22} fill="currentColor" />
                 <span className="text-[11px] font-black">
                   STREAM NOW
                 </span>
@@ -304,9 +323,9 @@ export default function WatchActionPage({
               <button
                 type="button"
                 onClick={() => void startGeneration("download")}
-                className="flex min-h-[65px] flex-col items-center justify-center gap-1.5 rounded-xl border border-red-500/30 bg-gradient-to-br from-red-500/15 to-red-950/20 px-2 py-3 text-red-300 transition-all duration-200 active:scale-95"
+                className="flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-gradient-to-br from-red-500/15 to-red-950/30 px-2 py-3 text-red-300 transition-all duration-200 hover:border-red-400/50 hover:bg-red-500/20 active:scale-[0.96]"
               >
-                <Download size={21} />
+                <Download size={22} />
                 <span className="text-[11px] font-black">
                   DOWNLOAD
                 </span>
@@ -315,8 +334,9 @@ export default function WatchActionPage({
           </section>
         )}
 
+        {/* Countdown and generation */}
         {action && !ready && !error && (
-          <section className="rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#1b1118] to-[#111117] p-5 text-center shadow-lg">
+          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#211116] to-[#100e12] p-5 text-center shadow-lg">
             <div className="flex items-center justify-center gap-2 text-[10px] font-black tracking-[0.2em] text-red-300">
               {action === "stream" ? (
                 <Play size={15} />
@@ -361,6 +381,7 @@ export default function WatchActionPage({
                     <span className="text-4xl font-black tabular-nums text-white">
                       {seconds}
                     </span>
+
                     <span className="mt-0.5 text-[9px] font-bold tracking-widest text-red-300">
                       SECONDS
                     </span>
@@ -383,15 +404,16 @@ export default function WatchActionPage({
 
             <div className="mx-auto mt-4 h-1.5 max-w-xs overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-red-600 via-orange-400 to-red-500 transition-all duration-700 ease-out"
+                className="h-full rounded-full bg-gradient-to-r from-red-700 via-red-400 to-red-600 transition-all duration-700 ease-out"
                 style={{ width: `${progress}%` }}
               />
             </div>
           </section>
         )}
 
+        {/* Ready */}
         {ready && !error && (
-          <section className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-[#102018] to-[#11151a] p-4 shadow-lg">
+          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#1b1415] to-[#111013] p-4 shadow-lg">
             <div className="flex items-center gap-3">
               <CheckCircle2 size={26} className="shrink-0 text-emerald-400" />
 
@@ -413,7 +435,7 @@ export default function WatchActionPage({
                 type="button"
                 onClick={() => void handleDownload()}
                 disabled={processing}
-                className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-red-500 px-4 py-3 text-xs font-black text-white shadow-lg shadow-red-950/30 transition-all duration-200 active:scale-[0.98] disabled:opacity-60"
+                className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-700 to-red-500 px-4 py-3 text-xs font-black text-white shadow-lg shadow-red-950/30 transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
               >
                 {processing ? (
                   <Loader2 size={18} className="animate-spin" />
@@ -441,8 +463,9 @@ export default function WatchActionPage({
           </section>
         )}
 
+        {/* Error */}
         {error && (
-          <section className="rounded-2xl border border-red-500/30 bg-red-950/30 p-4">
+          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-red-500/30 bg-red-950/30 p-4">
             <div className="flex items-center gap-2">
               <XCircle size={22} className="text-red-400" />
 
@@ -458,14 +481,14 @@ export default function WatchActionPage({
             <button
               type="button"
               onClick={resetPage}
-              className="mt-4 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-black active:scale-95"
+              className="mt-4 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-black transition active:scale-95"
             >
               TRY AGAIN
             </button>
           </section>
         )}
 
-        <div className="mt-4 flex items-center justify-center gap-4 text-[9px] text-gray-500">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[9px] text-gray-500">
           <span className="flex items-center gap-1.5">
             <Clock3 size={12} />
             5 HOURS VALIDITY
