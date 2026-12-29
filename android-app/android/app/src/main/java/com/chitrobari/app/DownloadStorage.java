@@ -7,6 +7,8 @@ import android.os.StatFs;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * ChitroBari native download storage manager.
@@ -105,12 +107,19 @@ public final class DownloadStorage {
             return 0L;
         }
 
-        return calculateDirectoryUsageRecursive(root, root);
+        Set<String> visitedDirectories = new HashSet<>();
+
+        return calculateDirectoryUsageRecursive(
+            root,
+            root,
+            visitedDirectories
+        );
     }
 
     private static long calculateDirectoryUsageRecursive(
         File root,
-        File current
+        File current,
+        Set<String> visitedDirectories
     ) throws IOException {
 
         File canonicalCurrent = current.getCanonicalFile();
@@ -118,6 +127,7 @@ public final class DownloadStorage {
         String rootPath = root.getCanonicalPath();
         String currentPath = canonicalCurrent.getCanonicalPath();
 
+        // Do not follow paths outside the download directory.
         if (!currentPath.equals(rootPath)
                 && !currentPath.startsWith(
                     rootPath + File.separator
@@ -130,6 +140,15 @@ public final class DownloadStorage {
             return canonicalCurrent.length();
         }
 
+        if (!canonicalCurrent.isDirectory()) {
+            return 0L;
+        }
+
+        // Prevent repeated traversal and directory-link loops.
+        if (!visitedDirectories.add(currentPath)) {
+            return 0L;
+        }
+
         File[] children = canonicalCurrent.listFiles();
 
         if (children == null) {
@@ -140,13 +159,10 @@ public final class DownloadStorage {
 
         for (File child : children) {
 
-            if (child.isSymbolicLink()) {
-                continue;
-            }
-
             long size = calculateDirectoryUsageRecursive(
                 root,
-                child
+                child,
+                visitedDirectories
             );
 
             if (Long.MAX_VALUE - total < size) {
@@ -194,8 +210,8 @@ public final class DownloadStorage {
      * Checks whether another download can start.
      *
      * expectedBytes:
-     * - Positive value: known expected download size.
-     * - Zero or negative: size is unknown.
+     * Positive value = known expected download size.
+     * Zero or negative = unknown size.
      */
     public static boolean canAcceptDownload(
         Context context,
@@ -225,7 +241,7 @@ public final class DownloadStorage {
     }
 
     /**
-     * Checks storage before writing each new data block.
+     * Checks storage before writing a new data block.
      *
      * currentDirectoryUsage already includes the partial file.
      */
@@ -286,13 +302,16 @@ public final class DownloadStorage {
         }
 
         double value = bytes;
+
         String[] units = {
             "B", "KB", "MB", "GB", "TB"
         };
 
         int unitIndex = 0;
 
-        while (value >= 1024.0 && unitIndex < units.length - 1) {
+        while (value >= 1024.0
+                && unitIndex < units.length - 1) {
+
             value /= 1024.0;
             unitIndex++;
         }
