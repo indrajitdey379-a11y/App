@@ -12,12 +12,14 @@ export interface DownloadOptions {
   title: string;
   quality: string;
   fileName: string;
+  posterUrl?: string;
 }
 
 export interface DownloadTask {
   id: string;
   title: string;
   fileName: string;
+  posterUrl?: string;
   savedPath?: string;
 
   status:
