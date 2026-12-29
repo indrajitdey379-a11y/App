@@ -59,8 +59,6 @@ function getStatus(status: DownloadTask["status"]) {
       return "Cancelled";
     case "failed":
       return "Failed";
-    case "paused":
-      return "Paused";
     default:
       return "Waiting";
   }
@@ -89,10 +87,9 @@ export default function DownloadsPage({ onBack }: Props) {
       const order: Record<DownloadTask["status"], number> = {
         downloading: 0,
         queued: 1,
-        paused: 2,
-        failed: 3,
-        completed: 4,
-        cancelled: 5,
+        failed: 2,
+        completed: 3,
+        cancelled: 4,
       };
 
       const nextSpeeds: Record<string, number> = {};
@@ -229,7 +226,7 @@ export default function DownloadsPage({ onBack }: Props) {
   }
 
   const activeDownloads = downloads.filter((item) =>
-    ["downloading", "queued", "paused"].includes(item.status)
+    ["downloading", "queued"].includes(item.status)
   );
 
   const completedDownloads = downloads.filter(
@@ -249,7 +246,6 @@ export default function DownloadsPage({ onBack }: Props) {
     const busy = busyId === item.id;
     const active =
       item.status === "downloading" || item.status === "queued";
-    const paused = item.status === "paused";
     const completed = item.status === "completed";
 
     return (
@@ -296,7 +292,7 @@ export default function DownloadsPage({ onBack }: Props) {
           </div>
         </div>
 
-        {(active || paused) && (
+        {active && (
           <div className="mt-4">
             <div className="mb-2 flex items-center justify-between gap-2 text-[10px]">
               <span className="font-semibold text-gray-400">
@@ -320,7 +316,7 @@ export default function DownloadsPage({ onBack }: Props) {
                 <Wifi size={12} className="text-red-400" />
                 {item.status === "downloading"
                   ? "Network speed"
-                  : getStatus(item.status)}
+                  : "Waiting for download"}
               </span>
 
               <span className="tabular-nums">
@@ -369,7 +365,7 @@ export default function DownloadsPage({ onBack }: Props) {
           </div>
         )}
 
-        {(active || paused) && (
+        {active && (
           <div className="mt-4 flex justify-end">
             <button
               type="button"
@@ -401,12 +397,6 @@ export default function DownloadsPage({ onBack }: Props) {
         {item.status === "cancelled" && (
           <p className="mt-3 text-xs text-gray-500">
             Download cancelled.
-          </p>
-        )}
-
-        {paused && (
-          <p className="mt-3 text-[10px] text-amber-300/80">
-            This download is paused. You can cancel it here.
           </p>
         )}
       </article>
