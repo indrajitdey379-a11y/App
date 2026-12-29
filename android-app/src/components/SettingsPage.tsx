@@ -20,13 +20,13 @@ import {
   type CacheStorageInfo,
 } from "../lib/offline-cache";
 
-import NativeMedia from "../lib/native-media";
+import NativeMedia, {
+  type DownloadStorageInfo,
+} from "../lib/native-media";
 
 interface Props {
   onBack: () => void;
 }
-
-const DOWNLOAD_TARGET_BYTES = 40 * 1024 * 1024 * 1024;
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
@@ -63,49 +63,69 @@ function StorageBar({
 
 export default function SettingsPage({ onBack }: Props) {
   const [cache, setCache] = useState<CacheStorageInfo | null>(null);
-  const [downloadBytes, setDownloadBytes] = useState(0);
+  const [storage, setStorage] = useState<DownloadStorageInfo | null>(null);
   const [downloadCount, setDownloadCount] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [clearing, setClearing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const [error, setError] = useState("");
+  const [cacheError, setCacheError] = useState("");
+  const [downloadError, setDownloadError] = useState("");
   const [message, setMessage] = useState("");
 
   const loadSettings = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
 
-    setError("");
+    setCacheError("");
+    setDownloadError("");
 
-    try {
-      const [cacheInfo, downloadResult] = await Promise.all([
-        getCacheStorageInfo(),
-        NativeMedia.getDownloads(),
-      ]);
+    const results = await Promise.allSettled([
+      getCacheStorageInfo(),
+      NativeMedia.getStorageInfo(),
+      NativeMedia.getDownloads(),
+    ]);
 
-      const completed = downloadResult.downloads.filter(
+    const cacheResult = results[0];
+    const storageResult = results[1];
+    const downloadsResult = results[2];
+
+    if (cacheResult.status === "fulfilled") {
+      setCache(cacheResult.value);
+    } else {
+      setCacheError(
+        cacheResult.reason instanceof Error
+          ? cacheResult.reason.message
+          : "Unable to read cache information."
+      );
+    }
+
+    if (storageResult.status === "fulfilled") {
+      setStorage(storageResult.value);
+    } else {
+      setDownloadError(
+        storageResult.reason instanceof Error
+          ? storageResult.reason.message
+          : "Unable to read device storage information."
+      );
+    }
+
+    if (downloadsResult.status === "fulfilled") {
+      const completed = downloadsResult.value.downloads.filter(
         (item) => item.status === "completed"
       );
 
-      const total = completed.reduce(
-        (sum, item) => sum + Math.max(0, item.downloadedBytes || 0),
-        0
-      );
-
-      setCache(cacheInfo);
-      setDownloadBytes(total);
       setDownloadCount(completed.length);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load storage information."
+    } else {
+      setDownloadError((previous) =>
+        previous
+          ? `${previous} Download list is unavailable.`
+          : "Download list is unavailable."
       );
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
     }
+
+    setLoading(false);
+    setRefreshing(false);
   }, []);
 
   useEffect(() => {
@@ -113,7 +133,7 @@ export default function SettingsPage({ onBack }: Props) {
 
     const timer = window.setInterval(() => {
       void loadSettings();
-    }, 10000);
+    }, 15000);
 
     return () => window.clearInterval(timer);
   }, [loadSettings]);
@@ -128,16 +148,15 @@ export default function SettingsPage({ onBack }: Props) {
     if (!confirmed) return;
 
     setClearing(true);
-    setError("");
+    setCacheError("");
     setMessage("");
 
     try {
       await clearOfflineCache();
-      await loadSettings();
-
+      setCache(await getCacheStorageInfo());
       setMessage("Offline cache cleared successfully.");
     } catch (err) {
-      setError(
+      setCacheError(
         err instanceof Error
           ? err.message
           : "Unable to clear offline cache."
@@ -146,11 +165,6 @@ export default function SettingsPage({ onBack }: Props) {
       setClearing(false);
     }
   }
-
-  const downloadRemaining = Math.max(
-    0,
-    DOWNLOAD_TARGET_BYTES - downloadBytes
-  );
 
   return (
     <main className="min-h-[70svh] bg-[#090909] px-4 pb-8 pt-5 text-white">
@@ -191,13 +205,6 @@ export default function SettingsPage({ onBack }: Props) {
           </button>
         </header>
 
-        {error && (
-          <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs leading-5 text-red-300">
-            <AlertCircle size={16} className="mt-0.5 shrink-0" />
-            {error}
-          </div>
-        )}
-
         {message && (
           <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-300">
             <CheckCircle2 size={16} />
@@ -205,7 +212,7 @@ export default function SettingsPage({ onBack }: Props) {
           </div>
         )}
 
-        {/* Cache */}
+        {/* Cache Management */}
         <section className="mb-5 rounded-2xl border border-orange-500/20 bg-gradient-to-br from-[#21140f] to-[#111010] p-4">
           <div className="mb-4 flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-orange-400/20 bg-orange-500/10 text-orange-300">
@@ -222,12 +229,12 @@ export default function SettingsPage({ onBack }: Props) {
             </div>
           </div>
 
-          {loading || !cache ? (
+          {loading && !cache ? (
             <div className="flex items-center gap-2 py-5 text-xs text-gray-400">
               <Loader2 size={16} className="animate-spin" />
               Reading cache information...
             </div>
-          ) : (
+          ) : cache ? (
             <>
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div>
@@ -244,7 +251,7 @@ export default function SettingsPage({ onBack }: Props) {
                     Maximum Limit
                   </p>
                   <p className="mt-1 text-sm font-black text-orange-300">
-                    2 GB
+                    {formatBytes(cache.limitBytes)}
                   </p>
                 </div>
               </div>
@@ -274,11 +281,22 @@ export default function SettingsPage({ onBack }: Props) {
                 </div>
               </div>
             </>
+          ) : (
+            <div className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-300">
+              <AlertCircle size={16} className="shrink-0" />
+              {cacheError || "Cache information unavailable."}
+            </div>
+          )}
+
+          {cacheError && cache && (
+            <p className="mt-2 text-[10px] text-red-300">
+              {cacheError}
+            </p>
           )}
 
           <button
             type="button"
-            disabled={clearing || loading}
+            disabled={clearing || !cache}
             onClick={() => void handleClearCache()}
             className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-600/15 px-4 py-3 text-xs font-black text-red-300 transition active:scale-[0.98] disabled:opacity-50"
           >
@@ -296,7 +314,7 @@ export default function SettingsPage({ onBack }: Props) {
           </p>
         </section>
 
-        {/* Downloads */}
+        {/* Download Storage */}
         <section className="mb-5 rounded-2xl border border-white/10 bg-[#141414] p-4">
           <div className="mb-4 flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-400/20 bg-red-500/10 text-red-300">
@@ -313,77 +331,123 @@ export default function SettingsPage({ onBack }: Props) {
             </div>
           </div>
 
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <p className="text-[10px] text-gray-400">
-                Completed Downloads
-              </p>
-              <p className="mt-1 text-2xl font-black tabular-nums">
-                {formatBytes(downloadBytes)}
-              </p>
-            </div>
+          {storage ? (
+            <>
+              <div className="mb-3 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-[10px] text-gray-400">
+                    Storage Used
+                  </p>
+                  <p className="mt-1 text-2xl font-black tabular-nums">
+                    {storage.usedFormatted || formatBytes(storage.usedBytes)}
+                  </p>
+                </div>
 
-            <div className="text-right">
-              <p className="text-[10px] text-gray-400">
-                Target Limit
-              </p>
-              <p className="mt-1 text-sm font-black text-orange-300">
-                40 GB
-              </p>
-            </div>
-          </div>
+                <div className="text-right">
+                  <p className="text-[10px] text-gray-400">
+                    Maximum Limit
+                  </p>
+                  <p className="mt-1 text-sm font-black text-orange-300">
+                    {storage.limitFormatted || "40 GB"}
+                  </p>
+                </div>
+              </div>
 
-          <StorageBar
-            used={downloadBytes}
-            limit={DOWNLOAD_TARGET_BYTES}
-          />
+              <StorageBar
+                used={storage.usedBytes}
+                limit={storage.limitBytes}
+              />
 
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-              <p className="text-[9px] text-gray-500">
-                Completed Files
-              </p>
-              <p className="mt-1 text-sm font-black">
-                {downloadCount}
-              </p>
-            </div>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+                  <p className="text-[9px] text-gray-500">
+                    Completed Files
+                  </p>
+                  <p className="mt-1 text-sm font-black">
+                    {downloadCount}
+                  </p>
+                </div>
 
-            <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-              <p className="text-[9px] text-gray-500">
-                Target Remaining
-              </p>
-              <p className="mt-1 text-sm font-black text-emerald-300">
-                {formatBytes(downloadRemaining)}
-              </p>
+                <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+                  <p className="text-[9px] text-gray-500">
+                    Remaining Download Space
+                  </p>
+                  <p className="mt-1 text-sm font-black text-emerald-300">
+                    {storage.remainingFormatted || formatBytes(storage.remainingBytes)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3">
+                <p className="text-[9px] text-gray-500">
+                  Device Free Space
+                </p>
+                <p className="mt-1 text-lg font-black text-emerald-300">
+                  {storage.deviceFreeFormatted || formatBytes(storage.deviceFreeBytes)}
+                </p>
+                <p className="mt-1 text-[9px] text-gray-500">
+                  Actual available space reported by Android.
+                </p>
+              </div>
+
+              {!storage.hasMinimumFreeSpace && (
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3">
+                  <AlertCircle size={15} className="mt-0.5 shrink-0 text-red-300" />
+                  <p className="text-[10px] leading-5 text-red-300">
+                    Device storage is low. A new download may not have enough free space.
+                  </p>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="flex items-start gap-2 rounded-xl border border-orange-500/20 bg-orange-500/10 p-3 text-xs leading-5 text-orange-300">
+              <AlertCircle size={16} className="shrink-0" />
+              {downloadError || "Reading Android download storage..."}
             </div>
-          </div>
+          )}
+
+          {downloadError && storage && (
+            <p className="mt-2 text-[10px] text-orange-300">
+              {downloadError}
+            </p>
+          )}
 
           <div className="mt-3 flex items-start gap-2 rounded-xl border border-orange-500/15 bg-orange-500/[0.06] p-3">
             <Info size={15} className="mt-0.5 shrink-0 text-orange-300" />
             <p className="text-[10px] leading-5 text-gray-400">
-              40 GB is currently a display target, not an enforced
-              download limit. Actual device free space is not yet
-              available through the current NativeMedia plugin.
+              Download storage has a 40 GB app-side target. Android's actual free space is checked separately. The app cannot reserve 40 GB if the device has less space available.
             </p>
           </div>
         </section>
 
-        {/* Device storage */}
+        {/* Device Storage */}
         <section className="mb-5 rounded-2xl border border-white/10 bg-[#141414] p-4">
           <div className="flex items-center gap-3">
             <Smartphone size={20} className="text-orange-300" />
-            <div>
+            <div className="min-w-0 flex-1">
               <h2 className="text-sm font-black">
                 Device Storage
               </h2>
-              <p className="mt-1 text-[10px] text-gray-500">
-                Device free-space monitoring is not connected yet.
-              </p>
+
+              {storage ? (
+                <>
+                  <p className="mt-1 text-xs font-bold text-emerald-300">
+                    Free: {storage.deviceFreeFormatted || formatBytes(storage.deviceFreeBytes)}
+                  </p>
+                  <p className="mt-1 text-[10px] text-gray-500">
+                    Total: {storage.deviceTotalFormatted || formatBytes(storage.deviceTotalBytes)}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-[10px] text-gray-500">
+                  Android storage information is unavailable.
+                </p>
+              )}
             </div>
           </div>
         </section>
 
-        {/* App info */}
+        {/* App Information */}
         <section className="rounded-2xl border border-white/10 bg-[#141414] p-4">
           <div className="mb-3 flex items-center gap-3">
             <HardDrive size={19} className="text-orange-300" />
@@ -411,8 +475,7 @@ export default function SettingsPage({ onBack }: Props) {
           </div>
 
           <p className="mt-3 text-[10px] leading-5 text-gray-500">
-            App version and signed live-update controls will be
-            connected after the native update system is implemented.
+            App version and signed live-update controls will be connected after the native update system is implemented.
           </p>
         </section>
       </div>
