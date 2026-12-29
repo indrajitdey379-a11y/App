@@ -1,5 +1,6 @@
 
 import { getJsonWithCache } from "./offline-cache";
+import { addToWatchHistory } from "./guest-library";
 
 const API_BASE = "https://app-zeta-ebon.vercel.app";
 const LEGACY_CACHE_PREFIX = "chitrobari_detail_v1_";
@@ -126,6 +127,20 @@ function clearLegacyDetailCache(): void {
   }
 }
 
+function saveRecentlyViewed(media: MediaDetails): void {
+  try {
+    addToWatchHistory({
+      id: media.id,
+      title: media.title,
+      poster: media.posterPath || undefined,
+      type: media.type,
+      updatedAt: Date.now(),
+    });
+  } catch {
+    // History storage failure must never block media details.
+  }
+}
+
 export async function getMediaDetails(
   id: string,
   options?: {
@@ -148,8 +163,6 @@ export async function getMediaDetails(
   const url =
     `${API_BASE}/api/telegram/media/${encodeURIComponent(mediaId)}`;
 
-  // forceRefresh হলে maxAge 0 দিয়ে network refresh চেষ্টা করা হবে।
-  // Offline হলে IndexedDB থেকে আগের saved details পাওয়া যাবে।
   const maxAge = options?.forceRefresh
     ? 0
     : DETAIL_CACHE_MAX_AGE;
@@ -181,6 +194,10 @@ export async function getMediaDetails(
     result.data.data,
     mediaId
   );
+
+  // Recently Viewed is stored locally on this device.
+  // It does not send guest watch history to the server.
+  saveRecentlyViewed(media);
 
   return {
     data: media,
