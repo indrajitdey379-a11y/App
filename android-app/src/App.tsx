@@ -61,8 +61,34 @@ export default function App() {
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [fileError, setFileError] = useState("");
 
+  // যে Tab একবার খোলা হয়েছে, সেটি mounted থাকবে।
+  // এতে Search/Home-এর আগের state হারাবে না।
+  const [visitedTabs, setVisitedTabs] = useState<Set<AppTab>>(
+    () => new Set<AppTab>(["home"])
+  );
+
   const tabHistory = useRef<AppTab[]>([]);
   const mediaHistory = useRef<Media | null>(null);
+
+  // Details খোলার আগের scroll position।
+  const mediaScrollPosition = useRef(0);
+  const restoreMediaScroll = useRef(false);
+
+  // Details থেকে ফিরে আগের scroll position restore।
+  useEffect(() => {
+    if (selectedMedia || !restoreMediaScroll.current) return;
+
+    restoreMediaScroll.current = false;
+
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({
+        top: mediaScrollPosition.current,
+        behavior: "instant",
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedMedia]);
 
   // Android notification থেকে Downloads খুলবে।
   useEffect(() => {
@@ -76,6 +102,12 @@ export default function App() {
       setSelectedMedia(null);
       setFileError("");
       setActiveTab("downloads");
+      setVisitedTabs((previous) => new Set(previous).add("downloads"));
+
+      tabHistory.current = [];
+      mediaHistory.current = null;
+
+      window.scrollTo({ top: 0, behavior: "instant" });
     };
 
     CapacitorApp.getLaunchUrl()
@@ -211,6 +243,7 @@ export default function App() {
       setGuest(session);
       setStep("home");
       setActiveTab("home");
+      setVisitedTabs(new Set<AppTab>(["home"]));
       setError("");
     } catch {
       setError("Unable to save Guest session on this device.");
@@ -231,8 +264,10 @@ export default function App() {
     setSelectedFile(null);
     setFileError("");
     setActiveTab("home");
+    setVisitedTabs(new Set<AppTab>(["home"]));
     tabHistory.current = [];
     mediaHistory.current = null;
+    restoreMediaScroll.current = false;
     setError("");
     setStep("notice");
   }
@@ -256,13 +291,22 @@ export default function App() {
 
     setFileError("");
     setSelectedFile({ variant, title, quality });
+
+    // Quality page সবসময় উপরের দিক থেকে খুলবে।
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function openMedia(media: Media) {
+    // Search/Home-এর আগের অবস্থান সংরক্ষণ।
+    mediaScrollPosition.current = window.scrollY;
+    restoreMediaScroll.current = false;
+
     mediaHistory.current = selectedMedia;
+
     setSelectedFile(null);
     setSelectedMedia(media);
     setFileError("");
+
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
@@ -270,25 +314,39 @@ export default function App() {
     if (selectedFile) {
       setSelectedFile(null);
       setFileError("");
+      window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
 
     if (selectedMedia) {
-      setSelectedMedia(mediaHistory.current);
+      const previousMedia = mediaHistory.current;
+
+      if (!previousMedia) {
+        restoreMediaScroll.current = true;
+      }
+
+      setSelectedMedia(previousMedia);
       mediaHistory.current = null;
       setFileError("");
+
+      if (previousMedia) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+
       return;
     }
 
     if (activeTab === "downloads") {
       const previous = tabHistory.current.pop();
       setActiveTab(previous || "home");
+      window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
 
     if (activeTab !== "home") {
       const previous = tabHistory.current.pop();
       setActiveTab(previous || "home");
+      window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
   }
@@ -299,15 +357,25 @@ export default function App() {
       return;
     }
 
-    tabHistory.current.push(activeTab);
+    // একই Tab বারবার history-তে জমা হবে না।
+    if (tab !== activeTab) {
+      tabHistory.current.push(activeTab);
+    }
+
+    setVisitedTabs((previous) => {
+      const next = new Set(previous);
+      next.add(tab);
+      return next;
+    });
 
     setSelectedFile(null);
     setSelectedMedia(null);
     mediaHistory.current = null;
+    restoreMediaScroll.current = false;
     setFileError("");
     setActiveTab(tab);
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   // Android hardware Back button.
@@ -566,6 +634,23 @@ export default function App() {
     );
   }
 
+  const showHome =
+    activeTab !== "search" &&
+    activeTab !== "profile" &&
+    activeTab !== "downloads" &&
+    !selectedMedia &&
+    !selectedFile;
+
+  const showSearch =
+    activeTab === "search" &&
+    !selectedMedia &&
+    !selectedFile;
+
+  const showProfile =
+    activeTab === "profile" &&
+    !selectedMedia &&
+    !selectedFile;
+
   // Main Android app.
   return (
     <div className="min-h-[100svh] bg-[#090909] pb-28 text-white">
@@ -604,42 +689,42 @@ export default function App() {
       </header>
 
       <div className="min-h-[70svh]">
-        {activeTab === "downloads" ? (
-          <DownloadsPage onBack={goBack} />
-        ) : selectedFile ? (
-          <WatchActionPage
-            fileId={selectedFile.variant.id}
-            title={selectedFile.title}
-            quality={selectedFile.quality}
-            onBack={goBack}
-          />
-        ) : selectedMedia ? (
-          <>
-            <MediaDetailPage
-              id={mediaId}
-              onBack={goBack}
-              onSelectFile={openFile}
+        {/* HomePage mounted থাকার ফলে Tab বদলালেও state অক্ষত থাকবে। */}
+        {visitedTabs.has("home") && (
+          <div className={showHome ? "block" : "hidden"}>
+            <HomePage
+              mode="home"
+              onOpenMedia={openMedia}
             />
+          </div>
+        )}
 
-            {fileError && (
-              <div className="fixed inset-x-4 bottom-28 z-[120] mx-auto max-w-lg rounded-xl border border-red-500/30 bg-[#180d10] p-4 shadow-2xl">
-                <p className="text-sm leading-6 text-red-200">
-                  {fileError}
-                </p>
+        {visitedTabs.has("movies") && (
+          <div className={showHome && activeTab === "movies" ? "block" : "hidden"}>
+            <HomePage
+              mode="movies"
+              onOpenMedia={openMedia}
+            />
+          </div>
+        )}
 
-                <button
-                  type="button"
-                  onClick={() => setFileError("")}
-                  className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-black text-white"
-                >
-                  CLOSE
-                </button>
-              </div>
-            )}
-          </>
-        ) : activeTab === "search" ? (
-          <SearchPage onOpenMedia={openMedia} />
-        ) : activeTab === "profile" ? (
+        {visitedTabs.has("series") && (
+          <div className={showHome && activeTab === "series" ? "block" : "hidden"}>
+            <HomePage
+              mode="series"
+              onOpenMedia={openMedia}
+            />
+          </div>
+        )}
+
+        {/* SearchPage Details খোলার সময়ও mounted থাকবে। */}
+        {visitedTabs.has("search") && (
+          <div className={showSearch ? "block" : "hidden"}>
+            <SearchPage onOpenMedia={openMedia} />
+          </div>
+        )}
+
+        {showProfile && (
           <main className="min-h-[70svh] bg-[#090909] px-4 py-8">
             <div className="mx-auto max-w-lg">
               <div className="rounded-2xl border border-orange-500/20 bg-[#15110f] p-6 text-center">
@@ -690,17 +775,45 @@ export default function App() {
               </div>
             </div>
           </main>
-        ) : (
-          <HomePage
-            mode={
-              activeTab === "movies"
-                ? "movies"
-                : activeTab === "series"
-                  ? "series"
-                  : "home"
-            }
-            onOpenMedia={openMedia}
+        )}
+
+        {activeTab === "downloads" && !selectedFile && !selectedMedia && (
+          <DownloadsPage onBack={goBack} />
+        )}
+
+        {selectedFile && (
+          <WatchActionPage
+            fileId={selectedFile.variant.id}
+            title={selectedFile.title}
+            quality={selectedFile.quality}
+            onBack={goBack}
           />
+        )}
+
+        {selectedMedia && (
+          <>
+            <MediaDetailPage
+              id={mediaId}
+              onBack={goBack}
+              onSelectFile={openFile}
+            />
+
+            {fileError && (
+              <div className="fixed inset-x-4 bottom-28 z-[120] mx-auto max-w-lg rounded-xl border border-red-500/30 bg-[#180d10] p-4 shadow-2xl">
+                <p className="text-sm leading-6 text-red-200">
+                  {fileError}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => setFileError("")}
+                  className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-black text-white"
+                >
+                  CLOSE
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 
