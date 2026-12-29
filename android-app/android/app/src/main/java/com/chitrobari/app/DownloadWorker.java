@@ -5,7 +5,6 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
-import android.os.Environment;
 
 import androidx.annotation.NonNull;
 import androidx.work.Data;
@@ -214,26 +213,20 @@ public class DownloadWorker extends Worker {
         }
     }
 
+    /*
+     * Folder scan is intentionally not performed here.
+     * Current usage is tracked in memory during this download.
+     */
     private boolean canWriteBlock(
+        long currentUsage,
         long additionalBytes
     ) {
         try {
-            File directory =
-                DownloadStorage.getDownloadDirectory(
-                    getApplicationContext()
-                );
-
-            long currentUsage =
-                DownloadStorage.calculateDirectoryUsage(
-                    directory
-                );
-
             return DownloadStorage.canWriteAdditionalBytes(
                 getApplicationContext(),
                 currentUsage,
                 additionalBytes
             );
-
         } catch (Exception e) {
             return false;
         }
@@ -317,7 +310,6 @@ public class DownloadWorker extends Worker {
                         ? output.length()
                         : 0;
 
-                // Resume-এর আগে বর্তমান storage পরীক্ষা।
                 Result storageResult =
                     checkStorageBeforeDownload(1L);
 
@@ -478,37 +470,35 @@ public class DownloadWorker extends Worker {
                         totalBytes = existingBytes + responseBytes;
                     }
 
-                    // File size জানা থাকলে পুরো ফাইলের জন্য আগেই পরীক্ষা।
+                    /*
+                     * Calculate directory usage once for this response.
+                     * Reuse it for size validation and every write block.
+                     */
+                    long currentStorageUsage;
+
+                    try {
+                        currentStorageUsage =
+                            DownloadStorage.calculateDirectoryUsage(
+                                directory
+                            );
+                    } catch (Exception e) {
+                        return failed(
+                            "Unable to calculate download storage usage."
+                        );
+                    }
+
                     if (totalBytes > 0) {
                         long additionalExpected = Math.max(
                             0L,
                             totalBytes - existingBytes
                         );
 
-                        try {
-                            File storageDirectory =
-                                DownloadStorage.getDownloadDirectory(
-                                    getApplicationContext()
-                                );
-
-                            long currentUsage =
-                                DownloadStorage.calculateDirectoryUsage(
-                                    storageDirectory
-                                );
-
-                            if (!DownloadStorage.canWriteAdditionalBytes(
-                                    getApplicationContext(),
-                                    currentUsage,
-                                    additionalExpected
-                                )) {
-                                return failed(
-                                    "This file exceeds the available ChitroBari download storage. Free some space and try again."
-                                );
-                            }
-
-                        } catch (Exception e) {
+                        if (!canWriteBlock(
+                                currentStorageUsage,
+                                additionalExpected
+                        )) {
                             return failed(
-                                "Unable to verify available download storage."
+                                "This file exceeds the available ChitroBari download storage. Free some space and try again."
                             );
                         }
                     }
@@ -531,8 +521,15 @@ public class DownloadWorker extends Worker {
                                 return Result.failure();
                             }
 
-                            // প্রতিটি ব্লক লেখার আগে 40GB ও device space পরীক্ষা।
-                            if (!canWriteBlock(count)) {
+                            /*
+                             * No recursive folder scan here.
+                             * currentStorageUsage is incremented after
+                             * each successful write.
+                             */
+                            if (!canWriteBlock(
+                                    currentStorageUsage,
+                                    count
+                            )) {
                                 outputStream.flush();
 
                                 return failed(
@@ -541,7 +538,9 @@ public class DownloadWorker extends Worker {
                             }
 
                             outputStream.write(buffer, 0, count);
+
                             downloadedBytes += count;
+                            currentStorageUsage += count;
 
                             int progress = totalBytes > 0
                                 ? (int) Math.min(
