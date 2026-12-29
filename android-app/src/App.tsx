@@ -635,11 +635,11 @@ export default function App() {
   }
 
   const showHome =
-    activeTab !== "search" &&
-    activeTab !== "profile" &&
-    activeTab !== "downloads" &&
     !selectedMedia &&
-    !selectedFile;
+    !selectedFile &&
+    (activeTab === "home" ||
+      activeTab === "movies" ||
+      activeTab === "series");
 
   const showSearch =
     activeTab === "search" &&
@@ -691,7 +691,13 @@ export default function App() {
       <div className="min-h-[70svh]">
         {/* HomePage mounted থাকার ফলে Tab বদলালেও state অক্ষত থাকবে। */}
         {visitedTabs.has("home") && (
-          <div className={showHome ? "block" : "hidden"}>
+          <div
+            className={
+              showHome && activeTab === "home"
+                ? "block"
+                : "hidden"
+            }
+          >
             <HomePage
               mode="home"
               onOpenMedia={openMedia}
@@ -700,7 +706,13 @@ export default function App() {
         )}
 
         {visitedTabs.has("movies") && (
-          <div className={showHome && activeTab === "movies" ? "block" : "hidden"}>
+          <div
+            className={
+              showHome && activeTab === "movies"
+                ? "block"
+                : "hidden"
+            }
+          >
             <HomePage
               mode="movies"
               onOpenMedia={openMedia}
@@ -709,7 +721,13 @@ export default function App() {
         )}
 
         {visitedTabs.has("series") && (
-          <div className={showHome && activeTab === "series" ? "block" : "hidden"}>
+          <div
+            className={
+              showHome && activeTab === "series"
+                ? "block"
+                : "hidden"
+            }
+          >
             <HomePage
               mode="series"
               onOpenMedia={openMedia}
