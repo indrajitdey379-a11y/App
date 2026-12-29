@@ -1,3 +1,4 @@
+
 import { registerPlugin } from "@capacitor/core";
 
 export interface StreamOptions {
@@ -36,6 +37,40 @@ export interface DownloadTask {
   error?: string;
 }
 
+/**
+ * Native Android download storage information.
+ *
+ * usedBytes:
+ * Total size of files in ChitroBari's download directory.
+ *
+ * limitBytes:
+ * ChitroBari's configured download storage limit.
+ *
+ * remainingBytes:
+ * Remaining space under ChitroBari's configured limit.
+ *
+ * deviceFreeBytes:
+ * Actual free space available on the device volume.
+ *
+ * deviceTotalBytes:
+ * Total capacity of the device volume containing downloads.
+ */
+export interface DownloadStorageInfo {
+  usedBytes: number;
+  limitBytes: number;
+  remainingBytes: number;
+  deviceFreeBytes: number;
+  deviceTotalBytes: number;
+
+  usedFormatted: string;
+  limitFormatted: string;
+  remainingFormatted: string;
+  deviceFreeFormatted: string;
+  deviceTotalFormatted: string;
+
+  hasMinimumFreeSpace: boolean;
+}
+
 export interface NativeMediaPlugin {
   openStream(options: StreamOptions): Promise<void>;
 
@@ -46,6 +81,11 @@ export interface NativeMediaPlugin {
   getDownloads(): Promise<{
     downloads: DownloadTask[];
   }>;
+
+  /**
+   * Reads actual native download storage information.
+   */
+  getStorageInfo(): Promise<DownloadStorageInfo>;
 
   pauseDownload(options: {
     downloadId: string;
