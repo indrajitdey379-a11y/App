@@ -11,6 +11,9 @@ import android.net.Uri;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
+import androidx.work.WorkManager;
+
+import java.util.UUID;
 
 public final class DownloadNotification {
 
@@ -70,7 +73,28 @@ public final class DownloadNotification {
         int progress,
         boolean completed
     ) {
+        return build(
+            context,
+            title,
+            progress,
+            completed,
+            null
+        );
+    }
+
+    public static Notification build(
+        Context context,
+        String title,
+        int progress,
+        boolean completed,
+        UUID workId
+    ) {
         createChannel(context);
+
+        String displayTitle =
+            title == null || title.trim().isEmpty()
+                ? "ChitroBari"
+                : title;
 
         NotificationCompat.Builder builder =
             new NotificationCompat.Builder(context, CHANNEL_ID)
@@ -78,19 +102,34 @@ public final class DownloadNotification {
                 .setContentTitle(
                     completed ? "Download complete" : "Downloading"
                 )
-                .setContentText(
-                    title == null ? "ChitroBari" : title
-                )
+                .setContentText(displayTitle)
                 .setContentIntent(getOpenAppIntent(context))
                 .setAutoCancel(completed)
                 .setOnlyAlertOnce(true)
                 .setOngoing(!completed)
-                .setPriority(NotificationCompat.PRIORITY_LOW);
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS);
 
         if (completed) {
             builder.setProgress(0, 0, false);
         } else {
-            builder.setProgress(100, Math.max(0, progress), false);
+            builder.setProgress(
+                100,
+                Math.max(0, Math.min(100, progress)),
+                false
+            );
+
+            if (workId != null) {
+                PendingIntent cancelIntent =
+                    WorkManager.getInstance(context)
+                        .createCancelPendingIntent(workId);
+
+                builder.addAction(
+                    android.R.drawable.ic_menu_close_clear_cancel,
+                    "Cancel",
+                    cancelIntent
+                );
+            }
         }
 
         return builder.build();
