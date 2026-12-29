@@ -32,6 +32,8 @@ import AppBottomNavigation, {
 import AppFooter from "./components/AppFooter";
 
 import { App as CapacitorApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
+import { LiveUpdate } from "@capawesome/capacitor-live-update";
 import type { Media } from "./types/media";
 import type { Variant } from "./lib/android-detail-api";
 
@@ -62,6 +64,39 @@ interface MediaHistoryEntry {
 }
 
 export default function App() {
+    // Native Android Live Update readiness.
+  // Must run before downloading or switching OTA bundles.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let active = true;
+
+    LiveUpdate.ready()
+      .then((result) => {
+        if (!active) return;
+
+        if (result.rollback) {
+          console.warn(
+            "[ChitroBari OTA] Previous update was rolled back."
+          );
+        } else {
+          console.log(
+            "[ChitroBari OTA] App is ready.",
+            result.currentBundleId
+          );
+        }
+      })
+      .catch((error) => {
+        console.error(
+          "[ChitroBari OTA] Ready check failed:",
+          error
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
   const [step, setStep] = useState<AppStep>("checking");
   const [name, setName] = useState("");
   const [guest, setGuest] = useState<GuestSession | null>(null);
