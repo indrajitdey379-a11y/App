@@ -26,7 +26,6 @@ export interface DownloadTask {
   status:
     | "queued"
     | "downloading"
-    | "paused"
     | "completed"
     | "cancelled"
     | "failed";
@@ -37,24 +36,6 @@ export interface DownloadTask {
   error?: string;
 }
 
-/**
- * Native Android download storage information.
- *
- * usedBytes:
- * Total size of files in ChitroBari's download directory.
- *
- * limitBytes:
- * ChitroBari's configured download storage limit.
- *
- * remainingBytes:
- * Remaining space under ChitroBari's configured limit.
- *
- * deviceFreeBytes:
- * Actual free space available on the device volume.
- *
- * deviceTotalBytes:
- * Total capacity of the device volume containing downloads.
- */
 export interface DownloadStorageInfo {
   usedBytes: number;
   limitBytes: number;
@@ -82,20 +63,7 @@ export interface NativeMediaPlugin {
     downloads: DownloadTask[];
   }>;
 
-  /**
-   * Reads actual native download storage information.
-   */
   getStorageInfo(): Promise<DownloadStorageInfo>;
-
-  pauseDownload(options: {
-    downloadId: string;
-  }): Promise<void>;
-
-  resumeDownload(options: {
-    downloadId: string;
-  }): Promise<{
-    downloadId: string;
-  }>;
 
   cancelDownload(options: {
     downloadId: string;
