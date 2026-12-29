@@ -57,7 +57,8 @@ public class DownloadWorker extends Worker {
                 getApplicationContext(),
                 title,
                 progress,
-                false
+                false,
+                getId()
             );
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -240,10 +241,6 @@ public class DownloadWorker extends Worker {
                 return Result.failure();
             }
 
-            /*
-             * A bad or unsupported Range response gets one
-             * clean restart without the Range header.
-             */
             boolean forceFreshDownload = false;
             int freshRestartCount = 0;
 
@@ -284,10 +281,6 @@ public class DownloadWorker extends Worker {
 
                     int responseCode = response.code();
 
-                    /*
-                     * If the saved partial file is no longer
-                     * accepted by the server, restart once.
-                     */
                     if (responseCode == 416) {
 
                         if (freshRestartCount >= 1) {
@@ -392,10 +385,6 @@ public class DownloadWorker extends Worker {
 
                     } else if (responseCode == 206) {
 
-                        /*
-                         * Partial content without a valid
-                         * existing offset is not safe to append.
-                         */
                         return failed(
                             "The server returned partial content without a valid resume position."
                         );
