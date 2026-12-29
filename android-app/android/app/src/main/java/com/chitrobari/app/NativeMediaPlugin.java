@@ -441,6 +441,63 @@ public class NativeMediaPlugin extends Plugin {
             }, ContextCompat.getMainExecutor(getContext()));
     }
 
+    /**
+     * Returns native download storage information to the React app.
+     */
+    @PluginMethod
+    public void getStorageInfo(PluginCall call) {
+        try {
+            DownloadStorage.StorageInfo info =
+                DownloadStorage.getStorageInfo(getContext());
+
+            JSObject result = new JSObject();
+
+            result.put("usedBytes", info.usedBytes);
+            result.put("limitBytes", info.limitBytes);
+            result.put("remainingBytes", info.remainingBytes);
+            result.put("deviceFreeBytes", info.deviceFreeBytes);
+            result.put("deviceTotalBytes", info.deviceTotalBytes);
+
+            result.put(
+                "usedFormatted",
+                DownloadStorage.formatBytes(info.usedBytes)
+            );
+
+            result.put(
+                "limitFormatted",
+                DownloadStorage.formatBytes(info.limitBytes)
+            );
+
+            result.put(
+                "remainingFormatted",
+                DownloadStorage.formatBytes(info.remainingBytes)
+            );
+
+            result.put(
+                "deviceFreeFormatted",
+                DownloadStorage.formatBytes(info.deviceFreeBytes)
+            );
+
+            result.put(
+                "deviceTotalFormatted",
+                DownloadStorage.formatBytes(info.deviceTotalBytes)
+            );
+
+            result.put(
+                "hasMinimumFreeSpace",
+                info.hasMinimumFreeSpace()
+            );
+
+            call.resolve(result);
+
+        } catch (Exception e) {
+            call.reject(
+                "Unable to read download storage information",
+                e
+            );
+        }
+    }
+
     @PluginMethod
     public void openDownloadedFile(PluginCall call) {
         String savedPath = call.getString("savedPath");
