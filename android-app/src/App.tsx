@@ -51,6 +51,16 @@ interface SelectedFile {
 
 type AppStep = "checking" | "notice" | "name" | "home";
 
+interface TabHistoryEntry {
+  tab: AppTab;
+  scrollY: number;
+}
+
+interface MediaHistoryEntry {
+  media: Media | null;
+  scrollY: number;
+}
+
 export default function App() {
   const [step, setStep] = useState<AppStep>("checking");
   const [name, setName] = useState("");
@@ -63,37 +73,36 @@ export default function App() {
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [fileError, setFileError] = useState("");
 
-  // Profile-এর ভিতরের Settings page।
   const [showSettings, setShowSettings] = useState(false);
 
-  // যে Tab একবার খোলা হয়েছে, সেটি mounted থাকবে।
-  // এতে Search/Home-এর আগের state হারাবে না।
   const [visitedTabs, setVisitedTabs] = useState<Set<AppTab>>(
     () => new Set<AppTab>(["home"])
   );
 
-  const tabHistory = useRef<AppTab[]>([]);
-  const mediaHistory = useRef<Media | null>(null);
+  // প্রতিটি Tab-এর আগের অবস্থান।
+  const tabHistory = useRef<TabHistoryEntry[]>([]);
 
-  // Details খোলার আগের scroll position।
-  const mediaScrollPosition = useRef(0);
-  const restoreMediaScroll = useRef(false);
+  // Details page-এর সম্পূর্ণ navigation history।
+  const mediaHistory = useRef<MediaHistoryEntry[]>([]);
 
-  // Details থেকে ফিরে আগের scroll position restore।
+  // Back করার পর আগের scroll position restore হবে।
+  const pendingScrollRestore = useRef<number | null>(null);
+
   useEffect(() => {
-    if (selectedMedia || !restoreMediaScroll.current) return;
+    if (pendingScrollRestore.current === null) return;
 
-    restoreMediaScroll.current = false;
+    const scrollY = pendingScrollRestore.current;
+    pendingScrollRestore.current = null;
 
     const frame = window.requestAnimationFrame(() => {
       window.scrollTo({
-        top: mediaScrollPosition.current,
+        top: scrollY,
         behavior: "instant",
       });
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [selectedMedia]);
+  }, [selectedMedia, activeTab]);
 
   // Android notification থেকে Downloads খুলবে।
   useEffect(() => {
@@ -111,7 +120,8 @@ export default function App() {
       setVisitedTabs((previous) => new Set(previous).add("downloads"));
 
       tabHistory.current = [];
-      mediaHistory.current = null;
+      mediaHistory.current = [];
+      pendingScrollRestore.current = null;
 
       window.scrollTo({ top: 0, behavior: "instant" });
     };
@@ -272,9 +282,11 @@ export default function App() {
     setFileError("");
     setActiveTab("home");
     setVisitedTabs(new Set<AppTab>(["home"]));
+
     tabHistory.current = [];
-    mediaHistory.current = null;
-    restoreMediaScroll.current = false;
+    mediaHistory.current = [];
+    pendingScrollRestore.current = null;
+
     setError("");
     setStep("notice");
   }
@@ -299,16 +311,17 @@ export default function App() {
     setFileError("");
     setSelectedFile({ variant, title, quality });
 
-    // Quality page সবসময় উপরের দিক থেকে খুলবে।
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function openMedia(media: Media) {
-    // Search/Home-এর আগের অবস্থান সংরক্ষণ।
-    mediaScrollPosition.current = window.scrollY;
-    restoreMediaScroll.current = false;
+    // আগের Details অথবা মূল Tab-এর অবস্থান stack-এ রাখবে।
+    mediaHistory.current.push({
+      media: selectedMedia,
+      scrollY: window.scrollY,
+    });
 
-    mediaHistory.current = selectedMedia;
+    pendingScrollRestore.current = null;
 
     setSelectedFile(null);
     setSelectedMedia(media);
@@ -318,12 +331,13 @@ export default function App() {
   }
 
   function goBack() {
-    // Settings থেকে Back করলে Profile-এ ফিরবে।
+    // Settings থেকে আগের Profile-এ।
     if (showSettings) {
       setShowSettings(false);
       return;
     }
 
+    // Watch/Download action থেকে Details-এ।
     if (selectedFile) {
       setSelectedFile(null);
       setFileError("");
@@ -331,35 +345,35 @@ export default function App() {
       return;
     }
 
+    // Details থেকে আগের Details অথবা আগের Tab-এ।
     if (selectedMedia) {
-      const previousMedia = mediaHistory.current;
+      const previous = mediaHistory.current.pop();
 
-      if (!previousMedia) {
-        restoreMediaScroll.current = true;
+      if (previous) {
+        pendingScrollRestore.current = previous.scrollY;
+        setSelectedMedia(previous.media);
+      } else {
+        pendingScrollRestore.current = 0;
+        setSelectedMedia(null);
       }
 
-      setSelectedMedia(previousMedia);
-      mediaHistory.current = null;
       setFileError("");
-
-      if (previousMedia) {
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }
-
       return;
     }
 
-    if (activeTab === "downloads") {
-      const previous = tabHistory.current.pop();
-      setActiveTab(previous || "home");
-      window.scrollTo({ top: 0, behavior: "instant" });
-      return;
-    }
-
+    // Tab থেকে আগের Tab-এ।
     if (activeTab !== "home") {
       const previous = tabHistory.current.pop();
-      setActiveTab(previous || "home");
-      window.scrollTo({ top: 0, behavior: "instant" });
+
+      if (previous) {
+        pendingScrollRestore.current = previous.scrollY;
+        setActiveTab(previous.tab);
+      } else {
+        pendingScrollRestore.current = 0;
+        setActiveTab("home");
+      }
+
+      setShowSettings(false);
       return;
     }
   }
@@ -371,9 +385,12 @@ export default function App() {
       return;
     }
 
-    // একই Tab বারবার history-তে জমা হবে না।
+    // বর্তমান Tab ও তার scroll position সংরক্ষণ।
     if (tab !== activeTab) {
-      tabHistory.current.push(activeTab);
+      tabHistory.current.push({
+        tab: activeTab,
+        scrollY: window.scrollY,
+      });
     }
 
     setVisitedTabs((previous) => {
@@ -385,9 +402,12 @@ export default function App() {
     setShowSettings(false);
     setSelectedFile(null);
     setSelectedMedia(null);
-    mediaHistory.current = null;
-    restoreMediaScroll.current = false;
     setFileError("");
+
+    // নতুন Tab-এ গেলে আগের Details history আর ব্যবহার হবে না।
+    mediaHistory.current = [];
+    pendingScrollRestore.current = null;
+
     setActiveTab(tab);
 
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -668,7 +688,6 @@ export default function App() {
     !selectedFile &&
     !showSettings;
 
-  // Main Android app.
   return (
     <div className="min-h-[100svh] bg-[#090909] pb-28 text-white">
       <InternetStatus />
@@ -706,60 +725,30 @@ export default function App() {
       </header>
 
       <div className="min-h-[70svh]">
-        {/* HomePage mounted থাকার ফলে Tab বদলালেও state অক্ষত থাকবে। */}
         {visitedTabs.has("home") && (
-          <div
-            className={
-              showHome && activeTab === "home"
-                ? "block"
-                : "hidden"
-            }
-          >
-            <HomePage
-              mode="home"
-              onOpenMedia={openMedia}
-            />
+          <div className={showHome && activeTab === "home" ? "block" : "hidden"}>
+            <HomePage mode="home" onOpenMedia={openMedia} />
           </div>
         )}
 
         {visitedTabs.has("movies") && (
-          <div
-            className={
-              showHome && activeTab === "movies"
-                ? "block"
-                : "hidden"
-            }
-          >
-            <HomePage
-              mode="movies"
-              onOpenMedia={openMedia}
-            />
+          <div className={showHome && activeTab === "movies" ? "block" : "hidden"}>
+            <HomePage mode="movies" onOpenMedia={openMedia} />
           </div>
         )}
 
         {visitedTabs.has("series") && (
-          <div
-            className={
-              showHome && activeTab === "series"
-                ? "block"
-                : "hidden"
-            }
-          >
-            <HomePage
-              mode="series"
-              onOpenMedia={openMedia}
-            />
+          <div className={showHome && activeTab === "series" ? "block" : "hidden"}>
+            <HomePage mode="series" onOpenMedia={openMedia} />
           </div>
         )}
 
-        {/* SearchPage Details খোলার সময়ও mounted থাকবে। */}
         {visitedTabs.has("search") && (
           <div className={showSearch ? "block" : "hidden"}>
             <SearchPage onOpenMedia={openMedia} />
           </div>
         )}
 
-        {/* New Profile page */}
         {showProfile && (
           <ProfilePage
             guestName={guest?.name || "Guest"}
@@ -777,11 +766,8 @@ export default function App() {
           />
         )}
 
-        {/* Settings page */}
         {showSettings && !selectedMedia && !selectedFile && (
-          <SettingsPage
-            onBack={() => setShowSettings(false)}
-          />
+          <SettingsPage onBack={() => setShowSettings(false)} />
         )}
 
         {activeTab === "downloads" && !selectedFile && !selectedMedia && (
