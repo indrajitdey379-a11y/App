@@ -1,6 +1,5 @@
 
 import { getJsonWithCache } from "./offline-cache";
-import { addToWatchHistory } from "./guest-library";
 
 const API_BASE = "https://app-zeta-ebon.vercel.app";
 const LEGACY_CACHE_PREFIX = "chitrobari_detail_v1_";
@@ -123,21 +122,7 @@ function clearLegacyDetailCache(): void {
       }
     }
   } catch {
-    // Local storage cleanup is optional.
-  }
-}
-
-function saveRecentlyViewed(media: MediaDetails): void {
-  try {
-    addToWatchHistory({
-      id: media.id,
-      title: media.title,
-      poster: media.posterPath || undefined,
-      type: media.type,
-      updatedAt: Date.now(),
-    });
-  } catch {
-    // History storage failure must never block media details.
+    // Optional legacy-cache cleanup.
   }
 }
 
@@ -195,9 +180,8 @@ export async function getMediaDetails(
     mediaId
   );
 
-  // Recently Viewed is stored locally on this device.
-  // It does not send guest watch history to the server.
-  saveRecentlyViewed(media);
+  // Opening a details page does not create watch history.
+  // Guest watch history is intentionally not written here.
 
   return {
     data: media,
