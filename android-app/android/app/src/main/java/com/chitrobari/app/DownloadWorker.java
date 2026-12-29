@@ -102,8 +102,10 @@ public class DownloadWorker extends Worker {
         if (value == null) return -1;
 
         Matcher matcher = Pattern
-            .compile("bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)",
-                Pattern.CASE_INSENSITIVE)
+            .compile(
+                "bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)",
+                Pattern.CASE_INSENSITIVE
+            )
             .matcher(value.trim());
 
         if (!matcher.matches()) return -1;
@@ -119,8 +121,10 @@ public class DownloadWorker extends Worker {
         if (value == null) return -1;
 
         Matcher matcher = Pattern
-            .compile("bytes\\s+\\d+-\\d+/(\\d+|\\*)",
-                Pattern.CASE_INSENSITIVE)
+            .compile(
+                "bytes\\s+\\d+-\\d+/(\\d+|\\*)",
+                Pattern.CASE_INSENSITIVE
+            )
             .matcher(value.trim());
 
         if (!matcher.matches()) return -1;
@@ -154,6 +158,7 @@ public class DownloadWorker extends Worker {
     ) throws Exception {
 
         File safeDirectory = directory.getCanonicalFile();
+
         File output = new File(
             safeDirectory,
             fileName
@@ -181,6 +186,59 @@ public class DownloadWorker extends Worker {
             .build();
     }
 
+    private Result checkStorageBeforeDownload(
+        long expectedBytes
+    ) {
+        try {
+            boolean allowed =
+                DownloadStorage.canAcceptDownload(
+                    getApplicationContext(),
+                    expectedBytes
+                );
+
+            if (!allowed) {
+                return failed(
+                    "Download storage limit reached or device free space is too low. Free some storage and try again."
+                );
+            }
+
+            return null;
+
+        } catch (Exception e) {
+            return failed(
+                "Unable to check download storage: "
+                    + (e.getMessage() == null
+                        ? "Unknown error"
+                        : e.getMessage())
+            );
+        }
+    }
+
+    private boolean canWriteBlock(
+        long additionalBytes
+    ) {
+        try {
+            File directory =
+                DownloadStorage.getDownloadDirectory(
+                    getApplicationContext()
+                );
+
+            long currentUsage =
+                DownloadStorage.calculateDirectoryUsage(
+                    directory
+                );
+
+            return DownloadStorage.canWriteAdditionalBytes(
+                getApplicationContext(),
+                currentUsage,
+                additionalBytes
+            );
+
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     @NonNull
     @Override
     public Result doWork() {
@@ -206,15 +264,19 @@ public class DownloadWorker extends Worker {
             return failed("Invalid download URL.");
         }
 
-        File directory = getApplicationContext()
-            .getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+        File directory;
 
-        if (directory == null) {
-            return failed("Download storage is unavailable.");
-        }
-
-        if (!directory.exists() && !directory.mkdirs()) {
-            return failed("Unable to create download folder.");
+        try {
+            directory = DownloadStorage.getDownloadDirectory(
+                getApplicationContext()
+            );
+        } catch (Exception e) {
+            return failed(
+                "Download storage is unavailable: "
+                    + (e.getMessage() == null
+                        ? "Unknown error"
+                        : e.getMessage())
+            );
         }
 
         File output;
@@ -254,6 +316,14 @@ public class DownloadWorker extends Worker {
                     !forceFreshDownload && output.exists()
                         ? output.length()
                         : 0;
+
+                // Resume-এর আগে বর্তমান storage পরীক্ষা।
+                Result storageResult =
+                    checkStorageBeforeDownload(1L);
+
+                if (storageResult != null) {
+                    return storageResult;
+                }
 
                 Request.Builder requestBuilder =
                     new Request.Builder()
@@ -408,6 +478,41 @@ public class DownloadWorker extends Worker {
                         totalBytes = existingBytes + responseBytes;
                     }
 
+                    // File size জানা থাকলে পুরো ফাইলের জন্য আগেই পরীক্ষা।
+                    if (totalBytes > 0) {
+                        long additionalExpected = Math.max(
+                            0L,
+                            totalBytes - existingBytes
+                        );
+
+                        try {
+                            File storageDirectory =
+                                DownloadStorage.getDownloadDirectory(
+                                    getApplicationContext()
+                                );
+
+                            long currentUsage =
+                                DownloadStorage.calculateDirectoryUsage(
+                                    storageDirectory
+                                );
+
+                            if (!DownloadStorage.canWriteAdditionalBytes(
+                                    getApplicationContext(),
+                                    currentUsage,
+                                    additionalExpected
+                                )) {
+                                return failed(
+                                    "This file exceeds the available ChitroBari download storage. Free some space and try again."
+                                );
+                            }
+
+                        } catch (Exception e) {
+                            return failed(
+                                "Unable to verify available download storage."
+                            );
+                        }
+                    }
+
                     long downloadedBytes = existingBytes;
                     int lastProgress = -1;
 
@@ -424,6 +529,15 @@ public class DownloadWorker extends Worker {
                             if (isStopped()) {
                                 outputStream.flush();
                                 return Result.failure();
+                            }
+
+                            // প্রতিটি ব্লক লেখার আগে 40GB ও device space পরীক্ষা।
+                            if (!canWriteBlock(count)) {
+                                outputStream.flush();
+
+                                return failed(
+                                    "Download stopped because the 40 GB download limit or device free-space reserve was reached. Your partial file has been kept."
+                                );
                             }
 
                             outputStream.write(buffer, 0, count);
