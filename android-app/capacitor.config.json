@@ -1,4 +1,3 @@
-
 {
   "appId": "com.chitrobari.app",
   "appName": "ChitroBari",
@@ -8,7 +7,7 @@
       "enabled": true
     },
     "LiveUpdate": {
-      "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmifxZZKwwggcdj1hf9kU\n94JIQJ/RrcGl2uFlyTYWD0Q++SoY+cFgHG2v3mzdhjtzfH+prqnyr4fuxtLXDRhO\n1cumrOD5TMBg7lh3WiVYtcE1SeXGsL3HtW6I/bUlnh1gnWWMKbwSb0HSp/O6knHX\ndyaqs563Oox0+kiXsRCGWoHTeIiG0iOI7VBpwee4xr+2SScdovAS3HcP7wWND3RB\nMxQFAVzx+0nM9hwuV5Hv0CXVTs3zk/rTadcga4n/f2t0DEyHtJQh5LxV2SXXv3ws\nbMhipkZ9lGc6IM6j6f+qZcQ2lq6cOsYbL4RAG8rFFpUq+bMhpnZlGNUill3iAV64\nowIDAQAB\n-----END PUBLIC KEY-----",
+      "publicKey": "-----BEGIN PUBLIC KEY-----MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmifxZZKwwggcdj1hf9kU94JIQJ/RrcGl2uFlyTYWD0Q++SoY+cFgHG2v3mzdhjtzfH+prqnyr4fuxtLXDRhO1cumrOD5TMBg7lh3WiVYtcE1SeXGsL3HtW6I/bUlnh1gnWWMKbwSb0HSp/O6knHXdyaqs563Oox0+kiXsRCGWoHTeIiG0iOI7VBpwee4xr+2SScdovAS3HcP7wWND3RBMxQFAVzx+0nM9hwuV5Hv0CXVTs3zk/rTadcga4n/f2t0DEyHtJQh5LxV2SXXv3wsbMhipkZ9lGc6IM6j6f+qZcQ2lq6cOsYbL4RAG8rFFpUq+bMhpnZlGNUill3iAV64owIDAQAB-----END PUBLIC KEY-----",
       "readyTimeout": 10000,
       "autoBlockRolledBackBundles": true
     }
