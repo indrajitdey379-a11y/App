@@ -787,6 +787,9 @@ export default function App() {
             title={selectedFile.title}
             quality={selectedFile.quality}
             onBack={goBack}
+            onDownloadStarted={() => {
+              changeTab("downloads");
+            }}
           />
         )}
 
