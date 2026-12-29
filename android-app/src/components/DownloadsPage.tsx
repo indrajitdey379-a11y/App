@@ -71,6 +71,7 @@ export default function DownloadsPage({ onBack }: Props) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -155,6 +156,7 @@ export default function DownloadsPage({ onBack }: Props) {
 
     setBusyId(id);
     setError("");
+    setSuccessMessage("");
 
     try {
       await NativeMedia.cancelDownload({ downloadId: id });
@@ -180,6 +182,7 @@ export default function DownloadsPage({ onBack }: Props) {
 
     setOpening(item.id);
     setError("");
+    setSuccessMessage("");
 
     try {
       await NativeMedia.openDownloadedFile({
@@ -204,13 +207,16 @@ export default function DownloadsPage({ onBack }: Props) {
 
     setSaving(item.id);
     setError("");
+    setSuccessMessage("");
 
     try {
       const result = await NativeMedia.saveToGallery({
         savedPath: item.savedPath,
       });
 
-      setError(result.message || "Video saved to Gallery.");
+      setSuccessMessage(
+        result.message || "Video saved to Gallery successfully."
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -222,15 +228,15 @@ export default function DownloadsPage({ onBack }: Props) {
     }
   }
 
-  const activeDownloads = downloads.filter(item =>
+  const activeDownloads = downloads.filter((item) =>
     ["downloading", "queued", "paused"].includes(item.status)
   );
 
   const completedDownloads = downloads.filter(
-    item => item.status === "completed"
+    (item) => item.status === "completed"
   );
 
-  const otherDownloads = downloads.filter(item =>
+  const otherDownloads = downloads.filter((item) =>
     ["failed", "cancelled"].includes(item.status)
   );
 
@@ -400,7 +406,7 @@ export default function DownloadsPage({ onBack }: Props) {
 
         {paused && (
           <p className="mt-3 text-[10px] text-amber-300/80">
-            This download is paused. Pause and Resume controls are not available.
+            This download is paused. You can cancel it here.
           </p>
         )}
       </article>
@@ -488,7 +494,7 @@ export default function DownloadsPage({ onBack }: Props) {
         </section>
 
         {error && (
-          <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-950/30 p-4">
+          <div className="mb-4 flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-950/30 p-4">
             <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-400" />
 
             <div className="min-w-0 flex-1">
@@ -499,6 +505,26 @@ export default function DownloadsPage({ onBack }: Props) {
               <button
                 type="button"
                 onClick={() => setError("")}
+                className="mt-2 text-[10px] font-bold text-gray-400 underline"
+              >
+                DISMISS
+              </button>
+            </div>
+          </div>
+        )}
+
+        {successMessage && (
+          <div className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-950/30 p-4">
+            <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-400" />
+
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-xs leading-5 text-emerald-300">
+                {successMessage}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setSuccessMessage("")}
                 className="mt-2 text-[10px] font-bold text-gray-400 underline"
               >
                 DISMISS
@@ -536,7 +562,7 @@ export default function DownloadsPage({ onBack }: Props) {
                 </h2>
 
                 <div className="space-y-3">
-                  {activeDownloads.map(item => (
+                  {activeDownloads.map((item) => (
                     <DownloadCard key={item.id} item={item} />
                   ))}
                 </div>
@@ -551,7 +577,7 @@ export default function DownloadsPage({ onBack }: Props) {
                 </h2>
 
                 <div className="space-y-3">
-                  {completedDownloads.map(item => (
+                  {completedDownloads.map((item) => (
                     <DownloadCard key={item.id} item={item} />
                   ))}
                 </div>
@@ -565,7 +591,7 @@ export default function DownloadsPage({ onBack }: Props) {
                 </h2>
 
                 <div className="space-y-3">
-                  {otherDownloads.map(item => (
+                  {otherDownloads.map((item) => (
                     <DownloadCard key={item.id} item={item} />
                   ))}
                 </div>
