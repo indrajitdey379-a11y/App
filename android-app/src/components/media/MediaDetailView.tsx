@@ -36,6 +36,7 @@ import {
 } from "../../lib/android-detail-api";
 
 import AndroidTMDBCastCrew from "./AndroidTMDBCastCrew";
+import WatchlistButton from "../WatchlistButton";
 
 interface Props {
   id: string;
@@ -1302,7 +1303,16 @@ export default function MediaDetailView({
           type={media.type}
           year={media.year}
         />
-
+        {/* MY WATCHLIST */}
+        <div className="my-4">
+          <WatchlistButton
+            id={media.id}
+            title={media.title}
+            poster={media.posterPath}
+            type={media.type}
+          />
+        </div>
+        
         {/* LIBRARY HEADER */}
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#171b29] via-[#111522] to-[#0b0e17] p-5 sm:p-7">
           <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-red-600/10 blur-[75px]" />
