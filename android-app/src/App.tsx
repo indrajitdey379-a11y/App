@@ -65,7 +65,6 @@ interface MediaHistoryEntry {
 
 export default function App() {
   // Native Android Live Update readiness.
-  // Must run before downloading or switching OTA bundles.
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
@@ -114,6 +113,48 @@ export default function App() {
   const [visitedTabs, setVisitedTabs] = useState<Set<AppTab>>(
     () => new Set<AppTab>(["home"])
   );
+
+  // Profile থেকে নাম পরিবর্তন হলে Guest session ও Header আপডেট হবে।
+  useEffect(() => {
+    const handleProfileNameChange = (event: Event) => {
+      const customEvent = event as CustomEvent<{ name?: string }>;
+      const updatedName = customEvent.detail?.name?.trim();
+
+      if (!updatedName) return;
+
+      setGuest((previous) => {
+        if (!previous) return previous;
+
+        const updatedGuest = {
+          ...previous,
+          name: updatedName,
+        };
+
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(updatedGuest)
+          );
+        } catch {
+          console.error("Unable to sync profile name.");
+        }
+
+        return updatedGuest;
+      });
+    };
+
+    window.addEventListener(
+      "chitrobari:profile-name-change",
+      handleProfileNameChange
+    );
+
+    return () => {
+      window.removeEventListener(
+        "chitrobari:profile-name-change",
+        handleProfileNameChange
+      );
+    };
+  }, []);
 
   // প্রতিটি Tab-এর আগের অবস্থান।
   const tabHistory = useRef<TabHistoryEntry[]>([]);
