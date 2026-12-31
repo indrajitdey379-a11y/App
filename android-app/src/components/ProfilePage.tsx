@@ -359,6 +359,13 @@ export default function ProfilePage({
       );
 
       setProfile(nextProfile);
+      window.dispatchEvent(
+  new CustomEvent("chitrobari:profile-name-change", {
+    detail: {
+      name: nextProfile.displayName
+    }
+  })
+);
       setEditData(nextProfile);
       setSavedMessage("Profile saved on this device.");
       setSaveError("");
@@ -456,6 +463,13 @@ export default function ProfilePage({
     try {
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(reset));
       setProfile(reset);
+      window.dispatchEvent(
+  new CustomEvent("chitrobari:profile-name-change", {
+    detail: {
+      name: reset.displayName
+    }
+  })
+);
       setEditData(reset);
       setSavedMessage("Profile reset successfully.");
       setSaveError("");
