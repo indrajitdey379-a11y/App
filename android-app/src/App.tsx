@@ -64,7 +64,7 @@ interface MediaHistoryEntry {
 }
 
 export default function App() {
-    // Native Android Live Update readiness.
+  // Native Android Live Update readiness.
   // Must run before downloading or switching OTA bundles.
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -97,6 +97,7 @@ export default function App() {
       active = false;
     };
   }, []);
+
   const [step, setStep] = useState<AppStep>("checking");
   const [name, setName] = useState("");
   const [guest, setGuest] = useState<GuestSession | null>(null);
