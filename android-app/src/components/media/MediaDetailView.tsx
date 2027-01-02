@@ -5,7 +5,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Award,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
   Clock3,
   Clapperboard,
@@ -306,10 +305,6 @@ function QualityCard({
   const quality = getQuality(variant);
   const available = Boolean(variant.id);
   const score = getQualityScore(variant);
-
-  const isBest =
-    available && score > 0 && index === total - 1;
-
   const details = [
     getSourceLabel(variant),
     getLanguageLabel(variant),
@@ -336,12 +331,6 @@ function QualityCard({
             </span>
           )}
 
-          {isBest && (
-            <span className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[9px] font-black tracking-wider text-emerald-400">
-              <CheckCircle2 size={11} />
-              BEST QUALITY
-            </span>
-          )}
         </button>
       ) : (
         <span className="text-sm font-semibold text-gray-500">
@@ -1073,32 +1062,21 @@ function TMDBInformation({
 
       {/* BACKDROP */}
       <Section
-        title="Backdrop Gallery"
-        subtitle={`${backdrops.length} promotional images from TMDB`}
+        title="Movie Backdrop"
+        subtitle="Cinematic landscape"
         icon={<ImageIcon size={21} />}
       >
-        {backdrops.length ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {backdrops.slice(0, 8).map((image, index) => (
-              <div
-                key={`${image.url}-${index}`}
-                className="overflow-hidden rounded-2xl border border-white/10 bg-[#111522]"
-              >
-                <img
-                  src={image.url}
-                  alt={`${data.title} backdrop ${index + 1}`}
-                  loading="lazy"
-                  className="aspect-video w-full object-cover"
-                />
-
-                <p className="border-t border-white/10 px-4 py-3 text-[10px] font-bold text-gray-400">
-                  BACKDROP {index + 1}
-                </p>
-              </div>
-            ))}
+        {backdrops.length > 0 ? (
+          <div className="overflow-hidden rounded-2xl border border-cyan-300/20 bg-[#032b40] shadow-xl">
+            <img
+              src={backdrops[0].url}
+              alt={`${data.title} backdrop`}
+              loading="lazy"
+              className="aspect-video w-full object-cover"
+            />
           </div>
         ) : (
-          <EmptyState message="No TMDB backdrop images available." />
+          <EmptyState message="No TMDB backdrop available." />
         )}
       </Section>
 
