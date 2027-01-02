@@ -29,9 +29,7 @@ interface SpeedSample {
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
-
   const mb = bytes / (1024 * 1024);
-
   return mb >= 1024
     ? `${(mb / 1024).toFixed(2)} GB`
     : `${mb.toFixed(1)} MB`;
@@ -105,7 +103,6 @@ export default function DownloadsPage({ onBack }: Props) {
         ) {
           const elapsed = (now - previous.time) / 1000;
           const difference = item.downloadedBytes - previous.bytes;
-
           nextSpeeds[item.id] =
             elapsed > 0 ? difference / elapsed : 0;
         } else {
@@ -120,17 +117,16 @@ export default function DownloadsPage({ onBack }: Props) {
 
       setSpeeds(nextSpeeds);
 
-      const sorted = [...result.downloads].sort(
-        (a, b) => order[a.status] - order[b.status]
+      setDownloads(
+        [...result.downloads].sort(
+          (a, b) => order[a.status] - order[b.status]
+        )
       );
 
-      setDownloads(sorted);
       setError("");
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load downloads."
+        err instanceof Error ? err.message : "Unable to load downloads."
       );
     } finally {
       setLoading(false);
@@ -160,9 +156,7 @@ export default function DownloadsPage({ onBack }: Props) {
       await loadDownloads(true);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to cancel download."
+        err instanceof Error ? err.message : "Unable to cancel download."
       );
     } finally {
       setBusyId(null);
@@ -216,9 +210,7 @@ export default function DownloadsPage({ onBack }: Props) {
       );
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to save video to Gallery."
+        err instanceof Error ? err.message : "Unable to save video to Gallery."
       );
     } finally {
       setSaving(null);
@@ -238,24 +230,20 @@ export default function DownloadsPage({ onBack }: Props) {
   );
 
   function DownloadCard({ item }: { item: DownloadTask }) {
-    const progress = Math.min(
-      100,
-      Math.max(0, item.progress || 0)
-    );
-
+    const progress = Math.min(100, Math.max(0, item.progress || 0));
     const busy = busyId === item.id;
     const active =
       item.status === "downloading" || item.status === "queued";
     const completed = item.status === "completed";
 
     return (
-      <article className="group overflow-hidden rounded-2xl border border-red-500/15 bg-gradient-to-br from-[#1c1115] via-[#151014] to-[#101014] p-3.5 shadow-[0_8px_25px_rgba(0,0,0,0.22)] transition-all duration-200 hover:border-red-500/30">
-        <div className="flex items-start gap-3">
-          <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-red-500/15 bg-red-500/10">
+      <article className="cb-app-card overflow-hidden p-3.5">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-xl border border-cyan-200/20 bg-cyan-300/10">
             {completed ? (
-              <CheckCircle2 size={27} className="text-emerald-400" />
+              <CheckCircle2 size={27} className="text-emerald-300" />
             ) : (
-              <Film size={27} className="text-red-400" />
+              <Film size={27} className="text-cyan-200" />
             )}
           </div>
 
@@ -264,26 +252,16 @@ export default function DownloadsPage({ onBack }: Props) {
               {item.title || "ChitroBari Media"}
             </h3>
 
-            <p className="mt-1 break-all text-[10px] text-gray-500">
+            <p className="mt-1 break-all text-[10px] text-slate-300">
               {item.fileName || "Media file"}
             </p>
 
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-md border px-2 py-1 text-[9px] font-bold ${
-                  completed
-                    ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
-                    : item.status === "failed"
-                    ? "border-red-500/20 bg-red-500/10 text-red-300"
-                    : item.status === "cancelled"
-                    ? "border-gray-500/20 bg-gray-500/10 text-gray-400"
-                    : "border-red-500/20 bg-red-500/10 text-red-300"
-                }`}
-              >
+              <span className="rounded-md border border-cyan-200/20 bg-cyan-300/10 px-2 py-1 text-[9px] font-bold text-cyan-100">
                 {getStatus(item.status)}
               </span>
 
-              <span className="text-[10px] text-gray-500">
+              <span className="text-[10px] text-slate-300">
                 {formatBytes(item.downloadedBytes)}
                 {item.totalBytes > 0 &&
                   ` / ${formatBytes(item.totalBytes)}`}
@@ -295,25 +273,25 @@ export default function DownloadsPage({ onBack }: Props) {
         {active && (
           <div className="mt-4">
             <div className="mb-2 flex items-center justify-between gap-2 text-[10px]">
-              <span className="font-semibold text-gray-400">
+              <span className="font-semibold text-slate-200">
                 Download progress
               </span>
 
-              <span className="font-black tabular-nums text-red-300">
+              <span className="font-black tabular-nums text-cyan-200">
                 {progress}%
               </span>
             </div>
 
-            <div className="h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-2 overflow-hidden rounded-full bg-black/30">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-red-700 via-red-500 to-orange-400 transition-all duration-500 ease-out"
+                className="h-full rounded-full bg-gradient-to-r from-cyan-500 via-sky-300 to-white transition-all duration-500"
                 style={{ width: `${progress}%` }}
               />
             </div>
 
-            <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-gray-500">
+            <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-300">
               <span className="flex items-center gap-1.5">
-                <Wifi size={12} className="text-red-400" />
+                <Wifi size={12} className="text-cyan-200" />
                 {item.status === "downloading"
                   ? "Network speed"
                   : "Waiting for download"}
@@ -330,7 +308,7 @@ export default function DownloadsPage({ onBack }: Props) {
 
         {completed && (
           <div className="mt-4">
-            <p className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
+            <p className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
               <CheckCircle2 size={15} />
               Download completed successfully
             </p>
@@ -339,7 +317,7 @@ export default function DownloadsPage({ onBack }: Props) {
               type="button"
               disabled={!item.savedPath || opening === item.id}
               onClick={() => void openDownloadedFile(item)}
-              className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-700 to-red-500 px-4 py-3 text-xs font-black text-white shadow-lg shadow-red-950/20 transition-all duration-200 active:scale-[0.98] disabled:opacity-40"
+              className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-cyan-200/30 bg-gradient-to-b from-cyan-500 to-sky-800 px-4 py-3 text-xs font-black text-white disabled:opacity-40"
             >
               {opening === item.id ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -353,7 +331,7 @@ export default function DownloadsPage({ onBack }: Props) {
               type="button"
               disabled={!item.savedPath || saving === item.id}
               onClick={() => void saveToGallery(item)}
-              className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-300 transition-all duration-200 active:scale-[0.98] disabled:opacity-40"
+              className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200/25 bg-emerald-400/10 px-4 py-2.5 text-xs font-bold text-emerald-200 disabled:opacity-40"
             >
               {saving === item.id ? (
                 <Loader2 size={15} className="animate-spin" />
@@ -371,7 +349,7 @@ export default function DownloadsPage({ onBack }: Props) {
               type="button"
               disabled={!!busyId}
               onClick={() => void cancelDownload(item.id)}
-              className="flex min-h-9 items-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-[10px] font-black text-red-300 transition-all duration-200 hover:bg-red-500/20 active:scale-95 disabled:opacity-50"
+              className="flex min-h-9 items-center gap-2 rounded-lg border border-rose-200/20 bg-rose-500/10 px-3 py-2 text-[10px] font-black text-rose-200"
             >
               {busy ? (
                 <Loader2 size={13} className="animate-spin" />
@@ -384,18 +362,18 @@ export default function DownloadsPage({ onBack }: Props) {
         )}
 
         {item.status === "failed" && (
-          <div className="mt-3 rounded-xl border border-red-500/15 bg-red-500/10 p-3">
-            <p className="text-xs font-bold text-red-400">
+          <div className="mt-3 rounded-xl border border-rose-200/20 bg-rose-500/10 p-3">
+            <p className="text-xs font-bold text-rose-200">
               Download failed
             </p>
-            <p className="mt-1 break-words text-[11px] leading-5 text-red-300/80">
+            <p className="mt-1 break-words text-[11px] leading-5 text-rose-100/80">
               {item.error || "No error details were returned by Android."}
             </p>
           </div>
         )}
 
         {item.status === "cancelled" && (
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs text-slate-300">
             Download cancelled.
           </p>
         )}
@@ -404,13 +382,13 @@ export default function DownloadsPage({ onBack }: Props) {
   }
 
   return (
-    <main className="min-h-[100svh] overflow-x-hidden bg-[#090909] px-3 pb-10 pt-4 text-white sm:px-5">
+    <main className="cb-app-theme min-h-[100svh] overflow-x-clip px-3 pb-10 pt-4 sm:px-5">
       <div className="mx-auto w-full max-w-3xl">
-        <header className="mb-5 flex items-center justify-between">
+        <header className="mb-5 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-[#191014] px-3 py-2.5 text-xs font-bold text-gray-300 transition-all duration-200 active:scale-95"
+            className="flex items-center gap-2 rounded-xl border border-cyan-200/20 bg-cyan-300/10 px-3 py-2.5 text-xs font-bold text-white"
           >
             <ArrowLeft size={16} />
             BACK
@@ -420,7 +398,7 @@ export default function DownloadsPage({ onBack }: Props) {
             type="button"
             onClick={() => void loadDownloads(true)}
             disabled={refreshing}
-            className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-xs font-bold text-red-300 transition-all duration-200 active:scale-95 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl border border-cyan-200/20 bg-cyan-300/10 px-3 py-2.5 text-xs font-bold text-cyan-100 disabled:opacity-50"
           >
             <RefreshCw
               size={14}
@@ -430,53 +408,51 @@ export default function DownloadsPage({ onBack }: Props) {
           </button>
         </header>
 
-        <section className="relative mb-5 overflow-hidden rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#281016] via-[#191015] to-[#101014] p-4 shadow-[0_12px_35px_rgba(0,0,0,0.25)]">
-          <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-red-600/10 blur-3xl" />
+        <section className="cb-app-card relative mb-5 overflow-hidden p-4">
+          <div className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-cyan-300/10 blur-3xl" />
 
           <div className="relative flex items-center gap-3">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-red-400/20 bg-red-500/10">
-              <Download size={29} className="text-red-400" />
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-cyan-200/20 bg-cyan-300/10">
+              <Download size={29} className="text-cyan-100" />
             </div>
 
             <div className="min-w-0">
-              <p className="text-[9px] font-black tracking-[0.25em] text-red-400">
+              <p className="text-[9px] font-black tracking-[0.25em] text-cyan-200">
                 CHITROBARI
               </p>
-
-              <h1 className="mt-1 text-2xl font-black">
+              <h1 className="mt-1 text-2xl font-black text-white">
                 Downloads
               </h1>
-
-              <p className="mt-1 text-[11px] text-gray-400">
+              <p className="mt-1 text-[11px] text-slate-300">
                 Your download activity
               </p>
             </div>
           </div>
 
           <div className="relative mt-5 grid grid-cols-3 gap-2">
-            <div className="rounded-xl border border-red-500/10 bg-black/25 p-3 text-center">
-              <p className="text-xl font-black tabular-nums text-red-300">
+            <div className="rounded-xl border border-cyan-200/10 bg-black/20 p-3 text-center">
+              <p className="text-xl font-black tabular-nums text-cyan-100">
                 {activeDownloads.length}
               </p>
-              <p className="mt-1 text-[9px] font-bold tracking-wider text-gray-500">
+              <p className="mt-1 text-[9px] font-bold tracking-wider text-slate-300">
                 ACTIVE
               </p>
             </div>
 
-            <div className="rounded-xl border border-emerald-500/10 bg-black/25 p-3 text-center">
-              <p className="text-xl font-black tabular-nums text-emerald-300">
+            <div className="rounded-xl border border-emerald-200/10 bg-black/20 p-3 text-center">
+              <p className="text-xl font-black tabular-nums text-emerald-200">
                 {completedDownloads.length}
               </p>
-              <p className="mt-1 text-[9px] font-bold tracking-wider text-gray-500">
+              <p className="mt-1 text-[9px] font-bold tracking-wider text-slate-300">
                 COMPLETED
               </p>
             </div>
 
-            <div className="rounded-xl border border-white/5 bg-black/25 p-3 text-center">
+            <div className="rounded-xl border border-white/10 bg-black/20 p-3 text-center">
               <p className="text-xl font-black tabular-nums text-white">
                 {downloads.length}
               </p>
-              <p className="mt-1 text-[9px] font-bold tracking-wider text-gray-500">
+              <p className="mt-1 text-[9px] font-bold tracking-wider text-slate-300">
                 TOTAL
               </p>
             </div>
@@ -484,18 +460,16 @@ export default function DownloadsPage({ onBack }: Props) {
         </section>
 
         {error && (
-          <div className="mb-4 flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-950/30 p-4">
-            <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-400" />
-
+          <div className="mb-4 flex items-start gap-3 rounded-xl border border-rose-200/20 bg-rose-500/10 p-4">
+            <AlertCircle size={18} className="mt-0.5 shrink-0 text-rose-200" />
             <div className="min-w-0 flex-1">
-              <p className="break-words text-xs leading-5 text-red-300">
+              <p className="break-words text-xs leading-5 text-rose-100">
                 {error}
               </p>
-
               <button
                 type="button"
                 onClick={() => setError("")}
-                className="mt-2 text-[10px] font-bold text-gray-400 underline"
+                className="mt-2 text-[10px] font-bold text-slate-200 underline"
               >
                 DISMISS
               </button>
@@ -504,18 +478,16 @@ export default function DownloadsPage({ onBack }: Props) {
         )}
 
         {successMessage && (
-          <div className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-950/30 p-4">
-            <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-400" />
-
+          <div className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-200/20 bg-emerald-500/10 p-4">
+            <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-200" />
             <div className="min-w-0 flex-1">
-              <p className="break-words text-xs leading-5 text-emerald-300">
+              <p className="break-words text-xs leading-5 text-emerald-100">
                 {successMessage}
               </p>
-
               <button
                 type="button"
                 onClick={() => setSuccessMessage("")}
-                className="mt-2 text-[10px] font-bold text-gray-400 underline"
+                className="mt-2 text-[10px] font-bold text-slate-200 underline"
               >
                 DISMISS
               </button>
@@ -525,20 +497,18 @@ export default function DownloadsPage({ onBack }: Props) {
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 size={34} className="animate-spin text-red-400" />
-            <p className="mt-4 text-xs text-gray-400">
+            <Loader2 size={34} className="animate-spin text-cyan-200" />
+            <p className="mt-4 text-xs text-slate-300">
               Loading your downloads...
             </p>
           </div>
         ) : downloads.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-red-500/20 bg-[#130e11] px-5 py-14 text-center">
-            <HardDrive size={42} className="mx-auto text-red-400/50" />
-
-            <h2 className="mt-4 text-lg font-bold text-gray-200">
+          <div className="cb-app-card border-dashed px-5 py-14 text-center">
+            <HardDrive size={42} className="mx-auto text-cyan-200/60" />
+            <h2 className="mt-4 text-lg font-bold text-white">
               No Downloads Yet
             </h2>
-
-            <p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-gray-500">
+            <p className="mx-auto mt-2 max-w-xs text-xs leading-5 text-slate-300">
               Your active and completed downloads will appear here.
             </p>
           </div>
@@ -546,11 +516,10 @@ export default function DownloadsPage({ onBack }: Props) {
           <div className="space-y-6">
             {activeDownloads.length > 0 && (
               <section>
-                <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-red-300">
+                <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-cyan-100">
                   <Clock3 size={16} />
                   IN PROGRESS
                 </h2>
-
                 <div className="space-y-3">
                   {activeDownloads.map((item) => (
                     <DownloadCard key={item.id} item={item} />
@@ -561,11 +530,10 @@ export default function DownloadsPage({ onBack }: Props) {
 
             {completedDownloads.length > 0 && (
               <section>
-                <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-emerald-300">
+                <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-emerald-200">
                   <CheckCircle2 size={16} />
                   COMPLETED
                 </h2>
-
                 <div className="space-y-3">
                   {completedDownloads.map((item) => (
                     <DownloadCard key={item.id} item={item} />
@@ -576,10 +544,9 @@ export default function DownloadsPage({ onBack }: Props) {
 
             {otherDownloads.length > 0 && (
               <section>
-                <h2 className="mb-3 text-xs font-black tracking-wider text-gray-400">
+                <h2 className="mb-3 text-xs font-black tracking-wider text-slate-200">
                   OTHER DOWNLOADS
                 </h2>
-
                 <div className="space-y-3">
                   {otherDownloads.map((item) => (
                     <DownloadCard key={item.id} item={item} />
@@ -590,7 +557,7 @@ export default function DownloadsPage({ onBack }: Props) {
           </div>
         )}
 
-        <p className="mt-8 text-center text-[9px] font-bold tracking-[0.25em] text-gray-700">
+        <p className="mt-8 text-center text-[9px] font-bold tracking-[0.25em] text-slate-400">
           CHITROBARI • DOWNLOAD MANAGER
         </p>
       </div>
