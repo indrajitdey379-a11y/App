@@ -1,17 +1,17 @@
 
 /* =====================================================
-   CHITROBARI ANDROID APP THEME
-   Deep Ocean + 3D Snowfall + Raised Interface
+   CHITROBARI - FINAL GREEN MINT WINTER THEME
+   Entertainment Doodles + Love + Megh + Indra
 ===================================================== */
 
 .cb-app-theme {
-  --app-bg: #032b40;
-  --app-bg-light: #06445b;
-  --app-card: #073b52;
-  --app-text: #f5fbff;
-  --app-muted: #b8d0dc;
-  --app-border: rgba(170, 225, 245, .22);
-  --app-accent: #16c7e8;
+  --app-bg: #087e70;
+  --app-bg-light: #16b99a;
+  --app-card: rgba(5, 91, 91, .78);
+  --app-text: #f5ffff;
+  --app-muted: #d1f5ed;
+  --app-border: rgba(210, 255, 245, .30);
+  --app-accent: #48f1dc;
 
   position: relative;
   isolation: isolate;
@@ -19,140 +19,121 @@
   min-height: 100svh;
   max-width: 100%;
   overflow-x: clip;
-
   color: var(--app-text);
 
   background:
     radial-gradient(
-      ellipse at 50% 12%,
-      rgba(10, 100, 125, .65),
-      transparent 52%
+      ellipse at 5% 20%,
+      rgba(175, 255, 70, .70),
+      transparent 43%
     ),
     radial-gradient(
-      ellipse at 85% 75%,
-      rgba(0, 80, 105, .30),
-      transparent 45%
+      ellipse at 90% 55%,
+      rgba(0, 190, 160, .48),
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 50% 100%,
+      rgba(0, 112, 155, .75),
+      transparent 55%
     ),
     linear-gradient(
-      155deg,
-      #021c32 0%,
-      #03445c 48%,
-      #01283f 100%
+      160deg,
+      #b7d96a 0%,
+      #64c98a 28%,
+      #21b99a 62%,
+      #087a91 100%
     ) !important;
 }
 
 /* =====================================================
-   SNOW LAYERS
+   ENTERTAINMENT DOODLE BACKGROUND
+   Small outlines, hearts and decorative names
 ===================================================== */
 
-.cb-app-theme::before,
+.cb-app-theme::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='460' viewBox='0 0 360 460'%3E%3Cg fill='none' stroke='%23065f55' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' opacity='.22'%3E%3Crect x='20' y='28' width='35' height='25' rx='4'/%3E%3Cpath d='M29 28l7-9h8l7 9M33 37l12 7M45 37L33 44'/%3E%3Cpath d='M110 28c-12-15-30 4 0 23 30-19 12-38 0-23z'/%3E%3Cpath d='M195 20h35v27h-35zM204 20v27M221 20v27M195 29h35M195 38h35'/%3E%3Cpath d='M285 35l8-19 8 19 20 2-15 13 5 20-18-10-18 10 5-20-15-13z'/%3E%3Ccircle cx='55' cy='125' r='18'/%3E%3Ccircle cx='55' cy='125' r='11'/%3E%3Cpath d='M47 125l6 6 12-14'/%3E%3Cpath d='M130 105l26 0 0 35-26 0zM137 105v-8h12v8M143 116v15'/%3E%3Cpath d='M230 105l22 13v25l-22 13-22-13v-25zM220 125h20M230 115v20'/%3E%3Cpath d='M310 115c-10-10-23 5 0 20 23-15 10-30 0-20z'/%3E%3Cpath d='M30 220h38v27H30zM39 220v-8h20v8M43 233h12'/%3E%3Cpath d='M110 205l20 0 10 15-10 15h-20l-10-15z'/%3E%3Cpath d='M190 205l8 18 18 8-18 8-8 18-8-18-18-8 18-8z'/%3E%3Cpath d='M270 210h35v27h-35zM277 210v-10h21v10M287 222v8'/%3E%3Cpath d='M80 310c-15-15-30 5 0 25 30-20 15-40 0-25z'/%3E%3Ccircle cx='175' cy='320' r='20'/%3E%3Cpath d='M165 313l10-8 10 8-10 16zM165 313l20 0'/%3E%3Cpath d='M260 300l22 0 0 32-22 0zM266 300v-8h10v8M271 312v12'/%3E%3Cpath d='M35 390l14-24 14 24zM42 382h14'/%3E%3Cpath d='M120 375h38v25h-38zM129 375v-8h20v8M130 388h18'/%3E%3Cpath d='M220 380c-12-14-28 4 0 22 28-18 12-36 0-22z'/%3E%3Cpath d='M300 370l8 15 17 3-13 12 3 17-15-8-15 8 3-17-13-12 17-3z'/%3E%3C/g%3E%3Cg fill='%23065f55' opacity='.30' font-family='Arial,sans-serif' font-size='13' font-weight='bold' letter-spacing='2'%3E%3Ctext x='72' y='82' transform='rotate(-8 72 82)'%3EMEGH%3C/text%3E%3Ctext x='225' y='180' transform='rotate(8 225 180)'%3EINDRA%3C/text%3E%3Ctext x='25' y='280' transform='rotate(-7 25 280)'%3ELOVE%3C/text%3E%3Ctext x='175' y='440' transform='rotate(-5 175 440)'%3EMEGH%3C/text%3E%3Ctext x='275' y='275' transform='rotate(8 275 275)'%3EINDRA%3C/text%3E%3C/g%3E%3Cg fill='%23065f55' opacity='.24'%3E%3Ccircle cx='90' cy='170' r='2'/%3E%3Ccircle cx='175' cy='80' r='2'/%3E%3Ccircle cx='330' cy='200' r='2'/%3E%3Ccircle cx='90' cy='350' r='2'/%3E%3Ccircle cx='190' cy='270' r='2'/%3E%3Ccircle cx='320' cy='430' r='2'/%3E%3C/g%3E%3C/svg%3E");
+
+  background-size: 360px 460px;
+  background-repeat: repeat;
+  opacity: .85;
+}
+
+/* =====================================================
+   SMALL 3D SNOWFLAKES AND LIGHT PARTICLES
+===================================================== */
+
 .cb-app-theme::after {
   content: "";
   position: absolute;
-  top: -120px;
-  left: 0;
-  width: 100%;
-  height: calc(100% + 240px);
-  pointer-events: none;
+  inset: -60px 0 0;
   z-index: 0;
-  background-repeat: repeat;
-}
+  pointer-events: none;
 
-/* Main detailed snowflakes */
-
-.cb-app-theme::before {
   background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2.5 7.2l19 9.6M21.5 7.2l-19 9.6'/%3E%3Cpath d='M12 2L9.8 4.2M12 2l2.2 2.2M12 22l-2.2-2.2M12 22l2.2-2.2M2.5 7.2l3 .2M2.5 7.2l1.4 2.5M21.5 16.8l-3-.2m3 .2l-1.4-2.5M21.5 7.2l-3 .2m3-.2l-1.4 2.5M2.5 16.8l3-.2m-3 .2l1.4-2.5'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='1' fill='%23ffffff'/%3E%3C/svg%3E"),
 
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='ice' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ffffff'/%3E%3Cstop offset='.48' stop-color='%23d9f4ff'/%3E%3Cstop offset='1' stop-color='%237eafc5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23ice)' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 3V37M5.3 11.5L34.7 28.5M34.7 11.5L5.3 28.5'/%3E%3Cpath d='M20 3l-3.4 3.4M20 3l3.4 3.4M20 37l-3.4-3.4M20 37l3.4-3.4'/%3E%3Cpath d='M5.3 11.5l4.5.2m-4.5-.2l2 4M34.7 28.5l-4.5-.2m4.5.2l-2-4'/%3E%3Cpath d='M34.7 11.5l-4.5.2m4.5-.2l-2 4M5.3 28.5l4.5-.2m-4.5.2l2-4'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='2' fill='%23ffffff'/%3E%3C/svg%3E"),
-
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23e9f8ff' stroke-width='1.25' stroke-linecap='round'%3E%3Cpath d='M16 2v28M3.9 9l24.2 14M28.1 9L3.9 23'/%3E%3Cpath d='M16 2l-2.8 3M16 2l2.8 3M16 30l-2.8-3M16 30l2.8-3M3.9 9l3.7.2M3.9 9l1.6 3.4M28.1 23l-3.7-.2m3.7.2l-1.6-3.4M28.1 9l-3.7.2m3.7-.2l-1.6 3.4M3.9 23l3.7-.2m-3.7.2l1.6-3.4'/%3E%3C/g%3E%3C/svg%3E");
+    radial-gradient(circle, rgba(255,255,255,.95) 0 1.2px, transparent 2px),
+    radial-gradient(circle, rgba(230,255,255,.8) 0 .8px, transparent 1.7px),
+    radial-gradient(circle, rgba(255,255,255,.7) 0 1px, transparent 1.8px);
 
   background-size:
-    75px 90px,
-    105px 125px;
+    18px 18px,
+    89px 117px,
+    137px 163px,
+    107px 149px;
 
   background-position:
-    8px 5px,
-    45px 35px;
+    15px 25px,
+    12px 18px,
+    55px 70px,
+    31px 5px;
 
-  opacity: .54;
+  background-repeat: repeat;
+  opacity: .43;
 
   filter:
     drop-shadow(0 0 2px rgba(255,255,255,.65))
-    drop-shadow(0 1px 2px rgba(120,210,245,.38));
+    drop-shadow(0 0 5px rgba(205,255,255,.30));
 
-  animation: cb-snow-fall 13s linear infinite;
+  animation: cb-winter-fall 29s linear infinite;
 }
 
-/* Small distant flakes */
-
-.cb-app-theme::after {
-  background-image:
-
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23d9f4ff' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.4 7l17.2 10M20.6 7L3.4 17'/%3E%3Cpath d='M12 2L9.5 4.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5M3.4 7l3 .2M3.4 7l1.4 2.7M20.6 17l-3-.2m3 .2l-1.4-2.7M20.6 7l-3 .2m3-.2l-1.4 2.7M3.4 17l3-.2m-3 .2l1.4-2.7'/%3E%3C/g%3E%3C/svg%3E"),
-
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='2.1' fill='%23eafaff'/%3E%3Ccircle cx='5.3' cy='5.2' r='.8' fill='%23ffffff'/%3E%3C/svg%3E");
-
-  background-size:
-    48px 58px,
-    31px 38px;
-
-  background-position:
-    22px 18px,
-    5px 30px;
-
-  opacity: .32;
-
-  filter:
-    blur(.2px)
-    drop-shadow(0 0 3px rgba(220,245,255,.65));
-
-  animation: cb-snow-fall-slow 21s linear infinite;
-}
-
-/* Snow movement */
-
-@keyframes cb-snow-fall {
+@keyframes cb-winter-fall {
   0% {
-    transform: translate3d(-8px, -120px, 0);
+    transform: translate3d(-5px, -70px, 0) rotate(0deg);
   }
 
-  25% {
-    transform: translate3d(10px, 25vh, 0);
+  20% {
+    transform: translate3d(12px, 20vh, 0) rotate(35deg);
   }
 
-  50% {
-    transform: translate3d(-12px, 50vh, 0);
+  40% {
+    transform: translate3d(-14px, 40vh, 0) rotate(75deg);
   }
 
-  75% {
-    transform: translate3d(9px, 75vh, 0);
+  60% {
+    transform: translate3d(10px, 60vh, 0) rotate(120deg);
+  }
+
+  80% {
+    transform: translate3d(-12px, 80vh, 0) rotate(165deg);
   }
 
   100% {
-    transform: translate3d(-5px, 110vh, 0);
+    transform: translate3d(7px, 110vh, 0) rotate(210deg);
   }
 }
 
-@keyframes cb-snow-fall-slow {
-  0% {
-    transform: translate3d(10px, -140px, 0);
-  }
-
-  30% {
-    transform: translate3d(-10px, 30vh, 0);
-  }
-
-  65% {
-    transform: translate3d(13px, 70vh, 0);
-  }
-
-  100% {
-    transform: translate3d(-7px, 110vh, 0);
-  }
-}
-
-/* Keep page content above snow */
+/* =====================================================
+   KEEP CONTENT ABOVE DECORATION
+===================================================== */
 
 .cb-app-theme > * {
   position: relative;
@@ -160,25 +141,28 @@
 }
 
 /* =====================================================
-   3D CARDS
+   GLASS 3D CARDS
 ===================================================== */
 
 .cb-app-theme .cb-app-card {
   position: relative;
-  border: 1px solid var(--app-border);
-  border-radius: 19px;
+  border: 1px solid rgba(220,255,250,.35);
+  border-radius: 22px;
 
   background:
     linear-gradient(
       145deg,
-      rgba(12, 76, 100, .97),
-      rgba(3, 39, 59, .97)
+      rgba(255,255,255,.20),
+      rgba(4,105,105,.42)
     );
 
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+
   box-shadow:
-    0 6px 0 rgba(0, 15, 28, .58),
-    0 13px 25px rgba(0, 0, 0, .24),
-    inset 0 1px 0 rgba(255,255,255,.12);
+    0 7px 0 rgba(0,65,65,.24),
+    0 16px 30px rgba(0,45,55,.20),
+    inset 0 1px 0 rgba(255,255,255,.35);
 
   transition:
     transform .2s ease,
@@ -194,55 +178,38 @@
   -webkit-tap-highlight-color: transparent;
 
   transition:
-    transform .13s ease,
-    box-shadow .13s ease,
-    filter .13s ease;
+    transform .15s ease,
+    box-shadow .15s ease,
+    filter .15s ease;
 
   cursor: pointer;
 }
 
 .cb-app-theme button:active,
 .cb-app-theme [role="button"]:active {
-  transform: translateY(2px) scale(.985);
-
+  transform: translateY(3px) scale(.98);
   filter: brightness(1.08);
 }
 
 .cb-app-theme button:focus-visible,
 .cb-app-theme [role="button"]:focus-visible {
-  outline: 2px solid #7ceaff;
+  outline: 2px solid #d5fff8;
   outline-offset: 3px;
 }
 
 /* =====================================================
-   DARK BACKGROUND TEXT
-===================================================== */
-
-.cb-app-theme h1,
-.cb-app-theme h2,
-.cb-app-theme h3,
-.cb-app-theme h4 {
-  color: #f5fbff;
-}
-
-.cb-app-theme p,
-.cb-app-theme span {
-  text-shadow: 0 1px 2px rgba(0,0,0,.10);
-}
-
-/* =====================================================
-   WHITE CARD TEXT
+   TEXT VISIBILITY ON WHITE CARDS
 ===================================================== */
 
 .cb-app-theme .bg-white {
-  color: #172536 !important;
+  color: #173b3b !important;
 }
 
 .cb-app-theme .bg-white h1,
 .cb-app-theme .bg-white h2,
 .cb-app-theme .bg-white h3,
 .cb-app-theme .bg-white h4 {
-  color: #172536 !important;
+  color: #173b3b !important;
 }
 
 .cb-app-theme .bg-white p,
@@ -252,59 +219,34 @@
 
 .cb-app-theme .bg-white .text-gray-900,
 .cb-app-theme .bg-white .text-gray-800 {
-  color: #172536 !important;
+  color: #173b3b !important;
 }
 
 .cb-app-theme .bg-white .text-gray-700 {
-  color: #344454 !important;
+  color: #315454 !important;
 }
 
 .cb-app-theme .bg-white .text-gray-600 {
-  color: #4b5b6b !important;
+  color: #466767 !important;
 }
 
 .cb-app-theme .bg-white .text-gray-500 {
-  color: #607080 !important;
+  color: #5b7777 !important;
 }
 
 .cb-app-theme .bg-white .text-gray-400 {
-  color: #748494 !important;
+  color: #718989 !important;
 }
-
-/* White card input */
 
 .cb-app-theme .bg-white input,
 .cb-app-theme .bg-white textarea,
 .cb-app-theme .bg-white select {
-  color: #172536 !important;
-  background-color: #ffffff;
+  color: #173b3b !important;
 }
 
 .cb-app-theme .bg-white input::placeholder,
 .cb-app-theme .bg-white textarea::placeholder {
-  color: #8795a3 !important;
-}
-
-/* Settings white sections */
-
-.cb-app-theme section.bg-white h1,
-.cb-app-theme section.bg-white h2,
-.cb-app-theme section.bg-white h3 {
-  color: #172536 !important;
-}
-
-.cb-app-theme section.bg-white p,
-.cb-app-theme section.bg-white span {
-  text-shadow: none !important;
-}
-
-/* =====================================================
-   MUTED TEXT ON DARK BACKGROUND
-===================================================== */
-
-.cb-app-theme > .text-gray-500,
-.cb-app-theme > .text-gray-400 {
-  color: #b8d0dc;
+  color: #819b96 !important;
 }
 
 /* =====================================================
@@ -313,7 +255,7 @@
 
 .cb-app-theme * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(130,215,240,.35) transparent;
+  scrollbar-color: rgba(220,255,250,.45) transparent;
 }
 
 .cb-app-theme *::-webkit-scrollbar {
@@ -322,29 +264,28 @@
 }
 
 .cb-app-theme *::-webkit-scrollbar-thumb {
-  background: rgba(130,215,240,.35);
+  background: rgba(220,255,250,.45);
   border-radius: 20px;
 }
 
 /* =====================================================
-   RESPONSIVE OVERFLOW
+   RESPONSIVE AND OVERFLOW
 ===================================================== */
+
+.cb-app-theme {
+  overscroll-behavior-x: none;
+}
 
 .cb-app-theme img,
 .cb-app-theme video {
   max-width: 100%;
 }
 
-.cb-app-theme {
-  overscroll-behavior-x: none;
-}
-
 /* =====================================================
-   REDUCED MOTION
+   ACCESSIBILITY
 ===================================================== */
 
 @media (prefers-reduced-motion: reduce) {
-  .cb-app-theme::before,
   .cb-app-theme::after {
     animation: none !important;
   }
