@@ -122,7 +122,7 @@ function MetadataRow({
     <div className="cb-meta-row flex min-w-0 items-start gap-2">
       <span className={`mt-0.5 shrink-0 ${color}`}>{icon}</span>
 
-      <span className="w-[57px] shrink-0 text-[9px] font-extrabold uppercase tracking-[0.12em] text-gray-500 sm:w-[64px] sm:text-[10px]">
+      <span className="w-[57px] shrink-0 text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-400 sm:w-[64px] sm:text-[10px]">
         {label}
       </span>
 
@@ -159,7 +159,6 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
 
   const [watchlistMessage, setWatchlistMessage] = useState("");
 
-  // Load missing posters only when the card approaches the viewport.
   useEffect(() => {
     const existingPoster = media.poster || media.thumbnail;
 
@@ -303,19 +302,19 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
   const printText = media.print || media.source || media.codec || "";
 
   return (
-    <article className="relative min-w-0">
+    <article className="cb-movie-card relative min-w-0">
       <div
         role="button"
         tabIndex={0}
         onClick={handleOpen}
         onKeyDown={handleKeyDown}
         aria-label={`View details for ${media.title}`}
-        className="group cb-cinematic-card mx-auto block w-full min-w-0 cursor-pointer overflow-visible rounded-xl border border-white/[0.08] bg-[#11101a] transition-all duration-300 hover:-translate-y-1 active:scale-[0.99]"
+        className="group cb-cinematic-card mx-auto block w-full min-w-0 cursor-pointer overflow-visible rounded-xl border border-cyan-200/20 bg-gradient-to-b from-[#0b4055] via-[#062d42] to-[#041e30] transition-all duration-300 hover:-translate-y-1 active:translate-y-[2px] active:scale-[0.99]"
       >
         <div className="cb-poster-frame relative" ref={posterFrameRef}>
           <div className="cb-fire-frame" aria-hidden="true" />
 
-          <div className="cb-poster-inner relative aspect-[2/3] overflow-hidden rounded-[10px] bg-[#100d19]">
+          <div className="cb-poster-inner relative aspect-[2/3] overflow-hidden rounded-[10px] bg-[#062638]">
             {poster && !imageFailed ? (
               <img
                 src={poster}
@@ -330,7 +329,7 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
                 <div className="cb-placeholder-orb cb-orb-a" />
                 <div className="cb-placeholder-orb cb-orb-b" />
 
-                <div className="cb-fallback-logo relative z-10 flex w-[88%] items-center justify-center rounded-xl border border-violet-300/20 bg-black/45 px-3 py-4 shadow-2xl shadow-violet-950/40">
+                <div className="cb-fallback-logo relative z-10 flex w-[88%] items-center justify-center rounded-xl border border-cyan-200/20 bg-[#052b40]/85 px-3 py-4 shadow-[0_8px_18px_rgba(0,0,0,.4),inset_0_1px_0_rgba(255,255,255,.12)]">
                   {!logoFailed ? (
                     <img
                       src="/chitrobari-logo.png"
@@ -340,28 +339,28 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
                     />
                   ) : (
                     <div className="text-center">
-                      <Film size={30} className="mx-auto mb-2 text-violet-300" />
+                      <Film size={30} className="mx-auto mb-2 text-cyan-300" />
                       <span className="cb-brand-fallback text-lg font-black tracking-[0.16em] text-white">
-                        CHITRO<span className="text-violet-400">BARI</span>
+                        CHITRO<span className="text-cyan-300">BARI</span>
                       </span>
                     </div>
                   )}
                 </div>
 
-                <span className="cb-unavailable-label relative z-10 mt-5 rounded-full border border-red-400/20 bg-red-950/40 px-3 py-1.5 text-center text-[9px] font-black tracking-[0.18em] text-red-300 sm:text-[10px]">
+                <span className="cb-unavailable-label relative z-10 mt-5 rounded-full border border-cyan-300/20 bg-[#06394e]/80 px-3 py-1.5 text-center text-[9px] font-black tracking-[0.18em] text-cyan-200 sm:text-[10px]">
                   {posterLoading ? "SEARCHING THUMBNAIL" : "THUMBNAIL NOT AVAILABLE"}
                 </span>
 
                 {posterLoading && (
                   <div className="cb-loading-line mt-3 h-1 w-24 overflow-hidden rounded-full bg-white/10">
-                    <div className="h-full w-1/2 rounded-full bg-violet-400" />
+                    <div className="h-full w-1/2 rounded-full bg-cyan-300" />
                   </div>
                 )}
               </div>
             )}
 
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/15" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-violet-500/[0.04] via-transparent to-red-500/[0.06]" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#001522]/95 via-transparent to-[#001522]/20" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-cyan-400/[0.07] via-transparent to-blue-500/[0.08]" />
 
             {qualities.length > 0 && (
               <span className="cb-quality-badge absolute left-2 top-2 z-20 max-w-[82%] truncate rounded-md px-2 py-1 text-[9px] font-black tracking-[0.08em] sm:text-[10px]">
@@ -369,7 +368,7 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
               </span>
             )}
 
-            <span className="absolute bottom-2 right-2 z-20 rounded-md border border-white/15 bg-black/75 px-2 py-1 text-[9px] font-black tracking-[0.16em] text-white backdrop-blur-md">
+            <span className="absolute bottom-2 right-2 z-20 rounded-md border border-cyan-100/20 bg-[#031b2b]/90 px-2 py-1 text-[9px] font-black tracking-[0.16em] text-cyan-50 backdrop-blur-md">
               {isSeries ? "WEB SERIES" : "MOVIE"}
             </span>
 
@@ -384,12 +383,12 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
         </div>
 
         <div className="cb-card-details space-y-2.5 p-2.5 sm:p-3">
-          <h3 className="cb-title-font line-clamp-2 min-h-9 break-words text-[13px] font-black leading-5 text-white transition-colors duration-300 group-hover:text-violet-300 sm:min-h-10 sm:text-sm">
+          <h3 className="cb-title-font line-clamp-2 min-h-9 break-words text-[13px] font-black leading-5 text-white transition-colors duration-300 group-hover:text-cyan-200 sm:min-h-10 sm:text-sm">
             {media.title}
           </h3>
 
           <div className="flex min-w-0 items-center justify-between gap-2">
-            <span className="cb-year-font flex min-w-0 items-center gap-1.5 text-[10px] font-extrabold tracking-wide sm:text-xs">
+            <span className="cb-year-font flex min-w-0 items-center gap-1.5 text-[10px] font-extrabold tracking-wide text-cyan-200 sm:text-xs">
               <Calendar size={12} className="shrink-0" />
               {year || "YEAR N/A"}
             </span>
@@ -442,22 +441,23 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
             group/watchlist relative flex min-h-[56px] w-full
             items-center justify-center gap-2.5 overflow-hidden
             rounded-xl border px-3 py-3 text-[8px] font-extrabold
-            tracking-[0.07em] text-white transition-all duration-500
-            active:scale-[0.96] disabled:cursor-not-allowed
+            tracking-[0.07em] text-white transition-all duration-300
+            active:translate-y-[3px] active:scale-[0.97]
+            disabled:cursor-not-allowed
             sm:min-h-[60px] sm:text-[10px]
             ${
               watchlistState === "added"
-                ? "cb-watchlist-added border-green-400/50 bg-gradient-to-r from-green-950 via-emerald-900 to-green-950 text-green-300"
+                ? "cb-watchlist-added border-emerald-300/50 bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-950 text-emerald-200"
                 : watchlistState === "error"
-                  ? "cb-watchlist-error border-red-400/50 bg-gradient-to-r from-red-950 via-red-900 to-red-950 text-red-200"
-                  : "border-orange-400/40 bg-gradient-to-r from-[#351522] via-[#4a1c2b] to-[#24131e] shadow-[0_4px_20px_rgba(249,115,22,0.18)] hover:border-orange-300 hover:shadow-[0_0_25px_rgba(249,115,22,0.35)]"
+                  ? "cb-watchlist-error border-rose-300/50 bg-gradient-to-r from-rose-950 via-rose-900 to-rose-950 text-rose-100"
+                  : "border-cyan-300/30 bg-gradient-to-r from-[#07506a] via-[#087b9b] to-[#06445d] text-cyan-50 shadow-[0_6px_0_rgba(0,18,30,.55),0_12px_20px_rgba(0,0,0,.28),inset_0_1px_0_rgba(255,255,255,.2)] hover:border-cyan-200/70 hover:shadow-[0_7px_0_rgba(0,18,30,.5),0_0_20px_rgba(35,220,245,.22)]"
             }
           `}
         >
           <span
             aria-hidden="true"
             className={`pointer-events-none absolute -inset-1 rounded-xl opacity-0 blur-xl transition-opacity duration-500 group-hover/watchlist:opacity-100 ${
-              watchlistState === "added" ? "bg-green-400/20" : "bg-orange-500/20"
+              watchlistState === "added" ? "bg-emerald-400/20" : "bg-cyan-400/20"
             }`}
           />
 
@@ -466,13 +466,13 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
           )}
 
           <span className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
-          <span className="pointer-events-none absolute inset-x-8 bottom-0 h-px bg-gradient-to-r from-transparent via-orange-300/30 to-transparent" />
+          <span className="pointer-events-none absolute inset-x-8 bottom-0 h-px bg-gradient-to-r from-transparent via-cyan-200/30 to-transparent" />
 
           <span className="relative z-10 flex shrink-0 items-center justify-center">
             {watchlistState === "saving" ? (
               <Loader2 size={18} className="animate-spin" />
             ) : watchlistState === "added" ? (
-              <CircleCheck size={20} strokeWidth={2.5} className="cb-check-icon text-green-300" />
+              <CircleCheck size={20} strokeWidth={2.5} className="cb-check-icon text-emerald-300" />
             ) : (
               <Bookmark size={19} strokeWidth={2.3} className="cb-bookmark-icon" />
             )}
@@ -490,7 +490,7 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
 
           <span className="relative z-10 flex shrink-0">
             {watchlistState === "added" ? (
-              <Check size={18} strokeWidth={3} className="text-green-300" />
+              <Check size={18} strokeWidth={3} className="text-emerald-300" />
             ) : watchlistState === "idle" ? (
               <Plus size={17} className="cb-plus-icon" />
             ) : null}
@@ -502,7 +502,7 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
             role="status"
             aria-live="polite"
             className={`mt-2 text-center text-[9px] font-bold tracking-wide ${
-              watchlistState === "error" ? "text-red-400" : "text-green-400"
+              watchlistState === "error" ? "text-rose-300" : "text-emerald-300"
             }`}
           >
             {watchlistMessage}
@@ -511,6 +511,192 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
       </div>
 
       <style>{`
+        .cb-movie-card {
+          perspective: 900px;
+          isolation: isolate;
+        }
+
+        .cb-cinematic-card {
+          position: relative;
+          transform-style: preserve-3d;
+          box-shadow:
+            0 7px 0 rgba(0, 12, 22, .65),
+            0 15px 25px rgba(0, 0, 0, .32),
+            inset 0 1px 0 rgba(255, 255, 255, .12);
+        }
+
+        .cb-cinematic-card::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: 5;
+          border-radius: inherit;
+          border: 1px solid rgba(115, 230, 250, .12);
+          pointer-events: none;
+          transition: border-color .3s ease, box-shadow .3s ease;
+        }
+
+        .cb-cinematic-card:hover {
+          box-shadow:
+            0 9px 0 rgba(0, 12, 22, .6),
+            0 19px 32px rgba(0, 0, 0, .38),
+            0 0 18px rgba(30, 210, 240, .12),
+            inset 0 1px 0 rgba(255, 255, 255, .15);
+        }
+
+        .cb-cinematic-card:hover::after {
+          border-color: rgba(90, 230, 255, .42);
+          box-shadow: inset 0 0 18px rgba(40, 210, 245, .06);
+        }
+
+        .cb-cinematic-card:active {
+          box-shadow:
+            0 2px 0 rgba(0, 12, 22, .7),
+            0 5px 12px rgba(0, 0, 0, .3),
+            inset 0 2px 5px rgba(0, 0, 0, .2);
+        }
+
+        .cb-poster-frame {
+          padding: 3px;
+          border-radius: 13px 13px 0 0;
+          background: linear-gradient(
+            135deg,
+            rgba(90, 230, 250, .55),
+            rgba(8, 80, 110, .25) 45%,
+            rgba(80, 210, 235, .35)
+          );
+        }
+
+        .cb-poster-inner {
+          box-shadow:
+            inset 0 0 18px rgba(0, 0, 0, .35),
+            0 2px 7px rgba(0, 0, 0, .3);
+        }
+
+        .cb-poster-image {
+          transition: transform .55s cubic-bezier(.2,.7,.2,1), filter .4s ease;
+        }
+
+        .cb-cinematic-card:hover .cb-poster-image {
+          transform: scale(1.045);
+          filter: saturate(1.08);
+        }
+
+        .cb-fire-frame {
+          position: absolute;
+          inset: 0;
+          border-radius: 13px 13px 0 0;
+          background: linear-gradient(
+            110deg,
+            transparent 20%,
+            rgba(90, 230, 250, .1),
+            transparent 80%
+          );
+          pointer-events: none;
+          z-index: 2;
+          opacity: .5;
+        }
+
+        .cb-quality-badge {
+          color: #eaffff;
+          border: 1px solid rgba(135, 240, 255, .38);
+          background: linear-gradient(
+            135deg,
+            rgba(4, 80, 110, .95),
+            rgba(5, 45, 68, .94)
+          );
+          box-shadow:
+            0 3px 8px rgba(0, 0, 0, .35),
+            inset 0 1px 0 rgba(255, 255, 255, .18);
+          backdrop-filter: blur(8px);
+        }
+
+        .cb-view-button {
+          border: 1px solid rgba(160, 245, 255, .45);
+          background: linear-gradient(145deg, #12a9c5, #075878);
+          box-shadow:
+            0 4px 0 #03374d,
+            0 8px 15px rgba(0, 0, 0, .35),
+            inset 0 1px 0 rgba(255, 255, 255, .25);
+        }
+
+        .cb-card-details {
+          background: linear-gradient(
+            180deg,
+            rgba(7, 54, 75, .95),
+            rgba(4, 32, 49, .98)
+          );
+        }
+
+        .cb-metadata-panel {
+          border: 1px solid rgba(120, 220, 240, .12);
+          background: linear-gradient(
+            145deg,
+            rgba(3, 35, 52, .9),
+            rgba(5, 47, 65, .85)
+          );
+          box-shadow:
+            inset 0 2px 5px rgba(0, 0, 0, .25),
+            0 2px 5px rgba(0, 0, 0, .15);
+        }
+
+        .cb-print-color {
+          color: #7eeaff;
+        }
+
+        .cb-episode-color {
+          color: #85e8f5;
+        }
+
+        .cb-quality-color {
+          color: #65dff5;
+        }
+
+        .cb-files-color {
+          color: #9cc8dc;
+        }
+
+        .cb-year-font {
+          color: #9ee9f5;
+        }
+
+        .cb-no-thumbnail {
+          background:
+            radial-gradient(circle at 50% 40%, rgba(25, 150, 180, .22), transparent 55%),
+            linear-gradient(145deg, #073c52, #031e31);
+        }
+
+        .cb-placeholder-orb {
+          position: absolute;
+          width: 120px;
+          height: 120px;
+          border-radius: 50%;
+          filter: blur(35px);
+          opacity: .22;
+          pointer-events: none;
+        }
+
+        .cb-orb-a {
+          top: 10%;
+          left: -35px;
+          background: #0ed2e9;
+        }
+
+        .cb-orb-b {
+          right: -40px;
+          bottom: 5%;
+          background: #087eaa;
+        }
+
+        .cb-loading-line > div {
+          animation: cbPosterLoading 1.3s ease-in-out infinite;
+        }
+
+        @keyframes cbPosterLoading {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(220%); }
+        }
+
         @keyframes cbWatchlistShine {
           0% { transform: translateX(-130%); opacity: 0; }
           25% { opacity: 1; }
@@ -551,9 +737,18 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
         }
 
         @keyframes cbWatchlistSuccess {
-          0% { transform: scale(.94); box-shadow: 0 0 0 rgba(34,197,94,0); }
-          55% { transform: scale(1.04); box-shadow: 0 0 22px rgba(34,197,94,.30), 0 0 38px rgba(34,197,94,.12); }
-          100% { transform: scale(1); box-shadow: 0 0 16px rgba(34,197,94,.18); }
+          0% {
+            transform: scale(.94);
+            box-shadow: 0 0 0 rgba(34,197,94,0);
+          }
+          55% {
+            transform: scale(1.04);
+            box-shadow: 0 0 22px rgba(34,197,94,.30);
+          }
+          100% {
+            transform: scale(1);
+            box-shadow: 0 0 16px rgba(34,197,94,.18);
+          }
         }
 
         .cb-watchlist-added {
@@ -561,9 +756,17 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
         }
 
         @keyframes cbCheckPop {
-          0% { transform: scale(0) rotate(-35deg); opacity: 0; }
-          70% { transform: scale(1.25) rotate(8deg); opacity: 1; }
-          100% { transform: scale(1) rotate(0); }
+          0% {
+            transform: scale(0) rotate(-35deg);
+            opacity: 0;
+          }
+          70% {
+            transform: scale(1.25) rotate(8deg);
+            opacity: 1;
+          }
+          100% {
+            transform: scale(1) rotate(0);
+          }
         }
 
         .cb-check-icon {
@@ -580,18 +783,32 @@ export default function MovieCard({ media, onOpen }: MovieCardProps) {
           animation: cbWatchlistError 300ms ease-in-out;
         }
 
-        .cb-watchlist-button:focus-visible {
-          outline: 2px solid rgba(251,146,60,.9);
+        .cb-watchlist-button:focus-visible,
+        .cb-cinematic-card:focus-visible {
+          outline: 2px solid rgba(75, 225, 245, .9);
           outline-offset: 3px;
         }
 
+        @media (max-width: 380px) {
+          .cb-card-details {
+            padding: 9px;
+          }
+
+          .cb-metadata-panel {
+            padding: 8px;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
+          .cb-poster-image,
+          .cb-loading-line > div,
           .cb-watchlist-shine,
           .cb-bookmark-icon,
           .cb-watchlist-added,
           .cb-check-icon,
           .cb-watchlist-error {
             animation: none !important;
+            transition: none !important;
           }
         }
       `}</style>
