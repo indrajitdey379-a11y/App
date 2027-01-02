@@ -54,7 +54,6 @@ export default function WatchActionPage({
   const ready = seconds === 0 && Boolean(url) && !requesting;
   const progress = ((5 - seconds) / 5) * 100;
 
-  // নতুন Action Page সবসময় একদম উপর থেকে খুলবে।
   useLayoutEffect(() => {
     const scrollTop = () => {
       window.scrollTo(0, 0);
@@ -71,7 +70,6 @@ export default function WatchActionPage({
     };
   }, []);
 
-  // Five-second countdown.
   useEffect(() => {
     if (!action || seconds <= 0) return;
 
@@ -191,10 +189,10 @@ export default function WatchActionPage({
   }
 
   return (
-    <main className="relative min-h-[calc(100svh-70px)] overflow-x-hidden bg-[#090707] px-3 pb-6 pt-2 text-white sm:px-5">
+    <main className="cb-app-theme relative min-h-[calc(100svh-70px)] w-full overflow-x-hidden px-3 pb-6 pt-2 text-white sm:px-5">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-red-600/[0.09] blur-[100px]" />
-        <div className="absolute -right-32 bottom-10 h-72 w-72 rounded-full bg-red-900/[0.12] blur-[100px]" />
+        <div className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-cyan-500/[0.08] blur-[100px]" />
+        <div className="absolute -right-32 bottom-10 h-72 w-72 rounded-full bg-blue-500/[0.10] blur-[100px]" />
       </div>
 
       <div className="relative mx-auto w-full max-w-4xl">
@@ -204,14 +202,14 @@ export default function WatchActionPage({
           <button
             type="button"
             onClick={onBack}
-            className="flex min-h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-[#1b1012] px-3 py-2 text-xs font-bold text-gray-300 transition-all duration-200 hover:border-red-500/40 active:scale-95"
+            className="flex min-h-10 items-center gap-2 rounded-xl border border-cyan-300/20 bg-[#06445b] px-3 py-2 text-xs font-bold text-white shadow-[0_4px_0_rgba(0,20,35,0.65)] transition-all duration-200 hover:border-cyan-300/50 active:translate-y-1 active:shadow-none"
           >
             <ArrowLeft size={16} />
             BACK
           </button>
 
           <div className="flex items-center gap-2">
-            <Film size={18} className="text-red-400" />
+            <Film size={18} className="text-cyan-300" />
             <span className="text-xs font-black tracking-[0.2em]">
               CHITROBARI
             </span>
@@ -219,14 +217,14 @@ export default function WatchActionPage({
         </header>
 
         {/* Selected media */}
-        <section className="mb-4 overflow-hidden rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#281015] via-[#191014] to-[#100d10] p-4 shadow-[0_10px_35px_rgba(0,0,0,0.3)]">
+        <section className="mb-4 overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#06445b] via-[#04364d] to-[#032b40] p-4 shadow-[0_12px_30px_rgba(0,0,0,0.35)]">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-red-400/20 bg-red-500/10">
-              <Film size={24} className="text-red-400" />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-400/10">
+              <Film size={24} className="text-cyan-300" />
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-black tracking-[0.2em] text-red-400">
+              <p className="text-[9px] font-black tracking-[0.2em] text-cyan-300">
                 {action === "stream" && ready
                   ? "NOW PLAYING"
                   : "SELECTED MEDIA"}
@@ -237,11 +235,11 @@ export default function WatchActionPage({
               </h1>
 
               <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded-md border border-red-500/20 bg-red-500/10 px-2.5 py-1 text-[10px] font-bold text-red-300">
+                <span className="rounded-md border border-cyan-300/20 bg-cyan-400/10 px-2.5 py-1 text-[10px] font-bold text-cyan-200">
                   {quality}
                 </span>
 
-                <span className="rounded-md bg-white/5 px-2.5 py-1 text-[10px] text-gray-400">
+                <span className="rounded-md bg-white/5 px-2.5 py-1 text-[10px] text-slate-300">
                   ChitroBari Player
                 </span>
               </div>
@@ -251,7 +249,7 @@ export default function WatchActionPage({
 
         {/* Stream player */}
         {action === "stream" && ready && !error && (
-          <section className="mb-4 animate-[fadeIn_.3s_ease-out] overflow-hidden rounded-2xl border border-red-500/25 bg-black shadow-xl">
+          <section className="mb-4 animate-[fadeIn_.3s_ease-out] overflow-hidden rounded-2xl border border-cyan-300/25 bg-black shadow-xl">
             <div className="relative aspect-video w-full bg-black">
               {!videoError ? (
                 <video
@@ -267,20 +265,20 @@ export default function WatchActionPage({
                 />
               ) : (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
-                  <XCircle size={34} className="text-red-400" />
+                  <XCircle size={34} className="text-cyan-300" />
 
                   <p className="mt-2 text-sm font-bold">
                     Video could not be played
                   </p>
 
-                  <p className="mt-1 text-[11px] leading-5 text-gray-400">
+                  <p className="mt-1 text-[11px] leading-5 text-slate-300">
                     The temporary link may not be a direct video stream.
                   </p>
 
                   <button
                     type="button"
                     onClick={retryVideo}
-                    className="mt-3 flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-black transition active:scale-95"
+                    className="mt-3 flex items-center gap-2 rounded-xl bg-cyan-600 px-4 py-2.5 text-xs font-black text-white shadow-[0_4px_0_rgba(0,25,40,0.7)] transition active:translate-y-1 active:shadow-none"
                   >
                     <RefreshCw size={14} />
                     RETRY
@@ -293,9 +291,9 @@ export default function WatchActionPage({
 
         {/* Choose action */}
         {!action && (
-          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#1d1216] to-[#100e11] p-4 shadow-lg">
+          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#06445b] to-[#032b40] p-4 shadow-[0_10px_25px_rgba(0,0,0,0.3)]">
             <div className="text-center">
-              <p className="text-[9px] font-black tracking-[0.25em] text-red-400">
+              <p className="text-[9px] font-black tracking-[0.25em] text-cyan-300">
                 YOUR MEDIA IS READY
               </p>
 
@@ -303,7 +301,7 @@ export default function WatchActionPage({
                 Choose Your Option
               </h2>
 
-              <p className="mt-1 text-[11px] text-gray-400">
+              <p className="mt-1 text-[11px] text-slate-300">
                 Select how you want to enjoy this media.
               </p>
             </div>
@@ -312,7 +310,7 @@ export default function WatchActionPage({
               <button
                 type="button"
                 onClick={() => void startGeneration("stream")}
-                className="flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-gradient-to-br from-red-500/15 to-red-950/30 px-2 py-3 text-red-300 transition-all duration-200 hover:border-red-400/50 hover:bg-red-500/20 active:scale-[0.96]"
+                className="flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-xl border border-cyan-300/30 bg-gradient-to-br from-cyan-400/15 to-blue-950/30 px-2 py-3 text-cyan-200 shadow-[0_7px_0_rgba(0,20,35,0.7),0_12px_20px_rgba(0,0,0,0.25)] transition-all duration-200 hover:border-cyan-300/50 active:translate-y-1 active:shadow-none"
               >
                 <Play size={22} fill="currentColor" />
                 <span className="text-[11px] font-black">
@@ -323,7 +321,7 @@ export default function WatchActionPage({
               <button
                 type="button"
                 onClick={() => void startGeneration("download")}
-                className="flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-gradient-to-br from-red-500/15 to-red-950/30 px-2 py-3 text-red-300 transition-all duration-200 hover:border-red-400/50 hover:bg-red-500/20 active:scale-[0.96]"
+                className="flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-xl border border-cyan-300/30 bg-gradient-to-br from-cyan-400/15 to-blue-950/30 px-2 py-3 text-cyan-200 shadow-[0_7px_0_rgba(0,20,35,0.7),0_12px_20px_rgba(0,0,0,0.25)] transition-all duration-200 hover:border-cyan-300/50 active:translate-y-1 active:shadow-none"
               >
                 <Download size={22} />
                 <span className="text-[11px] font-black">
@@ -336,8 +334,8 @@ export default function WatchActionPage({
 
         {/* Countdown and generation */}
         {action && !ready && !error && (
-          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#211116] to-[#100e12] p-5 text-center shadow-lg">
-            <div className="flex items-center justify-center gap-2 text-[10px] font-black tracking-[0.2em] text-red-300">
+          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#06445b] to-[#032b40] p-5 text-center shadow-[0_10px_25px_rgba(0,0,0,0.3)]">
+            <div className="flex items-center justify-center gap-2 text-[10px] font-black tracking-[0.2em] text-cyan-200">
               {action === "stream" ? (
                 <Play size={15} />
               ) : (
@@ -366,7 +364,7 @@ export default function WatchActionPage({
                   cy="60"
                   r="51"
                   fill="none"
-                  stroke="#ef4444"
+                  stroke="#22d3ee"
                   strokeWidth="6"
                   strokeLinecap="round"
                   strokeDasharray="320.44"
@@ -382,12 +380,12 @@ export default function WatchActionPage({
                       {seconds}
                     </span>
 
-                    <span className="mt-0.5 text-[9px] font-bold tracking-widest text-red-300">
+                    <span className="mt-0.5 text-[9px] font-bold tracking-widest text-cyan-200">
                       SECONDS
                     </span>
                   </>
                 ) : (
-                  <Loader2 size={30} className="animate-spin text-red-400" />
+                  <Loader2 size={30} className="animate-spin text-cyan-300" />
                 )}
               </div>
             </div>
@@ -398,13 +396,13 @@ export default function WatchActionPage({
                 : "Connecting to ChitroBari server..."}
             </p>
 
-            <p className="mt-1 text-[10px] text-gray-500">
+            <p className="mt-1 text-[10px] text-slate-400">
               Please wait while we prepare your media.
             </p>
 
             <div className="mx-auto mt-4 h-1.5 max-w-xs overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-red-700 via-red-400 to-red-600 transition-all duration-700 ease-out"
+                className="h-full rounded-full bg-gradient-to-r from-cyan-700 via-cyan-300 to-blue-500 transition-all duration-700 ease-out"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -413,7 +411,7 @@ export default function WatchActionPage({
 
         {/* Ready */}
         {ready && !error && (
-          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-red-500/20 bg-gradient-to-br from-[#1b1415] to-[#111013] p-4 shadow-lg">
+          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#06445b] to-[#032b40] p-4 shadow-[0_10px_25px_rgba(0,0,0,0.3)]">
             <div className="flex items-center gap-3">
               <CheckCircle2 size={26} className="shrink-0 text-emerald-400" />
 
@@ -422,7 +420,7 @@ export default function WatchActionPage({
                   Your Link Is Ready
                 </h2>
 
-                <p className="mt-1 text-[10px] text-gray-400">
+                <p className="mt-1 text-[10px] text-slate-300">
                   {action === "stream"
                     ? "Use the video player above to watch."
                     : "Your selected media is ready to download."}
@@ -435,7 +433,7 @@ export default function WatchActionPage({
                 type="button"
                 onClick={() => void handleDownload()}
                 disabled={processing}
-                className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-700 to-red-500 px-4 py-3 text-xs font-black text-white shadow-lg shadow-red-950/30 transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+                className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-700 to-cyan-500 px-4 py-3 text-xs font-black text-white shadow-[0_5px_0_rgba(0,25,40,0.7),0_10px_20px_rgba(0,0,0,0.25)] transition-all duration-200 hover:brightness-110 active:translate-y-1 active:shadow-none disabled:opacity-60"
               >
                 {processing ? (
                   <Loader2 size={18} className="animate-spin" />
@@ -447,7 +445,7 @@ export default function WatchActionPage({
               </button>
             )}
 
-            <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-gray-500">
+            <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-slate-400">
               <ShieldCheck size={14} className="text-emerald-400" />
               Temporary link validity: 5 hours
             </div>
@@ -456,7 +454,7 @@ export default function WatchActionPage({
               type="button"
               onClick={resetPage}
               disabled={processing}
-              className="mt-3 w-full py-2 text-[10px] font-bold tracking-wider text-gray-500 transition hover:text-white disabled:opacity-40"
+              className="mt-3 w-full py-2 text-[10px] font-bold tracking-wider text-slate-400 transition hover:text-white disabled:opacity-40"
             >
               GENERATE ANOTHER LINK
             </button>
@@ -465,30 +463,30 @@ export default function WatchActionPage({
 
         {/* Error */}
         {error && (
-          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-red-500/30 bg-red-950/30 p-4">
+          <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-cyan-300/30 bg-[#06445b]/70 p-4 shadow-lg">
             <div className="flex items-center gap-2">
-              <XCircle size={22} className="text-red-400" />
+              <XCircle size={22} className="text-cyan-300" />
 
-              <p className="text-sm font-bold text-red-300">
+              <p className="text-sm font-bold text-cyan-200">
                 Something went wrong
               </p>
             </div>
 
-            <p className="mt-2 break-words text-xs leading-5 text-red-200/80">
+            <p className="mt-2 break-words text-xs leading-5 text-cyan-100/80">
               {error}
             </p>
 
             <button
               type="button"
               onClick={resetPage}
-              className="mt-4 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-black transition active:scale-95"
+              className="mt-4 rounded-xl bg-cyan-600 px-5 py-2.5 text-xs font-black text-white shadow-[0_4px_0_rgba(0,25,40,0.7)] transition active:translate-y-1 active:shadow-none"
             >
               TRY AGAIN
             </button>
           </section>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[9px] text-gray-500">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[9px] text-slate-400">
           <span className="flex items-center gap-1.5">
             <Clock3 size={12} />
             5 HOURS VALIDITY
@@ -500,7 +498,7 @@ export default function WatchActionPage({
           </span>
         </div>
 
-        <p className="mt-5 text-center text-[9px] font-bold tracking-[0.3em] text-gray-700">
+        <p className="mt-5 text-center text-[9px] font-bold tracking-[0.3em] text-slate-500">
           CHITROBARI • ENTERTAINMENT
         </p>
       </div>
