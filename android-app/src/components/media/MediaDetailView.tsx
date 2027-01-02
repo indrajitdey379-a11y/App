@@ -6,6 +6,7 @@ import {
   Award,
   CalendarDays,
   ChevronDown,
+  CheckCircle2,
   Clock3,
   Clapperboard,
   Download,
