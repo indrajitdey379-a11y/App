@@ -16,14 +16,19 @@ export default function MediaGrid({
 }: MediaGridProps) {
   if (!items || items.length === 0) {
     return (
-      <div className="cb-media-empty relative flex min-h-[260px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-violet-400/20 bg-[#11111d] px-5 py-10 text-center">
+      <div className="cb-media-empty relative flex min-h-[260px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-cyan-200/20 bg-gradient-to-br from-[#07364b] via-[#04283c] to-[#063d50] px-5 py-10 text-center shadow-[0_9px_0_rgba(0,10,20,.35),0_18px_35px_rgba(0,0,0,.25),inset_0_1px_0_rgba(255,255,255,.09)]">
         <div className="cb-empty-glow" />
 
-        <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10">
-          <Film size={36} className="text-violet-300" />
+        <div className="cb-empty-icon relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl border border-cyan-200/25 bg-gradient-to-br from-cyan-400/20 to-sky-800/30 shadow-[0_7px_0_rgba(0,10,20,.4),0_12px_22px_rgba(0,0,0,.25),inset_0_1px_0_rgba(255,255,255,.15)]">
+          <Film
+            size={36}
+            strokeWidth={1.7}
+            className="text-cyan-200 drop-shadow-[0_0_9px_rgba(70,225,255,.4)]"
+          />
+
           <Sparkles
             size={15}
-            className="absolute -right-1 -top-1 text-fuchsia-300"
+            className="absolute -right-1 -top-1 text-cyan-100"
           />
         </div>
 
@@ -31,9 +36,17 @@ export default function MediaGrid({
           Nothing Found
         </h3>
 
-        <p className="relative z-10 mt-2 max-w-sm text-xs leading-6 text-gray-400 sm:text-sm">
+        <p className="relative z-10 mt-2 max-w-sm text-xs leading-6 text-slate-300 sm:text-sm">
           {emptyMessage}
         </p>
+
+        <div className="relative z-10 mt-5 flex items-center gap-2">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
+          <span className="text-[9px] font-bold tracking-[0.2em] text-cyan-200/80">
+            CHITROBARI COLLECTION
+          </span>
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
+        </div>
 
         <style>{`
           .cb-media-empty {
@@ -48,24 +61,30 @@ export default function MediaGrid({
             top: 50%;
             transform: translate(-50%, -50%);
             border-radius: 50%;
-            background: rgba(139, 92, 246, 0.12);
+            background: rgba(20, 195, 225, .13);
             filter: blur(65px);
             pointer-events: none;
           }
 
           @media (prefers-reduced-motion: no-preference) {
-            .cb-media-empty > div:nth-child(2) {
+            .cb-empty-icon {
               animation: cbEmptyFloat 4s ease-in-out infinite;
             }
+          }
 
-            @keyframes cbEmptyFloat {
-              0%, 100% {
-                transform: translateY(0);
-              }
+          @keyframes cbEmptyFloat {
+            0%, 100% {
+              transform: translateY(0);
+            }
 
-              50% {
-                transform: translateY(-7px);
-              }
+            50% {
+              transform: translateY(-7px);
+            }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .cb-media-empty .animate-pulse {
+              animation: none !important;
             }
           }
         `}</style>
@@ -74,7 +93,7 @@ export default function MediaGrid({
   }
 
   return (
-    <div className="cb-media-grid-shell w-full">
+    <div className="cb-media-grid-shell w-full min-w-0">
       <div
         className="cb-media-grid mx-auto grid w-full grid-cols-2 items-start gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-7"
         aria-label="Movie and series collection"
@@ -102,6 +121,8 @@ export default function MediaGrid({
       <style>{`
         .cb-media-grid-shell {
           position: relative;
+          min-width: 0;
+          max-width: 100%;
         }
 
         .cb-media-grid {
@@ -112,6 +133,7 @@ export default function MediaGrid({
         .cb-media-grid-item {
           min-width: 0;
           width: 100%;
+          max-width: 100%;
         }
 
         @media (max-width: 380px) {
