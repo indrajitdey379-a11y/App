@@ -19,33 +19,35 @@ export default function MediaDetailPage({
   onSelectFile,
 }: Props) {
   return (
-    <main className="min-h-screen bg-[#090910]">
-      <div className="sticky top-0 z-30 border-b border-white/10 bg-[#090910]/95 px-4 py-3 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center">
+    <main className="cb-app-theme min-h-screen w-full overflow-x-hidden text-white">
+      <div className="sticky top-0 z-30 border-b border-cyan-200/10 bg-[#032b40]/90 px-4 py-3 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-6xl items-center">
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-black text-white transition hover:border-red-500/40 hover:bg-red-500/10"
+            className="flex items-center gap-2 rounded-xl border border-cyan-200/20 bg-gradient-to-b from-[#08708a] to-[#03435b] px-4 py-2.5 text-xs font-black text-white shadow-[0_5px_0_#012b3b,0_8px_16px_rgba(0,0,0,0.3)] transition-all duration-150 hover:brightness-110 active:translate-y-1 active:shadow-[0_1px_0_#012b3b,0_3px_8px_rgba(0,0,0,0.3)]"
           >
             <ArrowLeft size={17} />
             BACK
           </button>
 
           <div className="ml-4 min-w-0">
-            <p className="truncate text-[10px] font-black tracking-[0.2em] text-red-400">
+            <p className="truncate text-[10px] font-black tracking-[0.2em] text-cyan-300">
               CHITROBARI
             </p>
-            <p className="text-[9px] font-semibold text-gray-500">
+            <p className="text-[9px] font-semibold text-cyan-100/60">
               MOVIE & SERIES DETAILS
             </p>
           </div>
         </div>
       </div>
 
-      <MediaDetailView
-        id={id}
-        onSelectFile={onSelectFile}
-      />
+      <div className="relative z-10 w-full">
+        <MediaDetailView
+          id={id}
+          onSelectFile={onSelectFile}
+        />
+      </div>
     </main>
   );
 }
