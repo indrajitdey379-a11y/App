@@ -24,6 +24,14 @@ import WatchActionPage from "./components/WatchActionPage";
 import DownloadsPage from "./components/DownloadsPage";
 import ProfilePage from "./components/ProfilePage";
 import SettingsPage from "./components/SettingsPage";
+import EditProfilePage from "./components/EditProfilePage";
+import AppearancePage from "./components/AppearancePage";
+import NotificationSettingsPage from "./components/NotificationSettingsPage";
+import PrivacyDataPage from "./components/PrivacyDataPage";
+import HelpSupportPage from "./components/HelpSupportPage";
+import AboutPage from "./components/AboutPage";
+import WatchlistPage from "./components/WatchlistPage";
+import RecentlyViewedPage from "./components/RecentlyViewedPage";
 
 import AppBottomNavigation, {
   type AppTab,
@@ -60,6 +68,22 @@ interface TabHistoryEntry {
 
 interface MediaHistoryEntry {
   media: Media | null;
+  scrollY: number;
+}
+
+type ProfilePageName =
+  | "settings"
+  | "edit-profile"
+  | "appearance"
+  | "notifications"
+  | "privacy"
+  | "help"
+  | "about"
+  | "watchlist"
+  | "history";
+
+interface ProfileHistoryEntry {
+  page: ProfilePageName;
   scrollY: number;
 }
 
@@ -108,7 +132,8 @@ export default function App() {
   const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [fileError, setFileError] = useState("");
 
-  const [showSettings, setShowSettings] = useState(false);
+  const [profilePage, setProfilePage] =
+    useState<ProfilePageName | null>(null);
 
   const [visitedTabs, setVisitedTabs] = useState<Set<AppTab>>(
     () => new Set<AppTab>(["home"])
@@ -159,8 +184,11 @@ export default function App() {
   // প্রতিটি Tab-এর আগের অবস্থান।
   const tabHistory = useRef<TabHistoryEntry[]>([]);
 
-  // Details page-এর সম্পূর্ণ navigation history।
+  // Details page-এর navigation history।
   const mediaHistory = useRef<MediaHistoryEntry[]>([]);
+
+  // Profile page-এর navigation history।
+  const profileHistory = useRef<ProfileHistoryEntry[]>([]);
 
   // Back করার পর আগের scroll position restore হবে।
   const pendingScrollRestore = useRef<number | null>(null);
@@ -179,7 +207,7 @@ export default function App() {
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [selectedMedia, activeTab]);
+  }, [selectedMedia, activeTab, profilePage]);
 
   // Android notification থেকে Downloads খুলবে।
   useEffect(() => {
@@ -189,12 +217,17 @@ export default function App() {
     const openDownloads = (url?: string | null) => {
       if (!url?.startsWith("chitrobari://downloads")) return;
 
-      setShowSettings(false);
+      setProfilePage(null);
+      profileHistory.current = [];
+
       setSelectedFile(null);
       setSelectedMedia(null);
       setFileError("");
       setActiveTab("downloads");
-      setVisitedTabs((previous) => new Set(previous).add("downloads"));
+
+      setVisitedTabs((previous) =>
+        new Set(previous).add("downloads")
+      );
 
       tabHistory.current = [];
       mediaHistory.current = [];
@@ -267,6 +300,7 @@ export default function App() {
     document.addEventListener("pointerdown", handleFirstInteraction, {
       passive: true,
     });
+
     document.addEventListener("keydown", handleFirstInteraction);
 
     return () => {
@@ -355,13 +389,15 @@ export default function App() {
     setName("");
     setSelectedMedia(null);
     setSelectedFile(null);
-    setShowSettings(false);
+    setProfilePage(null);
     setFileError("");
+
     setActiveTab("home");
     setVisitedTabs(new Set<AppTab>(["home"]));
 
     tabHistory.current = [];
     mediaHistory.current = [];
+    profileHistory.current = [];
     pendingScrollRestore.current = null;
 
     setError("");
@@ -407,13 +443,35 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  function goBack() {
-    // Settings থেকে আগের Profile-এ।
-    if (showSettings) {
-      setShowSettings(false);
-      return;
+  // Profile-এর আলাদা পেজ খোলা।
+  function openProfilePage(page: ProfilePageName) {
+    if (profilePage) {
+      profileHistory.current.push({
+        page: profilePage,
+        scrollY: window.scrollY,
+      });
+    } else {
+      profileHistory.current = [];
     }
 
+    setProfilePage(page);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  // Profile-এর আগের পেজে ফিরে যাওয়া।
+  function closeProfilePage() {
+    const previous = profileHistory.current.pop();
+
+    if (previous) {
+      pendingScrollRestore.current = previous.scrollY;
+      setProfilePage(previous.page);
+    } else {
+      pendingScrollRestore.current = 0;
+      setProfilePage(null);
+    }
+  }
+
+  function goBack() {
     // Watch/Download action থেকে Details-এ।
     if (selectedFile) {
       setSelectedFile(null);
@@ -422,7 +480,7 @@ export default function App() {
       return;
     }
 
-    // Details থেকে আগের Details অথবা আগের Tab-এ।
+    // Details থেকে আগের Details অথবা আগের পেজে।
     if (selectedMedia) {
       const previous = mediaHistory.current.pop();
 
@@ -438,6 +496,12 @@ export default function App() {
       return;
     }
 
+    // Profile-এর ভিতরের পেজ থেকে আগের পেজে।
+    if (profilePage) {
+      closeProfilePage();
+      return;
+    }
+
     // Tab থেকে আগের Tab-এ।
     if (activeTab !== "home") {
       const previous = tabHistory.current.pop();
@@ -450,14 +514,15 @@ export default function App() {
         setActiveTab("home");
       }
 
-      setShowSettings(false);
       return;
     }
   }
 
   function changeTab(tab: AppTab) {
     if (tab === activeTab && !selectedMedia && !selectedFile) {
-      setShowSettings(false);
+      setProfilePage(null);
+      profileHistory.current = [];
+
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -476,7 +541,9 @@ export default function App() {
       return next;
     });
 
-    setShowSettings(false);
+    setProfilePage(null);
+    profileHistory.current = [];
+
     setSelectedFile(null);
     setSelectedMedia(null);
     setFileError("");
@@ -498,7 +565,7 @@ export default function App() {
 
     CapacitorApp.addListener("backButton", () => {
       if (
-        showSettings ||
+        profilePage ||
         selectedFile ||
         selectedMedia ||
         activeTab !== "home"
@@ -514,7 +581,7 @@ export default function App() {
     return () => {
       if (listener) void listener.remove();
     };
-  }, [step, selectedFile, selectedMedia, activeTab, showSettings]);
+  }, [step, selectedFile, selectedMedia, activeTab, profilePage]);
 
   const mediaId = selectedMedia
     ? String(selectedMedia._id || selectedMedia.slug || "")
@@ -763,7 +830,12 @@ export default function App() {
     activeTab === "profile" &&
     !selectedMedia &&
     !selectedFile &&
-    !showSettings;
+    !profilePage;
+
+  const showProfileSubpage =
+    !!profilePage &&
+    !selectedMedia &&
+    !selectedFile;
 
   return (
     <div className="min-h-[100svh] bg-[#090909] pb-28 text-white">
@@ -832,19 +904,62 @@ export default function App() {
             online={online}
             onOpenMedia={openMedia}
             onOpenDownloads={() => changeTab("downloads")}
-            onOpenSettings={() => {
-              setShowSettings(true);
-              window.scrollTo({ top: 0, behavior: "instant" });
-            }}
-            onOpenHelp={() => {
-              setShowSettings(true);
-              window.scrollTo({ top: 0, behavior: "instant" });
-            }}
+            onOpenSettings={() => openProfilePage("settings")}
+            onOpenHelp={() => openProfilePage("help")}
+            onOpenEditProfile={() => openProfilePage("edit-profile")}
+            onOpenAbout={() => openProfilePage("about")}
+            onOpenWatchlist={() => openProfilePage("watchlist")}
+            onOpenHistory={() => openProfilePage("history")}
+            onOpenAppearance={() => openProfilePage("appearance")}
+            onOpenNotifications={() => openProfilePage("notifications")}
+            onOpenPrivacy={() => openProfilePage("privacy")}
           />
         )}
 
-        {showSettings && !selectedMedia && !selectedFile && (
-          <SettingsPage onBack={() => setShowSettings(false)} />
+        {showProfileSubpage && profilePage === "settings" && (
+          <SettingsPage onBack={closeProfilePage} />
+        )}
+
+        {showProfileSubpage && profilePage === "edit-profile" && (
+          <EditProfilePage onBack={closeProfilePage} />
+        )}
+
+        {showProfileSubpage && profilePage === "appearance" && (
+          <AppearancePage onBack={closeProfilePage} />
+        )}
+
+        {showProfileSubpage && profilePage === "notifications" && (
+          <NotificationSettingsPage onBack={closeProfilePage} />
+        )}
+
+        {showProfileSubpage && profilePage === "privacy" && (
+          <PrivacyDataPage onBack={closeProfilePage} />
+        )}
+
+        {showProfileSubpage && profilePage === "help" && (
+          <HelpSupportPage
+            online={online}
+            onBack={closeProfilePage}
+            onOpenDownloads={() => changeTab("downloads")}
+          />
+        )}
+
+        {showProfileSubpage && profilePage === "about" && (
+          <AboutPage onBack={closeProfilePage} />
+        )}
+
+        {showProfileSubpage && profilePage === "watchlist" && (
+          <WatchlistPage
+            onBack={closeProfilePage}
+            onOpenMedia={openMedia}
+          />
+        )}
+
+        {showProfileSubpage && profilePage === "history" && (
+          <RecentlyViewedPage
+            onBack={closeProfilePage}
+            onOpenMedia={openMedia}
+          />
         )}
 
         {activeTab === "downloads" && !selectedFile && !selectedMedia && (
