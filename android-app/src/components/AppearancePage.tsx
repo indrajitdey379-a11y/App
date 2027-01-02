@@ -5,13 +5,23 @@ import {
   Palette,
   Check,
   Sun,
-  Moon,
   RotateCcw,
   Smartphone,
 } from "lucide-react";
 
 interface Props {
   onBack: () => void;
+}
+
+interface LocalProfile {
+  displayName?: string;
+  username?: string;
+  bio?: string;
+  avatar?: string;
+  cover?: string;
+  favouriteGenres?: string[];
+  favouriteLanguage?: string;
+  accent?: string;
 }
 
 const STORAGE_KEY = "chitrobari_local_profile";
@@ -49,16 +59,34 @@ const ACCENT_OPTIONS = [
   },
 ];
 
-function readAccent(): string {
+function readProfile(): LocalProfile {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
 
-    if (saved) {
-      const profile = JSON.parse(saved);
-      return profile.accent || "orange";
+    if (!saved) return {};
+
+    const parsed = JSON.parse(saved);
+
+    if (!parsed || typeof parsed !== "object") {
+      return {};
     }
+
+    return parsed as LocalProfile;
   } catch {
-    // Use default accent if stored data is unavailable.
+    return {};
+  }
+}
+
+function readAccent(): string {
+  const profile = readProfile();
+
+  const savedAccent = profile.accent;
+
+  if (
+    savedAccent &&
+    ACCENT_OPTIONS.some((option) => option.id === savedAccent)
+  ) {
+    return savedAccent;
   }
 
   return "orange";
@@ -87,11 +115,16 @@ export default function AppearancePage({ onBack }: Props) {
   }, []);
 
   const saveAccent = (value: string) => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const profile = saved ? JSON.parse(saved) : {};
+    const isValid = ACCENT_OPTIONS.some(
+      (option) => option.id === value
+    );
 
-      const updatedProfile = {
+    if (!isValid) return;
+
+    try {
+      const profile = readProfile();
+
+      const updatedProfile: LocalProfile = {
         ...profile,
         accent: value,
       };
@@ -107,10 +140,6 @@ export default function AppearancePage({ onBack }: Props) {
       window.dispatchEvent(
         new Event("chitrobari:profile-updated")
       );
-
-      window.setTimeout(() => {
-        setMessage("");
-      }, 2200);
     } catch {
       setMessage("Could not save appearance.");
     }
@@ -143,30 +172,38 @@ export default function AppearancePage({ onBack }: Props) {
             <h1 className="text-xl font-bold text-gray-900">
               Appearance
             </h1>
+
             <p className="text-xs text-gray-500">
               অ্যাপের রঙ ও ডিজাইন পছন্দ করুন
             </p>
           </div>
         </header>
 
-        {/* Preview */}
+        {/* Live Preview */}
         <section className="mb-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
-            <Smartphone size={19} className="text-orange-500" />
+            <Smartphone
+              size={19}
+              className="text-orange-500"
+            />
+
             <h2 className="text-sm font-bold text-gray-900">
               Live Preview
             </h2>
           </div>
 
           <div
-            className="overflow-hidden rounded-2xl border border-gray-200 p-4"
-            style={{ backgroundColor: selectedOption.light }}
+            className="overflow-hidden rounded-2xl border border-gray-200 p-4 transition-colors duration-300"
+            style={{
+              backgroundColor: selectedOption.light,
+            }}
           >
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-lg font-extrabold text-gray-900">
                   ChitroBari
                 </p>
+
                 <p className="mt-0.5 text-xs text-gray-500">
                   Entertainment Platform
                 </p>
@@ -174,7 +211,9 @@ export default function AppearancePage({ onBack }: Props) {
 
               <div
                 className="flex h-10 w-10 items-center justify-center rounded-xl text-white"
-                style={{ backgroundColor: selectedOption.color }}
+                style={{
+                  backgroundColor: selectedOption.color,
+                }}
               >
                 <Palette size={20} />
               </div>
@@ -183,7 +222,9 @@ export default function AppearancePage({ onBack }: Props) {
             <div className="mt-5 flex gap-2">
               <span
                 className="rounded-lg px-4 py-2 text-xs font-bold text-white"
-                style={{ backgroundColor: selectedOption.color }}
+                style={{
+                  backgroundColor: selectedOption.color,
+                }}
               >
                 Selected
               </span>
@@ -198,11 +239,16 @@ export default function AppearancePage({ onBack }: Props) {
         {/* Accent Colours */}
         <section className="mb-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="mb-4 flex items-center gap-2">
-            <Palette size={19} className="text-orange-500" />
+            <Palette
+              size={19}
+              className="text-orange-500"
+            />
+
             <div>
               <h2 className="text-sm font-bold text-gray-900">
                 Accent Colour
               </h2>
+
               <p className="text-xs text-gray-500">
                 আপনার পছন্দের রঙ নির্বাচন করুন
               </p>
@@ -227,7 +273,9 @@ export default function AppearancePage({ onBack }: Props) {
                 >
                   <span
                     className="h-9 w-9 shrink-0 rounded-xl"
-                    style={{ backgroundColor: option.color }}
+                    style={{
+                      backgroundColor: option.color,
+                    }}
                   />
 
                   <span className="flex-1 text-sm font-semibold text-gray-800">
@@ -237,7 +285,9 @@ export default function AppearancePage({ onBack }: Props) {
                   {selected && (
                     <span
                       className="flex h-7 w-7 items-center justify-center rounded-full text-white"
-                      style={{ backgroundColor: option.color }}
+                      style={{
+                        backgroundColor: option.color,
+                      }}
                     >
                       <Check size={16} />
                     </span>
@@ -248,10 +298,14 @@ export default function AppearancePage({ onBack }: Props) {
           </div>
         </section>
 
-        {/* Theme Information */}
+        {/* Interface Theme */}
         <section className="mb-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center gap-2">
-            <Sun size={19} className="text-orange-500" />
+            <Sun
+              size={19}
+              className="text-orange-500"
+            />
+
             <h2 className="text-sm font-bold text-gray-900">
               Interface Theme
             </h2>
@@ -266,22 +320,22 @@ export default function AppearancePage({ onBack }: Props) {
               <p className="text-sm font-semibold text-gray-800">
                 Light Interface
               </p>
+
               <p className="mt-0.5 text-xs text-gray-500">
-                বর্তমান Common White Theme
+                Common White Theme
               </p>
             </div>
 
-            <Check size={18} className="text-green-600" />
+            <Check
+              size={18}
+              className="text-green-600"
+            />
           </div>
 
           <p className="mt-3 text-xs leading-5 text-gray-400">
-            এই ভার্সনে Light Theme রাখা হয়েছে। Dark Theme-এর
-            জন্য আলাদা UI পরিবর্তন প্রয়োজন।
+            এই ভার্সনে Light Theme রাখা হয়েছে।
+            Dark Theme চালু করতে আলাদা UI পরিবর্তন প্রয়োজন।
           </p>
-
-          <div className="mt-3 hidden">
-            <Moon size={16} />
-          </div>
         </section>
 
         {/* Reset */}
@@ -294,11 +348,15 @@ export default function AppearancePage({ onBack }: Props) {
           Reset Default Appearance
         </button>
 
-        {/* Message */}
+        {/* Save Message */}
         {message && (
           <p
             role="status"
-            className="mt-4 rounded-xl bg-green-50 px-4 py-3 text-center text-xs font-semibold text-green-700"
+            className={`mt-4 rounded-xl px-4 py-3 text-center text-xs font-semibold ${
+              message.includes("successfully")
+                ? "bg-green-50 text-green-700"
+                : "bg-red-50 text-red-700"
+            }`}
           >
             {message}
           </p>
