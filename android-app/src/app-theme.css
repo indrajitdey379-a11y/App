@@ -325,3 +325,31 @@
     transition: none !important;
   }
 }
+/* SETTINGS PAGE - WHITE CARD TEXT FIX */
+
+.cb-app-theme section.bg-white h1,
+.cb-app-theme section.bg-white h2,
+.cb-app-theme section.bg-white h3 {
+  color: #172536 !important;
+}
+
+.cb-app-theme section.bg-white p,
+.cb-app-theme section.bg-white span {
+  text-shadow: none !important;
+}
+
+.cb-app-theme section.bg-white .text-gray-900 {
+  color: #172536 !important;
+}
+
+.cb-app-theme section.bg-white .text-gray-600 {
+  color: #526273 !important;
+}
+
+.cb-app-theme section.bg-white .text-gray-500 {
+  color: #68798a !important;
+}
+
+.cb-app-theme section.bg-white .text-gray-400 {
+  color: #82909d !important;
+}
