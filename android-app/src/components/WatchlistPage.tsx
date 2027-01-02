@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft,
   Bookmark,
@@ -24,8 +24,12 @@ interface Props {
 
 function toMedia(item: GuestMedia): Media {
   return {
-    ...item,
-  } as Media;
+    _id: item.id,
+    slug: item.id,
+    title: item.title,
+    poster: item.poster || undefined,
+    type: item.type === "series" ? "series" : "movie",
+  };
 }
 
 export default function WatchlistPage({
@@ -35,48 +39,47 @@ export default function WatchlistPage({
   const [items, setItems] = useState<GuestMedia[]>([]);
   const [search, setSearch] = useState("");
 
-  const loadWatchlist = () => {
+  const loadWatchlist = useCallback(() => {
     setItems(getWatchlist());
-  };
+  }, []);
 
   useEffect(() => {
     loadWatchlist();
 
-    const handleChange = () => loadWatchlist();
-
-    window.addEventListener("storage", handleChange);
+    window.addEventListener("storage", loadWatchlist);
     window.addEventListener(
       "chitrobari:library-change",
-      handleChange
+      loadWatchlist
     );
 
     return () => {
-      window.removeEventListener("storage", handleChange);
+      window.removeEventListener("storage", loadWatchlist);
       window.removeEventListener(
         "chitrobari:library-change",
-        handleChange
+        loadWatchlist
       );
     };
-  }, []);
+  }, [loadWatchlist]);
 
   const handleRemove = (id: string) => {
     removeFromWatchlist(id);
     loadWatchlist();
+
     window.dispatchEvent(
       new Event("chitrobari:library-change")
     );
   };
 
-  const filteredItems = items.filter((item) => {
-    const title = String(item.title || "").toLowerCase();
-    return title.includes(search.toLowerCase().trim());
-  });
+  const filteredItems = items.filter((item) =>
+    String(item.title || "")
+      .toLowerCase()
+      .includes(search.toLowerCase().trim())
+  );
 
   return (
     <main className="cb-app-theme min-h-[70svh] px-4 pb-10 pt-5">
       <div className="relative z-10 mx-auto max-w-lg">
 
-        {/* Header */}
         <header className="mb-6 flex items-center gap-3">
           <button
             type="button"
@@ -101,22 +104,25 @@ export default function WatchlistPage({
           </div>
         </header>
 
-        {/* Search */}
         {items.length > 0 && (
           <div className="mb-5 flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 shadow-sm">
-            <Search size={18} className="shrink-0 text-gray-400" />
+            <Search
+              size={18}
+              className="shrink-0 text-gray-400"
+            />
 
             <input
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) =>
+                setSearch(event.target.value)
+              }
               placeholder="Search your watchlist..."
               className="h-12 min-w-0 flex-1 bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400"
             />
           </div>
         )}
 
-        {/* Empty State */}
         {items.length === 0 && (
           <section className="rounded-2xl border border-gray-200 bg-white px-5 py-12 text-center shadow-sm">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-orange-50 text-orange-500">
@@ -134,7 +140,6 @@ export default function WatchlistPage({
           </section>
         )}
 
-        {/* No Search Results */}
         {items.length > 0 && filteredItems.length === 0 && (
           <section className="rounded-2xl border border-gray-200 bg-white px-5 py-10 text-center shadow-sm">
             <Search
@@ -152,32 +157,25 @@ export default function WatchlistPage({
           </section>
         )}
 
-        {/* Watchlist Items */}
         {filteredItems.length > 0 && (
           <section className="space-y-3">
             {filteredItems.map((item) => {
               const media = toMedia(item);
-              const poster =
-                item.poster ||
-                item.posterUrl ||
-                item.image ||
-                "";
 
               return (
                 <article
                   key={item.id}
                   className="flex gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"
                 >
-                  {/* Poster */}
                   <button
                     type="button"
                     onClick={() => onOpenMedia(media)}
                     className="relative h-28 w-[76px] shrink-0 overflow-hidden rounded-xl bg-gray-100"
                     aria-label={`Open ${item.title}`}
                   >
-                    {poster ? (
+                    {item.poster ? (
                       <img
-                        src={poster}
+                        src={item.poster}
                         alt={item.title}
                         className="h-full w-full object-cover"
                         loading="lazy"
@@ -196,7 +194,6 @@ export default function WatchlistPage({
                     </span>
                   </button>
 
-                  {/* Details */}
                   <div className="flex min-w-0 flex-1 flex-col">
                     <button
                       type="button"
@@ -209,7 +206,9 @@ export default function WatchlistPage({
                     </button>
 
                     <p className="mt-1 text-xs text-gray-500">
-                      {item.year || "Movie / Web Series"}
+                      {item.type === "series"
+                        ? "Web Series"
+                        : "Movie"}
                     </p>
 
                     <div className="mt-auto flex items-center justify-between gap-2">
@@ -238,13 +237,12 @@ export default function WatchlistPage({
           </section>
         )}
 
-        {/* Footer */}
         {items.length > 0 && (
           <p className="mt-5 text-center text-xs text-gray-400">
-            {items.length} saved item{items.length === 1 ? "" : "s"}
+            {items.length} saved item
+            {items.length === 1 ? "" : "s"}
           </p>
         )}
-
       </div>
     </main>
   );
