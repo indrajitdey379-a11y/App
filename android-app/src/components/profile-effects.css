@@ -1,56 +1,90 @@
-/* ChitroBari Profile - White Mist Background */
+/* ========================================
+   CHITROBARI - COMMON PROFILE & APP THEME
+   White background + slow falling mist
+======================================== */
 
-.chitrobari-profile-shell {
+.cb-app-theme {
   position: relative;
   isolation: isolate;
+  min-height: 70svh;
   overflow: hidden;
   background: #ffffff !important;
   color: #171717;
 }
 
-.chitrobari-profile-shell::before,
-.chitrobari-profile-shell::after {
+/* First mist layer */
+.cb-app-theme::before {
   content: "";
   position: absolute;
   z-index: -1;
   pointer-events: none;
+
   top: -55%;
-  left: -35%;
-  width: 170%;
+  left: -45%;
+
+  width: 190%;
   height: 75%;
+
   border-radius: 50%;
-  filter: blur(38px);
-  opacity: 0.55;
+  filter: blur(42px);
+  opacity: 0.65;
+
   background:
     radial-gradient(
-      ellipse at 30% 45%,
-      rgba(210, 218, 235, 0.75),
-      transparent 55%
+      ellipse at 25% 50%,
+      rgba(205, 216, 235, 0.75),
+      transparent 58%
     ),
     radial-gradient(
-      ellipse at 70% 50%,
-      rgba(225, 230, 240, 0.8),
+      ellipse at 70% 45%,
+      rgba(225, 230, 242, 0.8),
+      transparent 60%
+    );
+
+  animation: cb-mist-fall 25s linear infinite;
+}
+
+/* Second soft mist layer */
+.cb-app-theme::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+
+  top: -70%;
+  left: -40%;
+
+  width: 180%;
+  height: 80%;
+
+  border-radius: 50%;
+  filter: blur(55px);
+  opacity: 0.4;
+
+  background:
+    radial-gradient(
+      ellipse at 35% 50%,
+      rgba(225, 230, 240, 0.9),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse at 75% 55%,
+      rgba(205, 215, 230, 0.65),
       transparent 58%
     );
-  animation: chitrobari-mist-down 22s linear infinite;
+
+  animation: cb-mist-fall 38s linear infinite;
+  animation-delay: -16s;
 }
 
-.chitrobari-profile-shell::after {
-  top: -65%;
-  left: -45%;
-  opacity: 0.35;
-  filter: blur(52px);
-  animation: chitrobari-mist-down 32s linear infinite;
-  animation-delay: -12s;
-}
-
-@keyframes chitrobari-mist-down {
+/* Slow downward movement */
+@keyframes cb-mist-fall {
   0% {
     transform: translate3d(0, 0, 0) scale(1);
   }
 
   50% {
-    transform: translate3d(5%, 75%, 0) scale(1.12);
+    transform: translate3d(4%, 75%, 0) scale(1.08);
   }
 
   100% {
@@ -58,9 +92,10 @@
   }
 }
 
+/* Respect reduced-motion settings */
 @media (prefers-reduced-motion: reduce) {
-  .chitrobari-profile-shell::before,
-  .chitrobari-profile-shell::after {
+  .cb-app-theme::before,
+  .cb-app-theme::after {
     animation: none;
   }
 }
