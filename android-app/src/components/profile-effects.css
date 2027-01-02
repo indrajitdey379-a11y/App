@@ -1,0 +1,66 @@
+/* ChitroBari Profile - White Mist Background */
+
+.chitrobari-profile-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #ffffff !important;
+  color: #171717;
+}
+
+.chitrobari-profile-shell::before,
+.chitrobari-profile-shell::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  top: -55%;
+  left: -35%;
+  width: 170%;
+  height: 75%;
+  border-radius: 50%;
+  filter: blur(38px);
+  opacity: 0.55;
+  background:
+    radial-gradient(
+      ellipse at 30% 45%,
+      rgba(210, 218, 235, 0.75),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 70% 50%,
+      rgba(225, 230, 240, 0.8),
+      transparent 58%
+    );
+  animation: chitrobari-mist-down 22s linear infinite;
+}
+
+.chitrobari-profile-shell::after {
+  top: -65%;
+  left: -45%;
+  opacity: 0.35;
+  filter: blur(52px);
+  animation: chitrobari-mist-down 32s linear infinite;
+  animation-delay: -12s;
+}
+
+@keyframes chitrobari-mist-down {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate3d(5%, 75%, 0) scale(1.12);
+  }
+
+  100% {
+    transform: translate3d(-3%, 150%, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chitrobari-profile-shell::before,
+  .chitrobari-profile-shell::after {
+    animation: none;
+  }
+}
