@@ -1,6 +1,10 @@
 
 import { useEffect, useState } from "react";
-import { Bookmark, BookmarkCheck, Loader2 } from "lucide-react";
+import {
+  Bookmark,
+  BookmarkCheck,
+  Loader2,
+} from "lucide-react";
 
 import {
   addToWatchlist,
@@ -56,6 +60,7 @@ export default function WatchlistButton({
           type,
           updatedAt: Date.now(),
         });
+
         setSaved(true);
       }
     } catch {
@@ -70,16 +75,43 @@ export default function WatchlistButton({
         disabled={loading || !id}
         onClick={toggleWatchlist}
         aria-pressed={saved}
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-xs font-black transition active:scale-[0.97] disabled:opacity-50 ${
-          saved
-            ? "border-orange-400/30 bg-orange-500/15 text-orange-300"
-            : "border-white/10 bg-white/[0.05] text-gray-200 hover:border-orange-400/30 hover:text-orange-300"
-        } ${className}`}
+        className={`
+          inline-flex min-h-11 items-center justify-center
+          gap-2 rounded-xl border px-4 py-3
+          text-xs font-black
+          transition-all duration-200
+          active:translate-y-1 active:shadow-none
+          disabled:cursor-not-allowed disabled:opacity-50
+          ${
+            saved
+              ? `
+                border-cyan-300/40
+                bg-gradient-to-br from-cyan-400/20 to-blue-950/40
+                text-cyan-200
+                shadow-[0_5px_0_rgba(0,25,40,0.75),0_9px_18px_rgba(0,0,0,0.25)]
+              `
+              : `
+                border-cyan-300/20
+                bg-gradient-to-br from-[#07516a] to-[#032b40]
+                text-slate-100
+                shadow-[0_5px_0_rgba(0,18,30,0.8),0_9px_18px_rgba(0,0,0,0.25)]
+                hover:border-cyan-300/50
+                hover:text-cyan-200
+              `
+          }
+          ${className}
+        `}
       >
         {loading ? (
-          <Loader2 size={16} className="animate-spin" />
+          <Loader2
+            size={16}
+            className="animate-spin text-cyan-300"
+          />
         ) : saved ? (
-          <BookmarkCheck size={16} />
+          <BookmarkCheck
+            size={16}
+            className="text-cyan-300"
+          />
         ) : (
           <Bookmark size={16} />
         )}
@@ -92,7 +124,7 @@ export default function WatchlistButton({
       </button>
 
       {error && (
-        <p className="mt-2 text-[10px] text-red-300">
+        <p className="mt-2 text-[10px] text-cyan-200">
           {error}
         </p>
       )}
