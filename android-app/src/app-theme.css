@@ -1,159 +1,329 @@
 
 /* ==========================================
-   CHITROBARI ANDROID APP
-   SHARED WHITE THEME + SOFT MIST
+   CHITROBARI ANDROID
+   CINEMATIC SNOW THEME
+   DARK TEAL + 3D BUTTONS
 ========================================== */
 
 .cb-app-theme {
-  --app-bg: #f8fafc;
-  --app-card: #ffffff;
-  --app-text: #171717;
-  --app-muted: #737373;
-  --app-border: #e5e7eb;
-  --app-accent: #f97316;
+  --app-bg: #032b40;
+  --app-bg-light: #06445b;
+  --app-card: rgba(5, 49, 70, 0.88);
+  --app-text: #f5fbff;
+  --app-muted: #b8d0dc;
+  --app-border: rgba(170, 225, 245, 0.20);
+  --app-accent: #16c7e8;
 
   position: relative;
   isolation: isolate;
   min-height: 100vh;
   min-height: 100svh;
+  overflow-x: clip;
+
   color: var(--app-text);
-  background: var(--app-bg) !important;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 10%,
+      #07516b 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      155deg,
+      #021c32 0%,
+      #03445c 48%,
+      #01283f 100%
+    ) !important;
 }
 
-/* Mist background layer */
+/* ==========================================
+   SNOW LAYER 1
+   MANY SMALL SNOW PARTICLES
+========================================== */
+
 .cb-app-theme::before {
   content: "";
+
   position: absolute;
-  inset: -100px -30px;
+  inset: 0;
+
   z-index: 0;
   pointer-events: none;
 
-  background:
-    radial-gradient(
-      ellipse at 15% 5%,
-      rgba(203, 213, 225, 0.30),
-      transparent 42%
-    ),
-    radial-gradient(
-      ellipse at 85% 20%,
-      rgba(226, 232, 240, 0.48),
-      transparent 45%
-    ),
-    radial-gradient(
-      ellipse at 45% 65%,
-      rgba(241, 245, 249, 0.75),
-      transparent 48%
-    );
+  background-image:
+    radial-gradient(circle at 20px 30px,
+      rgba(255,255,255,.95) 1.2px,
+      transparent 2px),
 
-  filter: blur(24px);
-  animation: cb-app-mist 18s ease-in-out infinite alternate;
+    radial-gradient(circle at 70px 90px,
+      rgba(210,245,255,.85) 1px,
+      transparent 2px),
+
+    radial-gradient(circle at 130px 45px,
+      rgba(255,255,255,.9) 1.4px,
+      transparent 2px),
+
+    radial-gradient(circle at 45px 150px,
+      rgba(220,245,255,.8) 1px,
+      transparent 2px),
+
+    radial-gradient(circle at 160px 190px,
+      rgba(255,255,255,.9) 1.2px,
+      transparent 2px);
+
+  background-size:
+    190px 230px,
+    230px 280px,
+    270px 310px,
+    310px 350px,
+    350px 390px;
+
+  background-position:
+    0 0,
+    40px 20px,
+    80px 50px,
+    120px 80px,
+    160px 110px;
+
+  background-repeat: repeat;
+
+  opacity: .85;
+
+  animation:
+    cb-snow-fall 13s linear infinite;
 }
 
-/* Second soft mist layer */
+/* ==========================================
+   SNOW LAYER 2
+   SMALLER AND SLOWER PARTICLES
+========================================== */
+
 .cb-app-theme::after {
   content: "";
+
   position: absolute;
-  inset: -80px -20px;
+  inset: 0;
+
   z-index: 0;
   pointer-events: none;
 
-  background:
-    radial-gradient(
-      ellipse at 70% 0%,
-      rgba(255, 255, 255, 0.85),
-      transparent 38%
-    ),
-    radial-gradient(
-      ellipse at 20% 45%,
-      rgba(226, 232, 240, 0.30),
-      transparent 42%
-    );
+  background-image:
+    radial-gradient(circle at 35px 60px,
+      rgba(255,255,255,.8) 1px,
+      transparent 2px),
 
-  filter: blur(32px);
-  animation: cb-app-mist-second 24s ease-in-out infinite alternate;
+    radial-gradient(circle at 120px 120px,
+      rgba(220,245,255,.9) 1.3px,
+      transparent 2px),
+
+    radial-gradient(circle at 200px 35px,
+      rgba(255,255,255,.75) 1px,
+      transparent 2px),
+
+    radial-gradient(circle at 80px 210px,
+      rgba(255,255,255,.85) 1px,
+      transparent 2px);
+
+  background-size:
+    240px 290px,
+    290px 330px,
+    340px 390px,
+    390px 430px;
+
+  background-position:
+    30px 20px,
+    90px 80px,
+    140px 120px,
+    190px 160px;
+
+  background-repeat: repeat;
+
+  opacity: .65;
+
+  animation:
+    cb-snow-fall-slow 21s linear infinite;
 }
 
-/* Keep all page content above mist */
+/* ==========================================
+   SNOW ANIMATION
+========================================== */
+
+@keyframes cb-snow-fall {
+  0% {
+    transform: translate3d(0, -100px, 0);
+  }
+
+  100% {
+    transform: translate3d(0, 100vh, 0);
+  }
+}
+
+@keyframes cb-snow-fall-slow {
+  0% {
+    transform: translate3d(0, -150px, 0);
+  }
+
+  100% {
+    transform: translate3d(0, 100vh, 0);
+  }
+}
+
+/* Keep all content above snow */
+
 .cb-app-theme > * {
   position: relative;
   z-index: 1;
 }
 
-/* Mist movement */
-@keyframes cb-app-mist {
-  0% {
-    transform: translate3d(-2%, -25px, 0) scale(1);
-    opacity: 0.55;
-  }
+/* ==========================================
+   3D CARD DESIGN
+========================================== */
 
-  50% {
-    transform: translate3d(2%, 10px, 0) scale(1.04);
-    opacity: 0.85;
-  }
-
-  100% {
-    transform: translate3d(-1%, 35px, 0) scale(1.02);
-    opacity: 0.65;
-  }
-}
-
-@keyframes cb-app-mist-second {
-  0% {
-    transform: translate3d(2%, -20px, 0);
-    opacity: 0.35;
-  }
-
-  100% {
-    transform: translate3d(-2%, 30px, 0);
-    opacity: 0.70;
-  }
-}
-
-/* Shared cards */
 .cb-app-theme .cb-app-card {
-  background: var(--app-card);
+  position: relative;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(12, 76, 100, .96),
+      rgba(3, 39, 59, .96)
+    );
+
   border: 1px solid var(--app-border);
+
   border-radius: 18px;
-  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.045);
+
+  box-shadow:
+    0 7px 0 rgba(0, 15, 28, .55),
+    0 12px 24px rgba(0, 0, 0, .22),
+    inset 0 1px 0 rgba(255,255,255,.10);
+
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
 }
 
-/* Shared headings */
+/* ==========================================
+   RAISED 3D BUTTONS
+========================================== */
+
+.cb-app-theme button,
+.cb-app-theme [role="button"] {
+
+  position: relative;
+
+  -webkit-tap-highlight-color: transparent;
+
+  transform: translateY(-2px);
+
+  border-color: rgba(180, 235, 255, .24);
+
+  box-shadow:
+    0 5px 0 rgba(0, 15, 30, .55),
+    0 8px 15px rgba(0, 0, 0, .25),
+    inset 0 1px 0 rgba(255,255,255,.20);
+
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    filter 120ms ease,
+    background-color 160ms ease;
+
+  cursor: pointer;
+}
+
+/* Button press */
+
+.cb-app-theme button:active,
+.cb-app-theme [role="button"]:active {
+
+  transform: translateY(2px) scale(.985);
+
+  box-shadow:
+    0 1px 0 rgba(0, 15, 30, .55),
+    0 3px 7px rgba(0, 0, 0, .20),
+    inset 0 2px 5px rgba(0,0,0,.16);
+
+  filter: brightness(1.12);
+}
+
+/* Button keyboard focus */
+
+.cb-app-theme button:focus-visible,
+.cb-app-theme [role="button"]:focus-visible {
+
+  outline: 2px solid #7ceaff;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   TEXT COLORS
+========================================== */
+
 .cb-app-theme h1,
 .cb-app-theme h2,
-.cb-app-theme h3 {
-  color: var(--app-text);
+.cb-app-theme h3,
+.cb-app-theme h4 {
+  color: #f5fbff;
 }
 
-/* Shared muted text */
+.cb-app-theme p,
+.cb-app-theme span {
+  text-shadow: 0 1px 2px rgba(0,0,0,.10);
+}
+
 .cb-app-theme .text-gray-500,
 .cb-app-theme .text-gray-400 {
-  color: var(--app-muted);
+  color: #b8d0dc !important;
 }
 
-/* Shared buttons */
-.cb-app-theme button {
-  -webkit-tap-highlight-color: transparent;
+/* ==========================================
+   SCROLLBAR
+========================================== */
+
+.cb-app-theme * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(130, 215, 240, .35) transparent;
 }
 
-/* Smooth interaction */
-.cb-app-theme button,
-.cb-app-theme a {
-  transition:
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
+.cb-app-theme *::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
 }
 
-/* Avoid animation when user requests reduced motion */
+.cb-app-theme *::-webkit-scrollbar-thumb {
+  background: rgba(130, 215, 240, .35);
+  border-radius: 20px;
+}
+
+/* ==========================================
+   PREVENT SIDEWAYS PAGE MOVEMENT
+========================================== */
+
+.cb-app-theme {
+  max-width: 100%;
+}
+
+.cb-app-theme img,
+.cb-app-theme video {
+  max-width: 100%;
+}
+
+/* ==========================================
+   REDUCED MOTION ACCESSIBILITY
+========================================== */
+
 @media (prefers-reduced-motion: reduce) {
+
   .cb-app-theme::before,
   .cb-app-theme::after {
     animation: none !important;
   }
 
   .cb-app-theme button,
-  .cb-app-theme a {
+  .cb-app-theme [role="button"],
+  .cb-app-theme .cb-app-card {
     transition: none !important;
   }
 }
