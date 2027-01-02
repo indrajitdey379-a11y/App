@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   UserRound,
@@ -16,7 +15,6 @@ import {
   ShieldCheck,
   Database,
   Globe,
-  CheckCircle2,
 } from "lucide-react";
 
 import {
@@ -33,10 +31,13 @@ interface Props {
   onOpenDownloads: () => void;
   onOpenSettings: () => void;
   onOpenHelp: () => void;
-  onOpenEditProfile?: () => void;
-  onOpenAbout?: () => void;
-  onOpenWatchlist?: () => void;
-  onOpenHistory?: () => void;
+  onOpenEditProfile: () => void;
+  onOpenAbout: () => void;
+  onOpenWatchlist: () => void;
+  onOpenHistory: () => void;
+  onOpenAppearance: () => void;
+  onOpenNotifications: () => void;
+  onOpenPrivacy: () => void;
 }
 
 interface LocalProfile {
@@ -67,7 +68,7 @@ function readProfile(): LocalProfile {
   try {
     const saved = localStorage.getItem(PROFILE_STORAGE_KEY);
 
-    if (!saved) return DEFAULT_PROFILE;
+    if (!saved) return { ...DEFAULT_PROFILE };
 
     const parsed = JSON.parse(saved) as Partial<LocalProfile>;
 
@@ -81,7 +82,7 @@ function readProfile(): LocalProfile {
         : [],
     };
   } catch {
-    return DEFAULT_PROFILE;
+    return { ...DEFAULT_PROFILE };
   }
 }
 
@@ -131,22 +132,17 @@ export default function ProfilePage({
   onOpenAbout,
   onOpenWatchlist,
   onOpenHistory,
+  onOpenAppearance,
+  onOpenNotifications,
+  onOpenPrivacy,
 }: Props) {
   const [profile, setProfile] = useState<LocalProfile>(readProfile);
 
   const [watchlistCount, setWatchlistCount] = useState(0);
   const [historyCount, setHistoryCount] = useState(0);
-  const [savedMessage, setSavedMessage] = useState("");
 
   const displayName =
     profile.displayName || guestName || "Guest";
-
-  const accentClass =
-    profile.accent === "purple"
-      ? "border-purple-200 bg-purple-50 text-purple-600"
-      : profile.accent === "blue"
-        ? "border-blue-200 bg-blue-50 text-blue-600"
-        : "border-orange-200 bg-orange-50 text-orange-600";
 
   function refreshLibrary() {
     setWatchlistCount(getWatchlist().length);
@@ -195,61 +191,13 @@ export default function ProfilePage({
     };
   }, []);
 
-  function openEdit() {
-    if (onOpenEditProfile) {
-      onOpenEditProfile();
-    } else {
-      window.dispatchEvent(
-        new Event("chitrobari:open-edit-profile")
-      );
-    }
-  }
-
-  function openAbout() {
-    if (onOpenAbout) {
-      onOpenAbout();
-    } else {
-      window.dispatchEvent(
-        new Event("chitrobari:open-about")
-      );
-    }
-  }
-
-  function openWatchlist() {
-    if (onOpenWatchlist) {
-      onOpenWatchlist();
-    } else {
-      window.dispatchEvent(
-        new Event("chitrobari:open-watchlist")
-      );
-    }
-  }
-
-  function openHistory() {
-    if (onOpenHistory) {
-      onOpenHistory();
-    } else {
-      window.dispatchEvent(
-        new Event("chitrobari:open-history")
-      );
-    }
-  }
-
   return (
     <main className="cb-app-theme min-h-[70svh] px-4 pb-8 pt-5">
       <div className="relative z-10 mx-auto max-w-lg space-y-5">
 
-        {savedMessage && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">
-            <CheckCircle2 size={16} />
-            {savedMessage}
-          </div>
-        )}
-
         {/* PROFILE CARD */}
 
         <section className="relative overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-sm">
-
           {profile.cover && (
             <img
               src={profile.cover}
@@ -273,7 +221,7 @@ export default function ProfilePage({
 
               <button
                 type="button"
-                onClick={openEdit}
+                onClick={onOpenEditProfile}
                 aria-label="Edit profile"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-orange-600"
               >
@@ -282,7 +230,6 @@ export default function ProfilePage({
             </div>
 
             <div className="flex items-center gap-3">
-
               <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-orange-200 bg-orange-50">
                 {profile.avatar ? (
                   <img
@@ -319,10 +266,9 @@ export default function ProfilePage({
             </div>
 
             <div className="mt-5 grid grid-cols-3 gap-2">
-
               <button
                 type="button"
-                onClick={openWatchlist}
+                onClick={onOpenWatchlist}
                 className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-center"
               >
                 <Bookmark size={17} className="mx-auto text-orange-600" />
@@ -354,7 +300,7 @@ export default function ProfilePage({
 
               <button
                 type="button"
-                onClick={openHistory}
+                onClick={onOpenHistory}
                 className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-center"
               >
                 <Clock3 size={17} className="mx-auto text-orange-600" />
@@ -367,33 +313,24 @@ export default function ProfilePage({
                   HISTORY
                 </p>
               </button>
-
             </div>
 
             <div className="mt-4 flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-3 py-3">
-
               <span className="flex items-center gap-2 text-[10px] font-bold text-gray-600">
                 <Wifi
                   size={14}
-                  className={
-                    online
-                      ? "text-emerald-600"
-                      : "text-red-500"
-                  }
+                  className={online ? "text-emerald-600" : "text-red-500"}
                 />
                 CONNECTION
               </span>
 
               <span
                 className={`text-[9px] font-black ${
-                  online
-                    ? "text-emerald-600"
-                    : "text-red-500"
+                  online ? "text-emerald-600" : "text-red-500"
                 }`}
               >
                 {online ? "CONNECTED" : "OFFLINE"}
               </span>
-
             </div>
           </div>
         </section>
@@ -412,10 +349,9 @@ export default function ProfilePage({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-
             <button
               type="button"
-              onClick={openWatchlist}
+              onClick={onOpenWatchlist}
               className="rounded-xl border border-gray-200 bg-white p-4 text-left shadow-sm active:scale-[0.98]"
             >
               <Bookmark size={21} className="text-orange-600" />
@@ -447,7 +383,7 @@ export default function ProfilePage({
 
             <button
               type="button"
-              onClick={openHistory}
+              onClick={onOpenHistory}
               className="rounded-xl border border-gray-200 bg-white p-4 text-left shadow-sm active:scale-[0.98]"
             >
               <Clock3 size={21} className="text-orange-600" />
@@ -463,7 +399,7 @@ export default function ProfilePage({
 
             <button
               type="button"
-              onClick={openEdit}
+              onClick={onOpenEditProfile}
               className="rounded-xl border border-gray-200 bg-white p-4 text-left shadow-sm active:scale-[0.98]"
             >
               <UserRound size={21} className="text-orange-600" />
@@ -476,7 +412,6 @@ export default function ProfilePage({
                 Picture and information
               </p>
             </button>
-
           </div>
         </section>
 
@@ -488,7 +423,6 @@ export default function ProfilePage({
           </h2>
 
           <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-
             <div className="flex items-center gap-3">
               <Globe size={18} className="text-orange-600" />
 
@@ -518,7 +452,7 @@ export default function ProfilePage({
 
             <button
               type="button"
-              onClick={openEdit}
+              onClick={onOpenEditProfile}
               className="mt-4 text-[10px] font-black text-orange-600"
             >
               EDIT PREFERENCES →
@@ -534,7 +468,6 @@ export default function ProfilePage({
           </p>
 
           <div className="space-y-2">
-
             <MenuItem
               icon={Settings}
               title="App Settings"
@@ -553,9 +486,8 @@ export default function ProfilePage({
               icon={Info}
               title="About ChitroBari"
               description="Creators, app details and official links"
-              onClick={openAbout}
+              onClick={onOpenAbout}
             />
-
           </div>
         </section>
 
@@ -567,35 +499,33 @@ export default function ProfilePage({
           </p>
 
           <div className="space-y-2">
-
             <MenuItem
               icon={Palette}
               title="Appearance"
               description="Profile accent and visual preferences"
-              onClick={openEdit}
+              onClick={onOpenAppearance}
             />
 
             <MenuItem
               icon={Bell}
               title="Notification Settings"
               description="Manage app notification preferences"
-              onClick={onOpenSettings}
+              onClick={onOpenNotifications}
             />
 
             <MenuItem
               icon={ShieldCheck}
               title="Privacy & Local Data"
-              description="Understand local profile storage"
-              onClick={openAbout}
+              description="Understand and manage local app data"
+              onClick={onOpenPrivacy}
             />
 
             <MenuItem
               icon={Database}
               title="Local Profile Storage"
               description="Profile information stays on this device"
-              onClick={openEdit}
+              onClick={onOpenPrivacy}
             />
-
           </div>
         </section>
 
@@ -618,7 +548,6 @@ export default function ProfilePage({
         <p className="pb-2 text-center text-[9px] text-gray-400">
           CHITROBARI • YOUR ENTERTAINMENT SPACE
         </p>
-
       </div>
     </main>
   );
