@@ -1,7 +1,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Bell,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
@@ -11,6 +10,7 @@ import {
   Search,
   Sparkles,
   Tv,
+  Bell,
 } from "lucide-react";
 
 import { getMedia, type MediaItem } from "../lib/media-api";
@@ -215,32 +215,30 @@ export default function HomePage({
           : "Latest Releases";
 
   return (
-    <main className="cb-cinematic-page min-h-screen overflow-hidden pb-28 text-white">
-      <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
-        <div className="absolute -left-40 top-40 h-80 w-80 rounded-full bg-red-700/[0.07] blur-[120px]" />
-        <div className="absolute -right-40 top-[700px] h-96 w-96 rounded-full bg-amber-500/[0.04] blur-[130px]" />
-      </div>
+    <main className="cb-app-theme min-h-screen overflow-x-clip pb-28 text-white">
+      <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {fromCache && (
-          <div className="pt-3 text-center text-[10px] font-bold tracking-wider text-yellow-400">
+          <div className="pt-3 text-center text-[10px] font-bold tracking-wider text-cyan-100">
             SAVED CONTENT · OFFLINE CACHE
           </div>
         )}
 
         {!searchOnly && (
           <section className="pt-7 sm:pt-9">
-            <div className="overflow-hidden rounded-lg border border-red-900/50 bg-gradient-to-r from-[#210d0d] via-[#160d0d] to-[#120d0d] shadow-lg shadow-red-950/10">
-              <div className="flex items-center gap-2 border-b border-red-900/40 px-4 py-3">
-                <Bell size={17} className="shrink-0 text-yellow-400" />
-                <h2 className="text-xs font-black tracking-[0.16em] text-red-300 sm:text-sm">
+            <div className="cb-app-card overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-cyan-200/15 px-4 py-3">
+                <Bell size={17} className="shrink-0 text-cyan-200" />
+
+                <h2 className="text-xs font-black tracking-[0.16em] text-cyan-100 sm:text-sm">
                   CHITROBARI NOTICE
                 </h2>
-                <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-red-500" />
+
+                <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-cyan-300" />
               </div>
 
               <div className="px-4 py-4 sm:px-5">
-                <p className="text-sm leading-7 text-gray-200 sm:text-base">
+                <p className="text-sm leading-7 text-slate-100 sm:text-base">
                   Welcome to CHITROBARI. Explore our movie and web series
                   collection and check the available qualities.
                 </p>
@@ -251,17 +249,18 @@ export default function HomePage({
 
         <section className="pt-7 sm:pt-9">
           <div className="mb-3 flex items-center gap-2">
-            <Search size={17} className="text-red-500" />
-            <h2 className="text-xs font-black tracking-[0.13em] text-gray-200 sm:text-sm">
+            <Search size={17} className="text-cyan-200" />
+
+            <h2 className="text-xs font-black tracking-[0.13em] text-slate-100 sm:text-sm">
               SEARCH YOUR FAVOURITE TITLE
             </h2>
           </div>
 
-          <div className="rounded-xl border border-red-900/30 bg-[#151111] p-2 shadow-lg shadow-black/30 transition duration-300 focus-within:border-red-600/60">
+          <div className="rounded-xl border border-cyan-200/20 bg-[#06364d]/90 p-2 shadow-[0_5px_0_rgba(0,12,25,.45),0_10px_20px_rgba(0,0,0,.2)] transition duration-200 focus-within:border-cyan-200/60">
             <SearchBar
               placeholder="Search movies and web series..."
               onSearch={handleSearch}
-              className="[&_form]:max-w-none [&_form]:rounded-lg [&_form]:border-0 [&_form]:bg-transparent [&_form]:p-1 [&_form_button]:rounded-lg [&_form_button]:bg-red-600 [&_form_button]:text-white [&_form_button]:hover:bg-red-500"
+              className="[&_form]:max-w-none [&_form]:rounded-lg [&_form]:border-0 [&_form]:bg-transparent [&_form]:p-1 [&_form_button]:rounded-lg [&_form_button]:bg-gradient-to-b [&_form_button]:from-cyan-400 [&_form_button]:to-sky-700 [&_form_button]:text-white"
             />
           </div>
 
@@ -269,7 +268,7 @@ export default function HomePage({
             <button
               type="button"
               onClick={() => handleSearch("")}
-              className="mt-3 text-xs font-bold text-red-300"
+              className="mt-3 rounded-lg border border-cyan-200/20 bg-cyan-300/10 px-3 py-2 text-xs font-bold text-cyan-100"
             >
               CLEAR SEARCH: {search} ×
             </button>
@@ -282,31 +281,33 @@ export default function HomePage({
             className="scroll-mt-5 pt-10 sm:pt-12"
           >
             <div className="flex items-end justify-between gap-3">
-              <div>
-                <div className="mb-2 flex items-center gap-2 text-red-400">
+              <div className="min-w-0">
+                <div className="mb-2 flex items-center gap-2 text-cyan-200">
                   <Clapperboard size={17} />
+
                   <span className="text-[10px] font-black tracking-[0.2em] sm:text-xs">
                     LATEST COLLECTION
                   </span>
                 </div>
 
-                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+                <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
                   {pageTitle.split(" ")[0]}{" "}
-                  <span className="text-red-500">
+                  <span className="text-cyan-300">
                     {pageTitle.split(" ").slice(1).join(" ")}
                   </span>
                 </h2>
 
-                <p className="mt-2 text-xs text-gray-400 sm:text-sm">
+                <p className="mt-2 text-xs text-slate-300 sm:text-sm">
                   Choose a title to view available details.
                 </p>
               </div>
 
-              <div className="shrink-0 rounded-lg border border-yellow-500/20 bg-yellow-500/[0.06] px-3 py-2.5 text-right sm:px-4">
-                <p className="text-base font-black text-yellow-400 sm:text-xl">
+              <div className="shrink-0 rounded-xl border border-cyan-200/20 bg-cyan-300/10 px-3 py-2.5 text-right shadow-[0_4px_0_rgba(0,10,20,.4)] sm:px-4">
+                <p className="text-base font-black text-cyan-100 sm:text-xl">
                   {loading ? "..." : total.toLocaleString("en-IN")}
                 </p>
-                <p className="text-[9px] font-bold tracking-wider text-gray-400 sm:text-[10px]">
+
+                <p className="text-[9px] font-bold tracking-wider text-slate-300 sm:text-[10px]">
                   TOTAL TITLES
                 </p>
               </div>
@@ -317,7 +318,7 @@ export default function HomePage({
         {!searchOnly && (
           <>
             <section className="pt-6">
-              <div className="flex gap-2 overflow-x-auto pb-2">
+              <div className="flex gap-3 overflow-x-auto px-1 pb-3">
                 {filters.map((option) => {
                   const Icon = option.icon;
                   const active = filter === option.value;
@@ -328,10 +329,10 @@ export default function HomePage({
                       type="button"
                       onClick={() => changeFilter(option.value)}
                       aria-pressed={active}
-                      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-3 text-[11px] font-black tracking-wide transition-all duration-300 sm:px-5 sm:text-xs ${
+                      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-[11px] font-black tracking-wide sm:px-5 sm:text-xs ${
                         active
-                          ? "border-red-500 bg-red-600 text-white shadow-lg shadow-red-950/40"
-                          : "border-white/10 bg-[#151515] text-gray-300 hover:border-red-500/50 hover:bg-red-950/20 hover:text-white"
+                          ? "border-cyan-200/50 bg-gradient-to-b from-cyan-400 to-sky-800 text-white"
+                          : "border-cyan-200/15 bg-[#07364c] text-slate-200"
                       }`}
                     >
                       <Icon size={17} />
@@ -342,15 +343,16 @@ export default function HomePage({
               </div>
             </section>
 
-            <div className="flex items-center justify-between border-b border-white/10 py-3">
+            <div className="flex items-center justify-between border-b border-cyan-100/15 py-3">
               <div className="flex items-center gap-2">
-                <Sparkles size={14} className="text-yellow-400" />
-                <span className="text-[10px] font-bold tracking-wider text-gray-400">
+                <Sparkles size={14} className="text-cyan-200" />
+
+                <span className="text-[10px] font-bold tracking-wider text-slate-200">
                   CHITROBARI COLLECTION
                 </span>
               </div>
 
-              <span className="text-[10px] font-semibold text-gray-500">
+              <span className="text-[10px] font-semibold text-slate-300">
                 {filter === "all"
                   ? "ALL TITLES"
                   : filter === "movie"
@@ -362,11 +364,12 @@ export default function HomePage({
         )}
 
         {searchOnly && (
-          <div className="flex items-center justify-between border-b border-white/10 py-4">
-            <h2 className="text-xl font-black">
-              Search <span className="text-red-500">Results</span>
+          <div className="flex items-center justify-between border-b border-cyan-100/15 py-4">
+            <h2 className="text-xl font-black text-white">
+              Search <span className="text-cyan-300">Results</span>
             </h2>
-            <span className="text-xs text-gray-400">
+
+            <span className="text-xs text-slate-300">
               {total.toLocaleString("en-IN")} titles
             </span>
           </div>
@@ -379,17 +382,17 @@ export default function HomePage({
         )}
 
         {!loading && error && (
-          <div className="mt-6 rounded-xl border border-red-500/30 bg-red-950/20 p-6 text-center">
-            <h2 className="text-lg font-black text-red-300">
+          <div className="cb-app-card mt-6 p-6 text-center">
+            <h2 className="text-lg font-black text-rose-200">
               Unable to Load Media
             </h2>
 
-            <p className="mt-2 text-xs text-gray-400">{error}</p>
+            <p className="mt-2 text-xs text-slate-300">{error}</p>
 
             <button
               type="button"
               onClick={() => setRetry((value) => value + 1)}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-3 text-xs font-black text-white transition hover:bg-red-500 active:scale-95"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl border border-cyan-200/30 bg-gradient-to-b from-cyan-400 to-sky-800 px-5 py-3 text-xs font-black text-white"
             >
               <RefreshCw size={15} />
               TRY AGAIN
@@ -417,16 +420,13 @@ export default function HomePage({
               type="button"
               disabled={!hasPreviousPage}
               onClick={() => changePage(page - 1)}
-              className="group inline-flex items-center gap-2 rounded-lg border border-red-900/40 bg-[#171010] px-4 py-3 text-xs font-black text-gray-200 transition duration-300 hover:-translate-x-1 hover:border-red-500 hover:bg-red-950/30 disabled:cursor-not-allowed disabled:opacity-30"
+              className="inline-flex items-center gap-2 rounded-xl border border-cyan-200/20 bg-[#07364c] px-4 py-3 text-xs font-black text-slate-100 disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <ChevronLeft
-                size={17}
-                className="transition-transform duration-300 group-hover:-translate-x-1"
-              />
+              <ChevronLeft size={17} />
               BACK
             </button>
 
-            <span className="min-w-16 text-center text-xs font-black text-yellow-400">
+            <span className="min-w-16 text-center text-xs font-black text-cyan-200">
               {page} / {totalPages}
             </span>
 
@@ -434,13 +434,10 @@ export default function HomePage({
               type="button"
               disabled={!hasNextPage}
               onClick={() => changePage(page + 1)}
-              className="group inline-flex items-center gap-2 rounded-lg border border-red-900/40 bg-[#171010] px-4 py-3 text-xs font-black text-gray-200 transition duration-300 hover:translate-x-1 hover:border-red-500 hover:bg-red-950/30 disabled:cursor-not-allowed disabled:opacity-30"
+              className="inline-flex items-center gap-2 rounded-xl border border-cyan-200/20 bg-[#07364c] px-4 py-3 text-xs font-black text-slate-100 disabled:cursor-not-allowed disabled:opacity-30"
             >
               NEXT
-              <ChevronRight
-                size={17}
-                className="transition-transform duration-300 group-hover:translate-x-1"
-              />
+              <ChevronRight size={17} />
             </button>
           </section>
         )}
