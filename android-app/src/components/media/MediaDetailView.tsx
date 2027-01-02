@@ -322,7 +322,7 @@ function QualityCard({
         <button
           type="button"
           onClick={() => onSelectFile(variant, title, quality)}
-          className="cb-quality-link group flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl bg-transparent px-2.5 py-3 text-left text-xl font-extrabold tracking-wide text-[#2563eb] sm:text-2xl"
+          className="cb-quality-link group flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl bg-transparent px-2.5 py-3 text-left text-xl font-extrabold tracking-wide text-cyan-300 sm:text-2xl"
         >
           <span className="shrink-0 transition-transform duration-300 group-active:scale-110">
             {getQualityEmoji(variant)}
@@ -331,7 +331,7 @@ function QualityCard({
           <span className="shrink-0">{quality}</span>
 
           {details.length > 0 && (
-            <span className="text-sm font-semibold tracking-normal text-[#93c5fd] sm:text-base">
+            <span className="text-sm font-semibold tracking-normal text-cyan-100/70 sm:text-base">
               · {details.join(" · ")}
             </span>
           )}
@@ -366,7 +366,7 @@ function Section({
   return (
     <section className="mt-9">
       <div className="mb-5 flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 text-red-400">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-400/10 text-cyan-300">
           {icon}
         </div>
 
@@ -1294,7 +1294,7 @@ export default function MediaDetailView({
     : movieVariants.length;
 
   return (
-    <main className="min-h-screen bg-[#090910] px-4 pb-16 pt-5 text-white sm:px-6">
+    <main className="cb-app-theme min-h-screen w-full overflow-x-hidden px-4 pb-16 pt-5 text-white sm:px-6">
       <div className="mx-auto max-w-6xl">
 
         {/* TMDB DETAILS */}
