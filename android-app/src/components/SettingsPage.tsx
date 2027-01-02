@@ -50,8 +50,7 @@ function formatBytes(bytes: number): string {
 
   if (gb >= 1) return `${gb.toFixed(2)} GB`;
 
-  const mb = bytes / (1024 * 1024);
-  return `${mb.toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function StorageBar({
@@ -67,18 +66,48 @@ function StorageBar({
       : 0;
 
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
+    <div className="h-2 overflow-hidden rounded-full bg-gray-100">
       <div
-        className="h-full rounded-full bg-gradient-to-r from-red-700 via-red-500 to-orange-400 transition-all duration-500"
+        className="h-full rounded-full bg-gradient-to-r from-orange-400 to-orange-600 transition-all duration-500"
         style={{ width: `${percentage}%` }}
       />
     </div>
   );
 }
 
+function SectionTitle({
+  icon,
+  eyebrow,
+  title,
+}: {
+  icon: React.ReactNode;
+  eyebrow: string;
+  title: string;
+}) {
+  return (
+    <div className="mb-4 flex items-center gap-3">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange-100 bg-orange-50 text-orange-600">
+        {icon}
+      </div>
+
+      <div className="min-w-0">
+        <p className="text-[9px] font-black tracking-[0.2em] text-orange-600">
+          {eyebrow}
+        </p>
+
+        <h2 className="text-base font-black text-gray-900">
+          {title}
+        </h2>
+      </div>
+    </div>
+  );
+}
+
 export default function SettingsPage({ onBack }: Props) {
   const [cache, setCache] = useState<CacheStorageInfo | null>(null);
-  const [storage, setStorage] = useState<DownloadStorageInfo | null>(null);
+  const [storage, setStorage] =
+    useState<DownloadStorageInfo | null>(null);
+
   const [downloadCount, setDownloadCount] = useState(0);
 
   const [loading, setLoading] = useState(true);
@@ -89,11 +118,12 @@ export default function SettingsPage({ onBack }: Props) {
   const [downloadError, setDownloadError] = useState("");
   const [message, setMessage] = useState("");
 
-  // OTA Update states
   const [otaChecking, setOtaChecking] = useState(false);
   const [otaInstalling, setOtaInstalling] = useState(false);
   const [otaAvailable, setOtaAvailable] = useState(false);
-  const [otaManifest, setOtaManifest] = useState<OTAManifest | null>(null);
+  const [otaManifest, setOtaManifest] =
+    useState<OTAManifest | null>(null);
+
   const [otaMessage, setOtaMessage] = useState("");
   const [otaError, setOtaError] = useState("");
 
@@ -105,52 +135,55 @@ export default function SettingsPage({ onBack }: Props) {
     setCacheError("");
     setDownloadError("");
 
-    const results = await Promise.allSettled([
-      getCacheStorageInfo(),
-      NativeMedia.getStorageInfo(),
-      NativeMedia.getDownloads(),
-    ]);
+    try {
+      const results = await Promise.allSettled([
+        getCacheStorageInfo(),
+        NativeMedia.getStorageInfo(),
+        NativeMedia.getDownloads(),
+      ]);
 
-    const cacheResult = results[0];
-    const storageResult = results[1];
-    const downloadsResult = results[2];
+      const cacheResult = results[0];
+      const storageResult = results[1];
+      const downloadsResult = results[2];
 
-    if (cacheResult.status === "fulfilled") {
-      setCache(cacheResult.value);
-    } else {
-      setCacheError(
-        cacheResult.reason instanceof Error
-          ? cacheResult.reason.message
-          : "Unable to read cache information."
-      );
+      if (cacheResult.status === "fulfilled") {
+        setCache(cacheResult.value);
+      } else {
+        setCacheError(
+          cacheResult.reason instanceof Error
+            ? cacheResult.reason.message
+            : "Unable to read cache information."
+        );
+      }
+
+      if (storageResult.status === "fulfilled") {
+        setStorage(storageResult.value);
+      } else {
+        setDownloadError(
+          storageResult.reason instanceof Error
+            ? storageResult.reason.message
+            : "Unable to read device storage information."
+        );
+      }
+
+      if (downloadsResult.status === "fulfilled") {
+        const completed =
+          downloadsResult.value.downloads.filter(
+            (item) => item.status === "completed"
+          );
+
+        setDownloadCount(completed.length);
+      } else {
+        setDownloadError((previous) =>
+          previous
+            ? `${previous} Download list is unavailable.`
+            : "Download list is unavailable."
+        );
+      }
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-
-    if (storageResult.status === "fulfilled") {
-      setStorage(storageResult.value);
-    } else {
-      setDownloadError(
-        storageResult.reason instanceof Error
-          ? storageResult.reason.message
-          : "Unable to read device storage information."
-      );
-    }
-
-    if (downloadsResult.status === "fulfilled") {
-      const completed = downloadsResult.value.downloads.filter(
-        (item) => item.status === "completed"
-      );
-
-      setDownloadCount(completed.length);
-    } else {
-      setDownloadError((previous) =>
-        previous
-          ? `${previous} Download list is unavailable.`
-          : "Download list is unavailable."
-      );
-    }
-
-    setLoading(false);
-    setRefreshing(false);
   }, []);
 
   useEffect(() => {
@@ -163,7 +196,6 @@ export default function SettingsPage({ onBack }: Props) {
     return () => window.clearInterval(timer);
   }, [loadSettings]);
 
-  // Check the latest signed OTA manifest.
   async function checkForUpdate() {
     if (!isNativeApp || otaChecking || otaInstalling) return;
 
@@ -193,7 +225,8 @@ export default function SettingsPage({ onBack }: Props) {
         );
       }
 
-      const data = (await response.json()) as Partial<OTAManifest>;
+      const data =
+        (await response.json()) as Partial<OTAManifest>;
 
       if (
         typeof data.bundleId !== "string" ||
@@ -212,7 +245,9 @@ export default function SettingsPage({ onBack }: Props) {
         !/^[a-fA-F0-9]{64}$/.test(data.checksum) ||
         !/^[A-Za-z0-9+/]+={0,2}$/.test(data.signature)
       ) {
-        throw new Error("The update manifest contains invalid data.");
+        throw new Error(
+          "The update manifest contains invalid data."
+        );
       }
 
       const manifest: OTAManifest = {
@@ -223,26 +258,28 @@ export default function SettingsPage({ onBack }: Props) {
       };
 
       const currentResult = await LiveUpdate.getCurrentBundle();
-      const currentBundleId = currentResult.bundleId;
 
-      if (currentBundleId === manifest.bundleId) {
-        setOtaMessage("You are already using the latest update.");
+      if (currentResult.bundleId === manifest.bundleId) {
+        setOtaMessage(
+          "You are already using the latest update."
+        );
         return;
       }
 
-      const downloadedResult = await LiveUpdate.getDownloadedBundles();
-      const alreadyDownloaded = downloadedResult.bundleIds.includes(
-        manifest.bundleId
-      );
+      const downloadedResult =
+        await LiveUpdate.getDownloadedBundles();
+
+      const alreadyDownloaded =
+        downloadedResult.bundleIds.includes(manifest.bundleId);
 
       setOtaManifest(manifest);
       setOtaAvailable(true);
 
-      if (alreadyDownloaded) {
-        setOtaMessage("Update is already downloaded and ready to install.");
-      } else {
-        setOtaMessage("A new ChitroBari update is available.");
-      }
+      setOtaMessage(
+        alreadyDownloaded
+          ? "Update is already downloaded and ready to install."
+          : "A new ChitroBari update is available."
+      );
     } catch (error) {
       setOtaError(
         error instanceof Error
@@ -254,7 +291,6 @@ export default function SettingsPage({ onBack }: Props) {
     }
   }
 
-  // Download, verify and apply the signed bundle.
   async function installUpdate() {
     if (!isNativeApp || !otaManifest || otaInstalling) return;
 
@@ -263,11 +299,13 @@ export default function SettingsPage({ onBack }: Props) {
     setOtaMessage("Preparing your update...");
 
     try {
-      const downloadedResult = await LiveUpdate.getDownloadedBundles();
+      const downloadedResult =
+        await LiveUpdate.getDownloadedBundles();
 
-      const alreadyDownloaded = downloadedResult.bundleIds.includes(
-        otaManifest.bundleId
-      );
+      const alreadyDownloaded =
+        downloadedResult.bundleIds.includes(
+          otaManifest.bundleId
+        );
 
       if (!alreadyDownloaded) {
         setOtaMessage("Downloading and verifying update...");
@@ -319,10 +357,10 @@ export default function SettingsPage({ onBack }: Props) {
       await clearOfflineCache();
       setCache(await getCacheStorageInfo());
       setMessage("Offline cache cleared successfully.");
-    } catch (err) {
+    } catch (error) {
       setCacheError(
-        err instanceof Error
-          ? err.message
+        error instanceof Error
+          ? error.message
           : "Unable to clear offline cache."
       );
     } finally {
@@ -331,25 +369,27 @@ export default function SettingsPage({ onBack }: Props) {
   }
 
   return (
-    <main className="min-h-[70svh] bg-[#090909] px-4 pb-8 pt-5 text-white">
-      <div className="mx-auto max-w-lg">
+    <main className="cb-app-theme min-h-[70svh] px-4 pb-10 pt-5">
+      <div className="relative z-10 mx-auto max-w-lg space-y-5">
 
-        {/* Header */}
-        <header className="mb-6 flex items-center gap-3">
+        {/* HEADER */}
+
+        <header className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
             aria-label="Go back"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-white active:scale-95"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-800 active:scale-95"
           >
             <ArrowLeft size={19} />
           </button>
 
           <div className="min-w-0 flex-1">
-            <p className="text-[9px] font-black tracking-[0.23em] text-orange-300">
+            <p className="text-[9px] font-black tracking-[0.23em] text-orange-600">
               CHITROBARI
             </p>
-            <h1 className="text-xl font-black">
+
+            <h1 className="text-xl font-black text-gray-900">
               App Settings
             </h1>
           </div>
@@ -359,7 +399,7 @@ export default function SettingsPage({ onBack }: Props) {
             disabled={refreshing}
             onClick={() => void loadSettings(true)}
             aria-label="Refresh storage information"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-orange-300 disabled:opacity-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-orange-600 disabled:opacity-50"
           >
             {refreshing ? (
               <Loader2 size={17} className="animate-spin" />
@@ -370,49 +410,51 @@ export default function SettingsPage({ onBack }: Props) {
         </header>
 
         {message && (
-          <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">
             <CheckCircle2 size={16} />
             {message}
           </div>
         )}
 
-        {/* OTA Update - Android only */}
+        {/* LIVE UPDATE */}
+
         {isNativeApp && (
-          <section className="mb-5 rounded-2xl border border-purple-500/25 bg-gradient-to-br from-[#1c1028] to-[#111010] p-4">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-purple-400/20 bg-purple-500/10 text-purple-300">
-                <CloudDownload size={22} />
-              </div>
+          <section className="rounded-2xl border border-purple-200 bg-white p-4 shadow-sm">
+            <SectionTitle
+              icon={<CloudDownload size={22} />}
+              eyebrow="APP UPDATE"
+              title="ChitroBari Live Update"
+            />
 
-              <div>
-                <p className="text-[9px] font-black tracking-[0.2em] text-purple-300">
-                  APP UPDATE
-                </p>
-                <h2 className="text-base font-black">
-                  ChitroBari Live Update
-                </h2>
-              </div>
-            </div>
-
-            <p className="mb-4 text-[11px] leading-5 text-gray-400">
-              Check for new app features and improvements. Updates are
-              downloaded from the official ChitroBari GitHub release.
+            <p className="mb-4 text-[11px] leading-5 text-gray-600">
+              Check for compatible app interface updates from the
+              official ChitroBari GitHub release.
             </p>
 
             {otaMessage && (
-              <div className="mb-3 flex items-start gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs leading-5 text-emerald-300">
+              <div className="mb-3 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-700">
                 {otaChecking || otaInstalling ? (
-                  <Loader2 size={16} className="mt-0.5 shrink-0 animate-spin" />
+                  <Loader2
+                    size={16}
+                    className="mt-0.5 shrink-0 animate-spin"
+                  />
                 ) : (
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+                  <CheckCircle2
+                    size={16}
+                    className="mt-0.5 shrink-0"
+                  />
                 )}
+
                 <span>{otaMessage}</span>
               </div>
             )}
 
             {otaError && (
-              <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs leading-5 text-red-300">
-                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+              <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-600">
+                <AlertCircle
+                  size={16}
+                  className="mt-0.5 shrink-0"
+                />
                 <span>{otaError}</span>
               </div>
             )}
@@ -421,13 +463,14 @@ export default function SettingsPage({ onBack }: Props) {
               type="button"
               disabled={otaChecking || otaInstalling}
               onClick={() => void checkForUpdate()}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-purple-400/30 bg-purple-600/15 px-4 py-3 text-xs font-black text-purple-200 transition active:scale-[0.98] disabled:opacity-50"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-xs font-black text-purple-700 active:scale-[0.98] disabled:opacity-50"
             >
               {otaChecking ? (
                 <Loader2 size={16} className="animate-spin" />
               ) : (
                 <RefreshCw size={16} />
               )}
+
               {otaChecking ? "CHECKING..." : "CHECK FOR UPDATE"}
             </button>
 
@@ -436,44 +479,39 @@ export default function SettingsPage({ onBack }: Props) {
                 type="button"
                 disabled={otaInstalling || otaChecking}
                 onClick={() => void installUpdate()}
-                className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-600/20 px-4 py-3 text-xs font-black text-emerald-200 transition active:scale-[0.98] disabled:opacity-50"
+                className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-black text-emerald-700 active:scale-[0.98] disabled:opacity-50"
               >
                 {otaInstalling ? (
                   <Loader2 size={17} className="animate-spin" />
                 ) : (
                   <RotateCw size={17} />
                 )}
-                {otaInstalling ? "INSTALLING UPDATE..." : "UPDATE NOW"}
+
+                {otaInstalling
+                  ? "INSTALLING UPDATE..."
+                  : "UPDATE NOW"}
               </button>
             )}
 
             <p className="mt-3 text-[10px] leading-5 text-gray-500">
-              Live updates support compatible website-layer changes.
-              Native Android changes and new native plugins still require
-              a new APK.
+              Compatible web-layer changes can use Live Update.
+              Native Android changes and new native plugins still
+              require a new APK.
             </p>
           </section>
         )}
 
-        {/* Cache Management */}
-        <section className="mb-5 rounded-2xl border border-orange-500/20 bg-gradient-to-br from-[#21140f] to-[#111010] p-4">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-orange-400/20 bg-orange-500/10 text-orange-300">
-              <Database size={21} />
-            </div>
+        {/* CACHE MANAGEMENT */}
 
-            <div>
-              <p className="text-[9px] font-black tracking-[0.2em] text-orange-300">
-                OFFLINE STORAGE
-              </p>
-              <h2 className="text-base font-black">
-                Cache Management
-              </h2>
-            </div>
-          </div>
+        <section className="rounded-2xl border border-orange-200 bg-white p-4 shadow-sm">
+          <SectionTitle
+            icon={<Database size={21} />}
+            eyebrow="OFFLINE STORAGE"
+            title="Cache Management"
+          />
 
           {loading && !cache ? (
-            <div className="flex items-center gap-2 py-5 text-xs text-gray-400">
+            <div className="flex items-center gap-2 py-5 text-xs text-gray-500">
               <Loader2 size={16} className="animate-spin" />
               Reading cache information...
             </div>
@@ -481,19 +519,21 @@ export default function SettingsPage({ onBack }: Props) {
             <>
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div>
-                  <p className="text-[10px] text-gray-400">
+                  <p className="text-[10px] text-gray-500">
                     Cache Used
                   </p>
-                  <p className="mt-1 text-2xl font-black tabular-nums">
+
+                  <p className="mt-1 text-2xl font-black tabular-nums text-gray-900">
                     {formatBytes(cache.usedBytes)}
                   </p>
                 </div>
 
                 <div className="text-right">
-                  <p className="text-[10px] text-gray-400">
+                  <p className="text-[10px] text-gray-500">
                     Maximum Limit
                   </p>
-                  <p className="mt-1 text-sm font-black text-orange-300">
+
+                  <p className="mt-1 text-sm font-black text-orange-600">
                     {formatBytes(cache.limitBytes)}
                   </p>
                 </div>
@@ -505,34 +545,36 @@ export default function SettingsPage({ onBack }: Props) {
               />
 
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+                <div className="rounded-xl bg-gray-50 p-3">
                   <p className="text-[9px] text-gray-500">
                     Remaining Cache
                   </p>
-                  <p className="mt-1 text-sm font-black text-emerald-300">
+
+                  <p className="mt-1 text-sm font-black text-emerald-600">
                     {formatBytes(cache.remainingBytes)}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+                <div className="rounded-xl bg-gray-50 p-3">
                   <p className="text-[9px] text-gray-500">
                     Saved Entries
                   </p>
-                  <p className="mt-1 text-sm font-black">
+
+                  <p className="mt-1 text-sm font-black text-gray-900">
                     {cache.entryCount}
                   </p>
                 </div>
               </div>
             </>
           ) : (
-            <div className="flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-300">
+            <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-600">
               <AlertCircle size={16} className="shrink-0" />
               {cacheError || "Cache information unavailable."}
             </div>
           )}
 
           {cacheError && cache && (
-            <p className="mt-2 text-[10px] text-red-300">
+            <p className="mt-2 text-[10px] text-red-600">
               {cacheError}
             </p>
           )}
@@ -541,56 +583,51 @@ export default function SettingsPage({ onBack }: Props) {
             type="button"
             disabled={clearing || !cache}
             onClick={() => void handleClearCache()}
-            className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-600/15 px-4 py-3 text-xs font-black text-red-300 transition active:scale-[0.98] disabled:opacity-50"
+            className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-black text-red-600 active:scale-[0.98] disabled:opacity-50"
           >
             {clearing ? (
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <Trash2 size={16} />
             )}
+
             {clearing ? "CLEARING CACHE..." : "CLEAR CACHE"}
           </button>
 
           <p className="mt-3 text-[10px] leading-5 text-gray-500">
-            Cache contains saved catalogue and media details.
-            Clearing it does not delete downloaded video files.
+            Clearing cache does not delete downloaded video files.
           </p>
         </section>
 
-        {/* Download Storage */}
-        <section className="mb-5 rounded-2xl border border-white/10 bg-[#141414] p-4">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-red-400/20 bg-red-500/10 text-red-300">
-              <Download size={21} />
-            </div>
+        {/* DOWNLOAD STORAGE */}
 
-            <div>
-              <p className="text-[9px] font-black tracking-[0.2em] text-red-300">
-                VIDEO STORAGE
-              </p>
-              <h2 className="text-base font-black">
-                Download Storage
-              </h2>
-            </div>
-          </div>
+        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+          <SectionTitle
+            icon={<Download size={21} />}
+            eyebrow="VIDEO STORAGE"
+            title="Download Storage"
+          />
 
           {storage ? (
             <>
               <div className="mb-3 flex items-end justify-between gap-3">
                 <div>
-                  <p className="text-[10px] text-gray-400">
+                  <p className="text-[10px] text-gray-500">
                     Storage Used
                   </p>
-                  <p className="mt-1 text-2xl font-black tabular-nums">
-                    {storage.usedFormatted || formatBytes(storage.usedBytes)}
+
+                  <p className="mt-1 text-2xl font-black tabular-nums text-gray-900">
+                    {storage.usedFormatted ||
+                      formatBytes(storage.usedBytes)}
                   </p>
                 </div>
 
                 <div className="text-right">
-                  <p className="text-[10px] text-gray-400">
+                  <p className="text-[10px] text-gray-500">
                     Maximum Limit
                   </p>
-                  <p className="mt-1 text-sm font-black text-orange-300">
+
+                  <p className="mt-1 text-sm font-black text-orange-600">
                     {storage.limitFormatted || "40 GB"}
                   </p>
                 </div>
@@ -602,83 +639,109 @@ export default function SettingsPage({ onBack }: Props) {
               />
 
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+                <div className="rounded-xl bg-gray-50 p-3">
                   <p className="text-[9px] text-gray-500">
                     Completed Files
                   </p>
-                  <p className="mt-1 text-sm font-black">
+
+                  <p className="mt-1 text-sm font-black text-gray-900">
                     {downloadCount}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+                <div className="rounded-xl bg-gray-50 p-3">
                   <p className="text-[9px] text-gray-500">
                     Remaining Download Space
                   </p>
-                  <p className="mt-1 text-sm font-black text-emerald-300">
-                    {storage.remainingFormatted || formatBytes(storage.remainingBytes)}
+
+                  <p className="mt-1 text-sm font-black text-emerald-600">
+                    {storage.remainingFormatted ||
+                      formatBytes(storage.remainingBytes)}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3">
+              <div className="mt-3 rounded-xl bg-gray-50 p-3">
                 <p className="text-[9px] text-gray-500">
                   Device Free Space
                 </p>
-                <p className="mt-1 text-lg font-black text-emerald-300">
-                  {storage.deviceFreeFormatted || formatBytes(storage.deviceFreeBytes)}
+
+                <p className="mt-1 text-lg font-black text-emerald-600">
+                  {storage.deviceFreeFormatted ||
+                    formatBytes(storage.deviceFreeBytes)}
                 </p>
+
                 <p className="mt-1 text-[9px] text-gray-500">
                   Actual available space reported by Android.
                 </p>
               </div>
 
               {!storage.hasMinimumFreeSpace && (
-                <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3">
-                  <AlertCircle size={15} className="mt-0.5 shrink-0 text-red-300" />
-                  <p className="text-[10px] leading-5 text-red-300">
-                    Device storage is low. A new download may not have enough free space.
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3">
+                  <AlertCircle
+                    size={15}
+                    className="mt-0.5 shrink-0 text-red-600"
+                  />
+
+                  <p className="text-[10px] leading-5 text-red-600">
+                    Device storage is low. A new download may not
+                    have enough free space.
                   </p>
                 </div>
               )}
             </>
           ) : (
-            <div className="flex items-start gap-2 rounded-xl border border-orange-500/20 bg-orange-500/10 p-3 text-xs leading-5 text-orange-300">
+            <div className="flex items-start gap-2 rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs leading-5 text-orange-700">
               <AlertCircle size={16} className="shrink-0" />
-              {downloadError || "Reading Android download storage..."}
+              {downloadError ||
+                "Reading Android download storage..."}
             </div>
           )}
 
           {downloadError && storage && (
-            <p className="mt-2 text-[10px] text-orange-300">
+            <p className="mt-2 text-[10px] text-orange-700">
               {downloadError}
             </p>
           )}
 
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-orange-500/15 bg-orange-500/[0.06] p-3">
-            <Info size={15} className="mt-0.5 shrink-0 text-orange-300" />
-            <p className="text-[10px] leading-5 text-gray-400">
-              Download storage has a 40 GB app-side target. Android's actual free space is checked separately. The app cannot reserve 40 GB if the device has less space available.
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-orange-100 bg-orange-50 p-3">
+            <Info
+              size={15}
+              className="mt-0.5 shrink-0 text-orange-600"
+            />
+
+            <p className="text-[10px] leading-5 text-gray-600">
+              Download storage has a 40 GB app-side target.
+              Android's actual free space is checked separately.
+              The app cannot reserve 40 GB if the device has less
+              space available.
             </p>
           </div>
         </section>
 
-        {/* Device Storage */}
-        <section className="mb-5 rounded-2xl border border-white/10 bg-[#141414] p-4">
+        {/* DEVICE STORAGE */}
+
+        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex items-center gap-3">
-            <Smartphone size={20} className="text-orange-300" />
+            <Smartphone size={20} className="text-orange-600" />
+
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-black">
+              <h2 className="text-sm font-black text-gray-900">
                 Device Storage
               </h2>
 
               {storage ? (
                 <>
-                  <p className="mt-1 text-xs font-bold text-emerald-300">
-                    Free: {storage.deviceFreeFormatted || formatBytes(storage.deviceFreeBytes)}
+                  <p className="mt-1 text-xs font-bold text-emerald-600">
+                    Free:{" "}
+                    {storage.deviceFreeFormatted ||
+                      formatBytes(storage.deviceFreeBytes)}
                   </p>
+
                   <p className="mt-1 text-[10px] text-gray-500">
-                    Total: {storage.deviceTotalFormatted || formatBytes(storage.deviceTotalBytes)}
+                    Total:{" "}
+                    {storage.deviceTotalFormatted ||
+                      formatBytes(storage.deviceTotalBytes)}
                   </p>
                 </>
               ) : (
@@ -690,38 +753,46 @@ export default function SettingsPage({ onBack }: Props) {
           </div>
         </section>
 
-        {/* App Information */}
-        <section className="rounded-2xl border border-white/10 bg-[#141414] p-4">
+        {/* APP INFORMATION */}
+
+        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center gap-3">
-            <HardDrive size={19} className="text-orange-300" />
-            <h2 className="text-sm font-black">
+            <HardDrive size={19} className="text-orange-600" />
+
+            <h2 className="text-sm font-black text-gray-900">
               App Information
             </h2>
           </div>
 
-          <div className="flex items-center justify-between border-b border-white/5 py-3">
-            <span className="text-xs text-gray-400">
+          <div className="flex items-center justify-between border-b border-gray-100 py-3">
+            <span className="text-xs text-gray-500">
               App
             </span>
-            <span className="text-xs font-bold text-white">
+
+            <span className="text-xs font-bold text-gray-900">
               ChitroBari Android
             </span>
           </div>
 
           <div className="flex items-center justify-between py-3">
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-gray-500">
               Cache System
             </span>
-            <span className="text-xs font-bold text-emerald-300">
+
+            <span className="text-xs font-bold text-emerald-600">
               IndexedDB
             </span>
           </div>
 
           <p className="mt-3 text-[10px] leading-5 text-gray-500">
-            ChitroBari uses signed self-hosted live updates for compatible
-            app interface changes.
+            ChitroBari uses signed self-hosted live updates for
+            compatible app interface changes.
           </p>
         </section>
+
+        <p className="pb-2 text-center text-[9px] text-gray-400">
+          CHITROBARI • APP SETTINGS
+        </p>
       </div>
     </main>
   );
