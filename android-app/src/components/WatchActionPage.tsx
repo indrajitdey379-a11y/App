@@ -196,8 +196,6 @@ export default function WatchActionPage({
       </div>
 
       <div className="relative mx-auto w-full max-w-4xl">
-
-        {/* Header */}
         <header className="mb-4 flex items-center justify-between">
           <button
             type="button"
@@ -216,7 +214,6 @@ export default function WatchActionPage({
           </div>
         </header>
 
-        {/* Selected media */}
         <section className="mb-4 overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#06445b] via-[#04364d] to-[#032b40] p-4 shadow-[0_12px_30px_rgba(0,0,0,0.35)]">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-cyan-300/20 bg-cyan-400/10">
@@ -247,7 +244,6 @@ export default function WatchActionPage({
           </div>
         </section>
 
-        {/* Stream player */}
         {action === "stream" && ready && !error && (
           <section className="mb-4 animate-[fadeIn_.3s_ease-out] overflow-hidden rounded-2xl border border-cyan-300/25 bg-black shadow-xl">
             <div className="relative aspect-video w-full bg-black">
@@ -289,7 +285,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Choose action */}
         {!action && (
           <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#06445b] to-[#032b40] p-4 shadow-[0_10px_25px_rgba(0,0,0,0.3)]">
             <div className="text-center">
@@ -332,7 +327,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Countdown and generation */}
         {action && !ready && !error && (
           <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#06445b] to-[#032b40] p-5 text-center shadow-[0_10px_25px_rgba(0,0,0,0.3)]">
             <div className="flex items-center justify-center gap-2 text-[10px] font-black tracking-[0.2em] text-cyan-200">
@@ -409,7 +403,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Ready */}
         {ready && !error && (
           <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-[#06445b] to-[#032b40] p-4 shadow-[0_10px_25px_rgba(0,0,0,0.3)]">
             <div className="flex items-center gap-3">
@@ -461,7 +454,6 @@ export default function WatchActionPage({
           </section>
         )}
 
-        {/* Error */}
         {error && (
           <section className="animate-[fadeIn_.3s_ease-out] rounded-2xl border border-cyan-300/30 bg-[#06445b]/70 p-4 shadow-lg">
             <div className="flex items-center gap-2">
